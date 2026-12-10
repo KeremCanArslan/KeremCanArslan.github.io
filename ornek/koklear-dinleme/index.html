@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Dinleme Alıştırması</title>
+<meta name="description" content="Birbirine çok yakın kelimeleri dinleyip ayırt etme alıştırması: tek heceli kelimeler ve ince sesler.">
+<meta name="theme-color" content="#F4F5F9">
+<meta name="apple-mobile-web-app-title" content="Dinleme">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="simge.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="simge-192.png">
+<link rel="stylesheet" href="stil.css">
+<script src="kelimeler.js" defer></script>
+<script src="uygulama.js" defer></script>
+</head>
+<body>
+<div class="sayfa">
+  <main class="icerik">
+
+    <section class="ekran" id="ekran-giris" aria-labelledby="giris-baslik">
+      <h1 id="giris-baslik" tabindex="-1">Dinleme Alıştırması</h1>
+      <p class="giris-metni">Kelimeyi dinle, duyduğun kelimeyi dört seçenek arasından seç. Her kelimeyi istediğin kadar tekrar dinleyebilirsin.</p>
+      <p class="hata-kutusu" id="yukleme-hatasi" role="alert" hidden></p>
+      <noscript><p class="hata-kutusu">Bu alıştırma için tarayıcıda JavaScript açık olmalı.</p></noscript>
+      <ul class="bolum-listesi" id="bolum-listesi"></ul>
+      <div class="gurultu">
+        <button type="button" class="anahtar" id="gurultu-anahtari" role="switch" aria-checked="false" aria-describedby="gurultu-aciklama">
+          <span class="anahtar-ad">Arka plan gürültüsü</span>
+          <span class="anahtar-durum" id="gurultu-durumu" aria-hidden="true">Kapalı</span>
+          <span class="anahtar-ray" aria-hidden="true"><span class="anahtar-top"></span></span>
+        </button>
+        <p class="gurultu-aciklama" id="gurultu-aciklama">Açıkken kelime çalarken arkada hafif bir uğultu duyulur.</p>
+      </div>
+    </section>
+
+    <section class="ekran" id="ekran-soru" aria-labelledby="soru-baslik" hidden>
+      <div class="ust-cubuk">
+        <button type="button" class="geri" id="geri-dugmesi">Bölümler</button>
+        <p class="ilerleme-metni" id="ilerleme-metni"></p>
+      </div>
+      <div class="ilerleme" aria-hidden="true"><span class="ilerleme-dolgu" id="ilerleme-dolgu"></span></div>
+      <p class="bolum-etiketi" id="soru-bolum-adi"></p>
+      <div class="dinle-alani">
+        <button type="button" class="dinle" id="dinle-dugmesi">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 9h4l5.5-4.5v15L7.5 15h-4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19.25 5.75a9 9 0 0 1 0 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Dinle</span>
+        </button>
+        <p class="dinle-ipucu" id="dinle-ipucu"></p>
+        <p class="ses-uyarisi" id="ses-uyarisi" role="alert"></p>
+      </div>
+      <h2 class="soru-baslik" id="soru-baslik">Hangi kelimeyi duydun?</h2>
+      <div class="secenekler" id="secenekler" role="group" aria-labelledby="soru-baslik"></div>
+      <p class="geri-bildirim" id="geri-bildirim" aria-live="polite"></p>
+      <div class="karsilastir" id="karsilastir" hidden>
+        <button type="button" class="ikincil" id="dogrusunu-dinle">Doğrusunu dinle <span class="dugme-kelime" id="dogru-kelime"></span></button>
+        <button type="button" class="ikincil" id="secilen-dinle">Seçtiğini dinle <span class="dugme-kelime" id="secilen-kelime"></span></button>
+      </div>
+      <button type="button" class="birincil" id="sonraki-dugmesi" hidden>Sonraki</button>
+    </section>
+
+    <section class="ekran" id="ekran-sonuc" aria-labelledby="sonuc-baslik" hidden>
+      <p class="bolum-etiketi" id="sonuc-bolum-adi"></p>
+      <h2 class="sonuc-baslik" id="sonuc-baslik" tabindex="-1">Bölüm bitti</h2>
+      <p class="skor"><span class="skor-sayi" id="skor-sayi"></span><span class="skor-etiket">doğru cevap</span></p>
+      <h3 class="ara-baslik">En çok karıştırdığın sesler</h3>
+      <ul class="karisiklar" id="karisiklar"></ul>
+      <p class="karisik-yok" id="karisik-yok" hidden>Bu bölümde hiçbir sesi karıştırmadın.</p>
+      <p class="kayit-uyarisi" id="kayit-uyarisi" hidden>Sonuç bu cihazda kaydedilemedi, açılış ekranında görünmeyecek.</p>
+      <div class="sonuc-dugmeleri">
+        <button type="button" class="birincil" id="yeniden-dugmesi">Bölümü yeniden başlat</button>
+        <button type="button" class="ikincil" id="bolumlere-don">Bölümlere dön</button>
+      </div>
+    </section>
+
+  </main>
+  <footer class="alt-not">
+    <p>Bu bir alıştırma aracıdır, odyoloğunuzun önerilerinin yerine geçmez.</p>
+  </footer>
+</div>
+</body>
+</html>
