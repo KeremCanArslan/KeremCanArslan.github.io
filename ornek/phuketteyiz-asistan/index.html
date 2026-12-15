@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#ffffff">
+<title>Phuketteyiz deneme asistanı</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 5h24v17H14l-7 6v-6H4z' fill='%23c04411'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --murekkep: #152a2d;
+  --soluk: #536769;
+  --cizgi: #d3dfdf;
+  --balon: #ebf2f2;
+  --deniz: #0e4a50;
+  --deniz-acik: #cfe3e2;
+  --turuncu: #c04411;
+  --turuncu-koyu: #a03509;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 400 1rem/1.5 Manrope, system-ui, sans-serif;
+  color: var(--murekkep);
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: rgb(14 74 80 / .12);
+}
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1, h2, h3 { font-weight: 700; line-height: 1.3; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--deniz); outline-offset: 2px; }
+
+.sayfa { height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); }
+
+/* Müşteri tarafı */
+.sohbet { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ust {
+  display: flex; align-items: center; gap: 12px;
+  padding: calc(14px + env(safe-area-inset-top)) 28px 14px;
+  border-bottom: 1px solid var(--cizgi);
+}
+.ust div { flex: 1; min-width: 0; }
+.ust h1 { font-size: 1.125rem; }
+.ust p { font-size: .875rem; color: var(--soluk); }
+.sade {
+  border: 1px solid var(--cizgi); background: #fff; border-radius: 8px;
+  min-height: 44px; padding: 0 14px; font-size: .875rem; font-weight: 600; white-space: nowrap;
+}
+.sade:hover { border-color: var(--deniz); }
+.notlar-ac { display: none; }
+
+.akis { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 8px; }
+.ic { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+
+.mesaj { max-width: min(88%, 560px); padding: 10px 14px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
+.asistan { align-self: flex-start; background: var(--balon); border-bottom-left-radius: 4px; }
+.musteri { align-self: flex-end; background: var(--turuncu); color: #fff; border-bottom-right-radius: 4px; }
+.ara { align-self: center; padding: 10px 0; font-size: .8125rem; color: var(--soluk); text-align: center; }
+.hata { align-self: flex-end; display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px; font-size: .875rem; color: #8c1d18; text-align: end; }
+
+.kart { align-self: flex-start; width: min(100%, 420px); border: 1px solid var(--cizgi); border-radius: 10px; padding: 14px 16px; }
+.kart h3 { font-size: 1rem; }
+.kart p:empty { display: none; }
+.kart p { font-size: .875rem; color: var(--soluk); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.kart a { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 600; color: var(--turuncu-koyu); text-underline-offset: 3px; }
+.kart:not(:has(.dolu)) { padding-bottom: 4px; }
+.kart a:hover { color: var(--murekkep); }
+.kart a.dolu { margin-top: 12px; padding: 0 16px; border-radius: 8px; background: var(--turuncu); color: #fff; text-decoration: none; }
+.kart a.dolu:hover { background: var(--turuncu-koyu); }
+.bilgi { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin-top: 10px; font-size: .875rem; }
+.bilgi dt { color: var(--soluk); }
+.bilgi dd { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+.yaziyor { align-self: flex-start; display: flex; gap: 5px; padding: 16px; border-radius: 16px; border-bottom-left-radius: 4px; background: var(--balon); }
+.yaziyor i { width: 7px; height: 7px; border-radius: 50%; background: var(--soluk); animation: soluk 1.2s infinite ease-in-out; }
+.yaziyor i:nth-of-type(2) { animation-delay: .15s; }
+.yaziyor i:nth-of-type(3) { animation-delay: .3s; }
+@keyframes soluk { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+
+.ornekler { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.ornekler button {
+  border: 1px solid var(--cizgi); background: #fff; border-radius: 22px;
+  min-height: 44px; padding: 9px 16px; text-align: start; font-size: .9375rem; font-weight: 500;
+}
+.ornekler button:hover { border-color: var(--turuncu); color: var(--turuncu-koyu); }
+
+.yaz { padding: 10px 28px calc(12px + env(safe-area-inset-bottom)); }
+.yaz form { max-width: 720px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px; }
+.yaz textarea {
+  flex: 1; min-width: 0; resize: none; max-height: 132px; min-height: 48px; padding: 11px 16px;
+  border: 1px solid #7f9496; border-radius: 12px; background: #fff; line-height: 1.5;
+}
+.yaz textarea::placeholder { color: var(--soluk); opacity: 1; }
+.yaz textarea:focus-visible { outline-offset: 0; }
+.gonder { min-height: 48px; padding: 0 20px; border: 0; border-radius: 12px; background: var(--turuncu); color: #fff; font-weight: 600; }
+.gonder:hover { background: var(--turuncu-koyu); }
+.gonder:disabled { background: #dfe7e7; color: var(--soluk); cursor: default; }
+.alt-not { max-width: 720px; margin: 8px auto 0; font-size: .8125rem; line-height: 1.45; color: var(--soluk); text-wrap: pretty; }
+.gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* İşletme tarafı */
+.ekip { background: var(--deniz); color: #fff; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: calc(18px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+.ekip header { display: flex; align-items: flex-start; gap: 12px; }
+.ekip header div { flex: 1; min-width: 0; }
+.ekip h2 { font-size: 1.125rem; }
+.ekip header p, .bos { font-size: .875rem; color: var(--deniz-acik); margin-top: 4px; text-wrap: pretty; }
+.bos { margin-top: 28px; }
+.kapat { display: none; border: 1px solid rgb(255 255 255 / .5); background: none; border-radius: 8px; min-height: 44px; padding: 0 14px; font-size: .875rem; font-weight: 600; white-space: nowrap; }
+.kapat:hover { background: rgb(255 255 255 / .12); }
+.not { background: #fff; color: var(--murekkep); border-radius: 10px; padding: 14px 16px; margin-top: 16px; }
+.not h3 { font-size: 1rem; }
+.not .ozet { margin-top: 6px; font-size: .875rem; overflow-wrap: anywhere; text-wrap: pretty; }
+.not time { display: block; margin-top: 10px; font-size: .8125rem; color: var(--soluk); }
+.ekip :focus-visible { outline-color: #fff; }
+
+dialog { border: 0; border-radius: 12px; padding: 22px; width: min(400px, calc(100vw - 40px)); color: var(--murekkep); overscroll-behavior: contain; }
+dialog::backdrop { background: rgb(8 40 44 / .55); }
+dialog h2 { font-size: 1.125rem; }
+dialog p { margin: 8px 0 18px; color: var(--soluk); font-size: .9375rem; }
+dialog div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+dialog .gonder { min-height: 44px; border-radius: 8px; font-size: .875rem; }
+
+@media (max-width: 900px) {
+  .sayfa { grid-template-columns: minmax(0, 1fr); }
+  .notlar-ac { display: block; }
+  .ekip { display: none; position: fixed; inset: 0; z-index: 2; }
+  .ekip.acik { display: block; }
+  .kapat { display: block; }
+}
+@media (max-width: 560px) {
+  .ust { padding-left: 16px; padding-right: 16px; gap: 8px; }
+  .ust h1 { font-size: 1rem; }
+  .ust p { display: none; }
+  .genis { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .sade { padding: 0 11px; }
+  .akis { padding: 16px 16px 4px; }
+  .yaz { padding-left: 16px; padding-right: 16px; }
+  .gonder { padding: 0 16px; }
+  .alt-not { font-size: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .yaziyor i { animation: none; opacity: .6; } }
+</style>
+</head>
+<body>
+<div class="sayfa">
+  <main class="sohbet" id="sohbet">
+    <header class="ust">
+      <div>
+        <h1>Phuketteyiz deneme asistanı</h1>
+        <p>Müşterinizin göreceği sohbet</p>
+      </div>
+      <button type="button" class="sade notlar-ac" id="notlarAc">Notlar</button>
+      <button type="button" class="sade" id="yeni">Yeni<span class="genis"> konuşma</span></button>
+    </header>
+    <div class="akis" id="akis"><div class="ic" id="ic"></div></div>
+    <p class="gizli" id="duyuru" role="status"></p>
+    <div class="yaz">
+      <form id="form">
+        <label class="gizli" for="metin">Mesajınız</label>
+        <textarea id="metin" name="mesaj" rows="1" maxlength="500" enterkeyhint="send" autocomplete="off" placeholder="Mesajınızı yazın…"></textarea>
+        <button class="gonder" id="gonder">Gönder</button>
+      </form>
+      <p class="alt-not">Kerem Can Arslan’ın Phuketteyiz için hazırladığı deneme. Bilgiler sitenizin herkese açık sayfalarından alındı. Yazdıklarınız cevap için bir yapay zekâ hizmetine gider, kişisel bilgi yazmayın.</p>
+    </div>
+  </main>
+  <aside class="ekip" id="ekip" aria-labelledby="ekipBaslik">
+    <header>
+      <div>
+        <h2 id="ekipBaslik">Ekibinizin göreceği notlar</h2>
+        <p>Asistan bir talebi ya da soruyu size devrettiğinde özeti buraya düşer. Denemede kimseye bildirim gitmez.</p>
+      </div>
+      <button type="button" class="kapat" id="kapat">Sohbete dön</button>
+    </header>
+    <div id="notlar"></div>
+  </aside>
+</div>
+<dialog id="onay" aria-labelledby="onayBaslik">
+  <h2 id="onayBaslik">Yeni konuşma başlasın mı?</h2>
+  <p>Bu tarayıcıda saklanan konuşma ve ekip notları silinir.</p>
+  <div>
+    <button type="button" class="sade" id="vazgec">Vazgeç</button>
+    <button type="button" class="gonder" id="sil">Yeni konuşma başlat</button>
+  </div>
+</dialog>
+<script>
+(function () {
+  'use strict';
+  // Apps Script web uygulamasının /exec adresi. Boşken yerel sunucuya (node yerel.js) gider.
+  var WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzkgXQbydkYbU2ST8z5z_l-veekNRILomv2AV98evwOrfMvk5HLirG37zPY23szSfm9/exec';
+  var ANAHTAR = 'phuketteyiz-deneme-1';
+  var TUR_SAYFASI = 'https://phuketteyiz.com/tur/';
+  var KARSILAMA = 'Merhaba, Phuketteyiz’e hoş geldiniz. Aklınızda belli bir tur mu var, yoksa birlikte mi seçelim?';
+  var ORNEKLER = [
+    'İki kişiyiz, 3 gün kalacağız, ne önerirsiniz?',
+    'Eşimi tekne tutuyor, hangi ada turu uygun olur?',
+    'Sömestrde grup turu var mı, fiyatı ne kadar?'
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var ic = $('ic'), akis = $('akis'), kutu = $('metin');
+  var konusma;               // [{rol, metin, an, kartlar}]
+  var donus, oncekiUzunluk, bekliyor;
+  var hata;                  // son mesaj gönderilemediyse {metin, tekrar}
+  var surum = 0;             // "Yeni konuşma" sonrası geç gelen cevap atılır
+
+  function oku() {
+    try {
+      var veri = JSON.parse(localStorage.getItem(ANAHTAR));
+      if (Array.isArray(veri) && veri.length && veri.every(function (m) {
+        return m && typeof m.metin === 'string' && !isNaN(new Date(m.an)) && (m.rol === 'musteri' || m.rol === 'asistan') &&
+          (!m.kartlar || (Array.isArray(m.kartlar) && m.kartlar.every(function (k) { return k && typeof k.iz === 'string'; })));
+      })) return veri;
+    } catch (err) {
+      console.warn('kayıtlı konuşma okunamadı');
+    }
+    return [{ rol: 'asistan', metin: KARSILAMA, an: Date.now(), kartlar: [] }];
+  }
+
+  /** Saklanan konuşmayı yükler; sayfa açılınca, silinince ve başka sekmede değişince çağrılır. */
+  function yukle() {
+    surum++;
+    konusma = oku();
+    donus = konusma.some(function (m) { return m.rol === 'musteri'; });
+    oncekiUzunluk = donus ? konusma.length : 0;
+    bekliyor = false;
+    hata = konusma[konusma.length - 1].rol === 'musteri' ? { metin: 'Bu mesajın cevabı gelmedi.', tekrar: true } : null;
+    ciz();
+  }
+
+  function sakla() {
+    try {
+      localStorage.setItem(ANAHTAR, JSON.stringify(konusma));
+    } catch (err) {
+      console.warn('konuşma bu tarayıcıda saklanamıyor');
+    }
+  }
+
+  function el(etiket, sinif, metin) {
+    var e = document.createElement(etiket);
+    if (sinif) e.className = sinif;
+    if (metin) e.textContent = metin;
+    return e;
+  }
+
+  function baglanti(adres, yazi, sinif) {
+    var a = el('a', sinif, yazi);
+    if (typeof adres === 'string' && adres.indexOf(TUR_SAYFASI) === 0) {
+      a.href = adres;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    return a;
+  }
+
+  function bilgi(satirlar) {
+    var dl = el('dl', 'bilgi');
+    satirlar.forEach(function (s) {
+      if (s[1]) dl.append(el('dt', '', s[0]), el('dd', '', s[1]));
+    });
+    return dl;
+  }
+
+  function sohbetKarti(k) {
+    if (k.tip === 'devir') return el('p', 'ara', 'Konuşma ekibe iletildi');
+    var kart = el('article', 'kart');
+    if (k.tip === 'tur') {
+      kart.append(el('h3', '', k.ad), el('p', '', k.fiyat), el('p', '', k.sure), baglanti(k.baglanti, 'Tur sayfasını aç'));
+    } else {
+      kart.append(el('h3', '', k.ad), bilgi([['Tarih', k.tarih], ['Kişi', k.kisi], ['Toplam', k.toplam]]), baglanti(k.baglanti, 'Rezervasyon formunu aç', 'dolu'));
+    }
+    return kart;
+  }
+
+  function ekipNotu(k, an) {
+    var not = el('article', 'not');
+    if (k.tip === 'talep') {
+      not.append(el('h3', '', 'Rezervasyon talebi'), bilgi([['Tur', k.ad], ['Tarih', k.tarih], ['Kişi', k.kisi], ['Toplam', k.toplam], ['Not', k.ozel]]));
+    } else {
+      not.append(el('h3', '', 'Cevap bekliyor: ' + k.konu), el('p', 'ozet', k.ozet));
+    }
+    var zaman = el('time', '', new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(an));
+    zaman.dateTime = new Date(an).toISOString();
+    not.append(zaman);
+    return not;
+  }
+
+  function ciz() {
+    ic.textContent = '';
+    var notlar = [];
+    konusma.forEach(function (m, i) {
+      var balon = el('p', 'mesaj ' + m.rol);
+      balon.append(el('span', 'gizli', m.rol === 'musteri' ? 'Siz: ' : 'Asistan: '), m.metin);
+      ic.append(balon);
+      (m.kartlar || []).forEach(function (k) {
+        ic.append(sohbetKarti(k));
+        if (k.tip !== 'tur') notlar.unshift(ekipNotu(k, m.an));
+      });
+      if (i + 1 === oncekiUzunluk) ic.append(el('p', 'ara', 'Önceki konuşmanız, buradan devam edebilirsiniz'));
+    });
+
+    if (konusma.length === 1) {
+      var ornekler = el('div', 'ornekler');
+      ORNEKLER.forEach(function (soru) {
+        var d = el('button', '', soru);
+        d.type = 'button';
+        d.addEventListener('click', function () { gonder(soru); });
+        ornekler.append(d);
+      });
+      ic.append(ornekler);
+    }
+    if (bekliyor) {
+      var yaziyor = el('p', 'yaziyor');
+      yaziyor.setAttribute('aria-hidden', 'true');
+      yaziyor.append(el('i'), el('i'), el('i'));
+      ic.append(yaziyor);
+    }
+    if (hata) {
+      var satir = el('div', 'hata');
+      satir.append(el('span', '', hata.metin));
+      if (hata.tekrar) {
+        var tekrar = el('button', 'sade', 'Yeniden gönder');
+        tekrar.type = 'button';
+        tekrar.addEventListener('click', iste);
+        satir.append(tekrar);
+      }
+      ic.append(satir);
+    }
+
+    if (!notlar.length) notlar.push(el('p', 'bos', 'Henüz not yok. Bir tur için tarih ve kişi sayısı verin ya da sitede yazmayan bir şey sorun.'));
+    $('notlar').replaceChildren.apply($('notlar'), notlar);
+    var sayi = $('notlar').querySelectorAll('.not').length;
+    $('notlarAc').textContent = sayi ? 'Notlar (' + sayi + ')' : 'Notlar';
+    $('gonder').disabled = bekliyor;
+
+    // Uzun cevap başından okunsun diye son müşteri mesajı üste alınır.
+    var sonMesaj = Array.from(ic.querySelectorAll('.musteri')).pop();
+    if (konusma.length === oncekiUzunluk) akis.scrollTop = akis.scrollHeight;
+    else akis.scrollTop = sonMesaj ? sonMesaj.offsetTop - 12 : 0;
+  }
+
+  function boy() {
+    kutu.style.height = 'auto';
+    kutu.style.height = Math.min(kutu.scrollHeight + 2, 132) + 'px';
+  }
+
+  function gonder(metin) {
+    metin = metin.trim();
+    if (bekliyor) return;
+    if (!metin) { kutu.focus(); return; }
+    // Gönderilemeyen son mesajın yerine yenisi geçer, cevapsız iki mesaj üst üste kalmaz.
+    if (konusma[konusma.length - 1].rol === 'musteri') konusma.pop();
+    konusma.push({ rol: 'musteri', metin: metin, an: Date.now() });
+    sakla();
+    kutu.value = '';
+    boy();
+    iste();
+    // Basılan örnek soru düğmesi silinir; telefonda klavye açılmasın diye odak yalnız fareli ekranda taşınır.
+    if (matchMedia('(pointer: fine)').matches) kutu.focus();
+  }
+
+  function iste() {
+    var benim = surum;
+    bekliyor = true;
+    hata = null;
+    $('duyuru').textContent = 'Asistan yazıyor…';
+    ciz();
+    fetch(WEB_APP_URL || '/api/sohbet', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        donus: donus,
+        gecmis: konusma.map(function (m) {
+          return { rol: m.rol, metin: m.metin, kartlar: (m.kartlar || []).map(function (k) { return k.iz; }) };
+        })
+      }),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(120000) : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (veri) {
+      if (benim !== surum) return;
+      if (veri.ok) {
+        konusma.push({ rol: 'asistan', metin: veri.cevap, an: Date.now(), kartlar: veri.kartlar });
+        donus = false;
+        sakla();
+      } else {
+        hata = { metin: veri.cevap, tekrar: veri.hata === 'yogun' || veri.hata === 'ulasilamadi' };
+      }
+      $('duyuru').textContent = veri.cevap;
+      bekliyor = false;
+      ciz();
+    }).catch(function (err) {
+      if (benim !== surum) return;
+      console.warn('cevap alınamadı: ' + err.message);
+      hata = { metin: 'Mesaj gönderilemedi. Bağlantınızı kontrol edip yeniden gönderin.', tekrar: true };
+      $('duyuru').textContent = hata.metin;
+      bekliyor = false;
+      ciz();
+    });
+  }
+
+  function notlariGoster(ac) {
+    $('ekip').classList.toggle('acik', ac);
+    $('sohbet').inert = ac;
+    (ac ? $('kapat') : $('notlarAc')).focus();
+  }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    gonder(kutu.value);
+  });
+  kutu.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      gonder(kutu.value);
+    }
+  });
+  kutu.addEventListener('input', boy);
+  $('notlarAc').addEventListener('click', function () { notlariGoster(true); });
+  $('kapat').addEventListener('click', function () { notlariGoster(false); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('ekip').classList.contains('acik')) notlariGoster(false);
+  });
+  matchMedia('(min-width: 901px)').addEventListener('change', function (e) {
+    if (e.matches) {
+      $('ekip').classList.remove('acik');
+      $('sohbet').inert = false;
+    }
+  });
+  $('yeni').addEventListener('click', function () { $('onay').showModal(); });
+  $('vazgec').addEventListener('click', function () { $('onay').close(); });
+  $('sil').addEventListener('click', function () {
+    try {
+      localStorage.removeItem(ANAHTAR);
+    } catch (err) {
+      console.warn('kayıtlı konuşma silinemedi');
+    }
+    $('onay').close();
+    yukle();
+    kutu.focus();
+  });
+  // Aynı konuşma iki sekmede açıksa son hâli ikisinde de görünür, silinen konuşma geri gelmez.
+  addEventListener('storage', function (e) {
+    if (e.key === ANAHTAR || e.key === null) yukle();
+  });
+
+  yukle();
+})();
+</script>
+</body>
+</html>
