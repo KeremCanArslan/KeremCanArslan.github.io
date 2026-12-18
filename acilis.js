@@ -1,8 +1,27 @@
 'use strict';
 
 (() => {
-  // Eski ana sayfadan yalnız İşler sayfasına taşınan bağlantılar.
-  const tasinanBolumler = new Set([
+  const kok = document.documentElement;
+  const ingilizce = kok.lang === 'en';
+  const ayrintiYolu = ingilizce ? 'work/' : 'isler/';
+  // Eski ana sayfadan ayrıntı sayfasına taşınan bağlantılar.
+  const tasinanBolumler = new Set(ingilizce ? [
+    'all-demos',
+    'tech',
+    'how',
+    'tools',
+    'about',
+    'experience',
+    'clients',
+    'guncel',
+    'ornek-sayi',
+    'work-kasa',
+    'work-mesaj',
+    'work-cari',
+    'work-lastik',
+    'work-sinyal',
+    'work-heykel',
+  ] : [
     'araclar',
     'dizin',
     'guncel',
@@ -30,7 +49,7 @@
   function eskiBolumeGit() {
     const kimlik = parcaKimligi();
     if (!tasinanBolumler.has(kimlik) || document.getElementById(kimlik)) return false;
-    const adres = new URL('isler/', location.href);
+    const adres = new URL(ayrintiYolu, location.href);
     adres.search = location.search;
     adres.hash = location.hash;
     location.replace(adres.href);
@@ -45,7 +64,6 @@
   const mix = (a, b, t) => a + (b - a) * t;
   const sinir=t=>Math.min(1,Math.max(0,t));
   const yum=t=>{t=sinir(t);return t*t*(3-2*t)};
-  const kok=document.documentElement;
   const hareketTercihi=matchMedia('(prefers-reduced-motion: reduce)');
   const ust=$('.ust'),menuSeridi=$('.menu-seridi');
 
@@ -72,6 +90,7 @@
   let fx=0,fy=0,hx=0,hy=0;
   let olcumler,W,H,y,sonSahneBitisi,menuAlti;
   let etkin=-1,raf=null,azalt=false,hazirlaniyor=false;
+  let bosHazirlikPlanlandi = false;
 
   function kalinlikEkle(levha,adim){
     for(let kat=6;kat>0;kat--){
@@ -122,7 +141,19 @@
     portlySon.classList.toggle('etkin-bag', sonOpakligi > .5);
   }
 
-  async function sahneHazirla(){
+  function ilkIsiBosluktaHazirla() {
+    if (document.readyState !== 'complete' || bosHazirlikPlanlandi || hazirlaniyor ||
+        isler[0].sayfa || navigator.connection?.saveData) return;
+    bosHazirlikPlanlandi = true;
+    const hazirla = () => {
+      bosHazirlikPlanlandi = false;
+      if (!navigator.connection?.saveData) sahneHazirla(true);
+    };
+    if ('requestIdleCallback' in window) window.requestIdleCallback(hazirla);
+    else setTimeout(hazirla, 200);
+  }
+
+  async function sahneHazirla(ilkIsUzakta = false){
     if(hazirlaniyor)return;
     const y=scrollY,H=innerHeight;
     let sira=-1,enYakin=Infinity,enGorunen=-1;
@@ -138,7 +169,11 @@
         enGorunen=gorunen;
       }
     }
-    if(sira<0)return;
+    // Yakındaki sahneler önce gelir; uzaktaki ilk iş yalnız boşta hazırlanır.
+    if(sira<0){
+      if(!ilkIsUzakta||isler[0].sayfa)return;
+      sira=0;
+    }
 
     const is=isler[sira];
     hazirlaniyor=true;
@@ -159,6 +194,7 @@
     }));
     hazirlaniyor=false;
     sahneHazirla();
+    ilkIsiBosluktaHazirla();
   }
 
   function levhaAltKenari(is,x,y,z,rx,ry,rz,olcek){
@@ -460,4 +496,6 @@
   hareketiAyarla();
   olc();
   isOnizlemesiniKur();
+  if (document.readyState === 'complete') ilkIsiBosluktaHazirla();
+  else addEventListener('load', ilkIsiBosluktaHazirla, { once: true });
 })();

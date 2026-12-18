@@ -271,6 +271,10 @@ html:not(.is-js) .portly-sahne h1 { font-size: clamp(42px, 8vw, 90px); }
 html:not(.is-js) .portly-sahne .son h2 { font-size: clamp(38px, 6vw, 76px); }
 html:not(.is-js) .is-metin { width: 100%; max-width: 650px; }
 
+@media (min-width: 760px) {
+  .portly-sahne h1:lang(en) { font-size: calc(.82 * clamp(60px, 8.4vw, 122px)); }
+  html:not(.is-js) .portly-sahne h1:lang(en) { font-size: calc(.82 * clamp(42px, 8vw, 90px)); }
+}
 @media (760px <= width < 900px) {
   .portly-sahne .yazi p { max-width: 36vw; }
 }
@@ -452,8 +456,8 @@ html:not(.is-js) .is-metin { width: 100%; max-width: 650px; }
 .hizmet-son h3 { grid-row: span 2; }
 .hizmet-son .metin-bagi { justify-self: start; }
 
-#iletisim { padding-bottom: clamp(34px, 5vw, 72px); }
-#iletisim h2 { font-size: clamp(48px, 9.2vw, 150px); }
+:is(#iletisim, #contact) { padding-bottom: clamp(34px, 5vw, 72px); }
+:is(#iletisim, #contact) h2 { font-size: clamp(48px, 9.2vw, 150px); }
 .iletisim-metin { max-width: 48ch; }
 .iletisim-baglari {
   display: flex;
