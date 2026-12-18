@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İşler ve örnekler · Kerem Can Arslan</title>
+<meta name="description" content="Tarayıcıda denenebilen örnekler ve yayındaki müşteri işleri.">
+<link rel="canonical" href="https://keremcanarslan.github.io/isler/">
+<meta name="theme-color" content="#ffffff">
+<link rel="preload" as="font" type="font/woff2" href="../fonts/archivo-tr-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="../fonts/archivo-tr-ext.woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111'/%3E%3Crect x='20' y='20' width='8' height='8' fill='%23ff4f1f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../ana.css?v=16">
+<style>
+  .ust a, .yayinda a, .vaka .btn, .m-yazi .linkler a, .tek-satir a,
+  .sekme button, .suzgec button, .hizmet-son .btn, .kunye a, .alt a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .ust .kap, .ust nav { gap: clamp(12px, 2vw, 24px); }
+  .giris .mono { order: 2; margin: .65em 0 0; }
+  .tek-satir li { align-items: center; }
+  .tek-satir li > .dis { position: relative; }
+  .tek-satir li > .dis::after {
+    content: "";
+    position: absolute;
+    inset: 50% -1px auto;
+    height: 44px;
+    translate: 0 -50%;
+  }
+  .isler-bolum .tam-vaka {
+    grid-column: 1 / -1;
+    padding-bottom: clamp(56px, 6vw, 96px);
+  }
+  @media (max-width: 640px) {
+    .ust .kap { gap: 12px; }
+    .ust .ad { white-space: normal; line-height: 1.2; }
+  }
+</style>
+</head>
+<body>
+
+<header class="ust"><div class="kap">
+  <a class="ad" href="../" aria-label="Kerem Can Arslan, ana sayfa">Kerem Can Arslan</a>
+  <nav aria-label="Bölümler">
+    <a href="#isler">İşler</a><a href="#ornekler">Örnekler</a><a href="#dizin">Bütün örnekler</a><a href="#teknoloji">Teknolojiler</a><a href="#hizmetler">Hizmetler</a><a href="#iletisim">İletişim</a>
+  </nav>
+  <a class="btn btn-isaret btn-kucuk" href="https://wa.me/905370564848?text=Merhaba%2C%20sitenizden%20yaz%C4%B1yorum." rel="noopener">WhatsApp</a>
+</div></header>
+
+<main>
+<header class="giris"><div class="kap">
+  <h1>İşler ve örnekler</h1>
+  <p class="mono"><span id="guncel">Son güncelleme: Kasım 2026</span></p>
+</div></header>
+
+<div class="yayinda"><div class="kap">
+  <span class="mono">Yayındaki işlerden</span>
+  <a href="#is-filax">FILAX</a><a href="#is-clubhali">Club Halı</a><a href="#is-atalia">Atalia Transfer</a><a href="#is-karavan">Karavan Kiralama</a><a href="#is-dogrutas">Doğru Taş</a><a href="#is-rovantis">Rovantis Group</a><a href="#is-serifaga">Şerif Ağa Jewelry</a><a href="#is-otobus">İstanbul Otobüs Takip</a><a href="#is-aura">UpRelay: AURA</a><a href="#is-bursa">Bursabuluyor.com</a><a href="#is-larviya">Larviya</a><a href="#is-bifera">Bifera</a><a href="#is-proline">Proline Yapı</a><a href="#is-freindorf">Freindorf Barber Shop</a><a href="#portly">Portly</a>
+</div></div>
+
+<section class="bolum" id="portly"><div class="kap">
+  <header class="bas"><span class="no">01</span><h2>Mobil uygulama</h2></header>
+
+  <article class="vaka">
+    <div class="vaka-yazi">
+      <h3>Portly: borsa ve portföy takip uygulaması</h3>
+      <p class="vaka-tur mono">Mobil ve web uygulaması</p>
+      <ul class="etiketler" aria-label="Teknolojiler"><li>Flutter</li><li>FastAPI</li><li>PostgreSQL</li></ul>
+      <p>BIST, ABD borsaları, kripto, döviz, yatırım fonu ve fiziki altın tek portföyde izlenir. Her hisse için teknik göstergelerden ve şirket oranlarından AL, TUT ya da SAT sinyali çıkar, gerekçesi yanında yazar. Haberler Türkçe finans sözlüğüyle olumlu ya da olumsuz diye puanlanır.</p>
+      <ul class="ozellik">
+        <li>Canlı fiyat, gün içi ve uzun dönem grafik, çizim araçları</li>
+        <li>RSI, MACD ve hareketli ortalamalarla gerekçeli sinyaller</li>
+        <li>Haber puanı ve ekonomik takvim: TCMB faiz kararı, ABD verileri</li>
+        <li>Portföy sağlık skoru, sektör ve döviz dağılımı</li>
+        <li>Fiyat alarmları, işlem geçmişi, aracı kurum ekstresinden aktarma</li>
+      </ul>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://portly-app.onrender.com/" rel="noopener">Uygulamayı aç</a>
+        <a class="btn btn-kucuk" href="https://github.com/KeremCanArslan/Portly" rel="noopener">Kaynak kodu</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil teller">
+      <div class="tel"><img src="../img/is/portly-anasayfa.webp" srcset="../img/is/portly-anasayfa-300.webp 300w, ../img/is/portly-anasayfa-450.webp 450w, ../img/is/portly-anasayfa.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Portly ana sayfa: toplam portföy değeri, kâr oranı ve izleme listesi"></div>
+      <div class="tel"><img src="../img/is/portly-grafik-gunduz.webp" srcset="../img/is/portly-grafik-gunduz-300.webp 300w, ../img/is/portly-grafik-gunduz-450.webp 450w, ../img/is/portly-grafik-gunduz.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Portly gündüz modunda hisse grafiği: Aselsan saatlik fiyat, çizim araçları ve hacim"></div>
+      <div class="tel"><img src="../img/is/portly-sinyal-gunduz.webp" srcset="../img/is/portly-sinyal-gunduz-300.webp 300w, ../img/is/portly-sinyal-gunduz-450.webp 450w, ../img/is/portly-sinyal-gunduz.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Portly gündüz modunda sinyaller ekranı: AL, TUT ve SAT sinyalleri gerekçeleriyle"></div>
+      <div class="tel"><img src="../img/is/portly-haberler.webp" srcset="../img/is/portly-haberler-300.webp 300w, ../img/is/portly-haberler-450.webp 450w, ../img/is/portly-haberler.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Portly haberler ekranı: korku ve açgözlülük endeksi, haftanın önemli olayları, haberlerin olumlu ya da olumsuz puanı"></div>
+    </figure>
+  </article>
+</div></section>
+
+<section class="bolum isler-bolum" id="isler"><div class="kap">
+  <header class="bas"><span class="no">02</span><h2>Yayındaki işler</h2></header>
+
+  <div class="tam-vaka"><article class="vaka" id="is-atalia">
+    <div class="vaka-yazi">
+      <h3>Atalia Transfer</h3>
+      <p>Atalia Transfer, Antalya: havalimanı transfer sitesi ve yönetim paneli. Fiyat mesafeye ve kişi sayısına göre hesaplanır; dört dil, dönüşte indirim, üyeli ya da üyesiz rezervasyon. PHP, MySQL ve Google Maps API.</p>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://ataliatransfer.com/" rel="noopener">Siteyi aç</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran" data-alan="ataliatransfer.com"><img src="../img/is/atalia-d.webp?v=2" srcset="../img/is/atalia-d-800.webp?v=2 800w, ../img/is/atalia-d-1280.webp?v=2 1280w, ../img/is/atalia-d.webp?v=2 2560w" sizes="(max-width: 860px) 82vw, (max-width: 1360px) 72vw, 960px" width="1600" height="1000" alt="Atalia Transfer sitesinin ana sayfası ve transfer arama formu" loading="lazy"></div>
+      <div class="tel"><img src="../img/is/atalia-m.webp?v=2" srcset="../img/is/atalia-m-300.webp?v=2 300w, ../img/is/atalia-m-450.webp?v=2 450w, ../img/is/atalia-m.webp?v=2 900w" sizes="(max-width: 640px) 28vw, (max-width: 860px) 24vw, (max-width: 1360px) 18vw, 250px" width="600" height="1298" alt="Atalia Transfer sitesinin telefon görünümü"></div>
+    </figure>
+  </article></div>
+
+  <article class="vaka" id="is-filax">
+    <div class="vaka-yazi">
+      <span class="vaka-no">01</span>
+      <h3>FILAX: filament mağazası</h3>
+      <p class="vaka-tur mono">E-ticaret · Bursa</p>
+      <ul class="etiketler" aria-label="Teknolojiler"><li>Wix Headless</li><li>Astro</li><li>iyzico</li></ul>
+      <p>3D yazıcı filamenti üreten firmanın mağazası Wix Headless üzerinde özel ön yüzle kuruldu. Ziyaretçi ürünleri malzemeye göre süzer, üye olur, kartla ya da havaleyle öder; kargo ücreti kargo firmasından anında hesaplanır.</p>
+      <ul class="ozellik">
+        <li>Google, Facebook ve e-postayla üyelik</li>
+        <li>iyzico ile kartla ödeme ve havale</li>
+        <li>Kargo firmasının API'siyle kargo ücreti</li>
+        <li>Eski adreslerden yönlendirme, SEO ve yasal sayfalar</li>
+      </ul>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://www.filax.com.tr/" rel="noopener">Siteyi aç</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran" data-alan="filax.com.tr"><img src="../img/is/filax-d.webp?v=2" srcset="../img/is/filax-d-800.webp?v=2 800w, ../img/is/filax-d-1280.webp?v=2 1280w, ../img/is/filax-d.webp?v=2 2560w" sizes="(max-width: 860px) 82vw, (max-width: 1360px) 72vw, 960px" width="1600" height="1000" loading="lazy" alt="FILAX mağazasının ana sayfası"></div>
+      <div class="tel"><img src="../img/is/filax-m.webp?v=2" srcset="../img/is/filax-m-300.webp?v=2 300w, ../img/is/filax-m-450.webp?v=2 450w, ../img/is/filax-m.webp?v=2 900w" sizes="(max-width: 640px) 28vw, (max-width: 860px) 24vw, (max-width: 1360px) 18vw, 250px" width="600" height="1298" loading="lazy" alt="FILAX mağazasının telefon görünümü"></div>
+    </figure>
+  </article>
+
+  <article class="vaka ters" id="is-clubhali">
+    <div class="vaka-yazi">
+      <span class="vaka-no">02</span>
+      <h3>Club Halı: halı mağazası</h3>
+      <p class="vaka-tur mono">E-ticaret</p>
+      <ul class="etiketler" aria-label="Teknolojiler"><li>ikas</li><li>GA4</li><li>Meta Pixel</li></ul>
+      <p>Halı markasının mağazası ikas üzerinde baştan kuruldu. Tema markaya göre özelleştirildi, ürünler ölçü seçenekleriyle girildi, her halı için oda görselleri hazırlandı.</p>
+      <ul class="ozellik">
+        <li>Ölçü seçenekli ürünler</li>
+        <li>Her halı için oda görselleri</li>
+        <li>Google Analytics 4, Meta pikseli, çerez onayı</li>
+        <li>Kargo ayarları, yasal sayfalar, yönetim kılavuzu</li>
+      </ul>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://clubhali.com/" rel="noopener">Siteyi aç</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran" data-alan="clubhali.com"><img src="../img/is/clubhali-d.webp?v=2" srcset="../img/is/clubhali-d-800.webp?v=2 800w, ../img/is/clubhali-d-1280.webp?v=2 1280w, ../img/is/clubhali-d.webp?v=2 2560w" sizes="(max-width: 860px) 82vw, (max-width: 1360px) 72vw, 960px" width="1600" height="1000" loading="lazy" alt="Club Halı mağazasının ana sayfası"></div>
+      <div class="tel"><img src="../img/is/clubhali-m.webp?v=2" srcset="../img/is/clubhali-m-300.webp?v=2 300w, ../img/is/clubhali-m-450.webp?v=2 450w, ../img/is/clubhali-m.webp?v=2 900w" sizes="(max-width: 640px) 28vw, (max-width: 860px) 24vw, (max-width: 1360px) 18vw, 250px" width="600" height="1298" loading="lazy" alt="Club Halı mağazasının telefon görünümü"></div>
+    </figure>
+  </article>
+
+  <article class="vaka ters" id="is-karavan">
+    <div class="vaka-yazi">
+      <span class="vaka-no">04</span>
+      <h3>Karavan Kiralama: araç kiralama portalı</h3>
+      <p class="vaka-tur mono">İlan portalı · özel eklenti ve tema</p>
+      <ul class="etiketler" aria-label="Teknolojiler"><li>WordPress</li><li>PHP</li></ul>
+      <p>Karavan, food truck ve etkinlik araçlarının kiralandığı portal. Araç sahibi üye olup ilan verir, ilan onaydan sonra yayına çıkar; ziyaretçi şehre, araç tipine ve tarihe göre arar. Portal eklentisi ve tema WordPress üzerinde baştan yazıldı, aynı altyapı iki markada çalışıyor.</p>
+      <ul class="ozellik">
+        <li>Üyelikle ilan verme, yönetici onayı</li>
+        <li>Altı dil, Arapça ve Farsça sağdan sola</li>
+        <li>Müsaitlik takvimi, haftalık ve aylık indirim</li>
+        <li>Yorumlar, harita, WhatsApp ile iletişim</li>
+        <li>Yönetim paneli</li>
+      </ul>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://karavankiralama.com/" rel="noopener">Karavan Kiralama</a>
+        <a class="btn btn-kucuk" href="https://www.voyagerturk.com/" rel="noopener">Voyagerturk</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran" data-alan="karavankiralama.com"><img src="../img/is/karavan-d.webp?v=2" srcset="../img/is/karavan-d-800.webp?v=2 800w, ../img/is/karavan-d-1280.webp?v=2 1280w, ../img/is/karavan-d.webp?v=2 2560w" sizes="(max-width: 860px) 82vw, (max-width: 1360px) 48vw, 650px" width="1600" height="1000" loading="lazy" alt="Karavan Kiralama portalının ana sayfası ve araç arama formu"></div>
+      <div class="tel"><img src="../img/is/karavan-m.webp?v=2" srcset="../img/is/karavan-m-300.webp?v=2 300w, ../img/is/karavan-m-450.webp?v=2 450w, ../img/is/karavan-m.webp?v=2 900w" sizes="(max-width: 640px) 28vw, (max-width: 860px) 24vw, (max-width: 1360px) 14vw, 190px" width="600" height="1298" loading="lazy" alt="Karavan Kiralama portalının telefon görünümü"></div>
+    </figure>
+  </article>
+
+  <article class="vaka" id="is-dogrutas">
+    <div class="vaka-yazi">
+      <span class="vaka-no">05</span>
+      <h3>Doğru Taş: doğal taş kataloğu</h3>
+      <p class="vaka-tur mono">Ürün kataloğu · Antalya</p>
+      <ul class="etiketler" aria-label="Teknolojiler"><li>WordPress</li><li>WooCommerce</li></ul>
+      <p>Mermer, doğal taş ve porselen plaka firmasının ürün kataloğu. Ziyaretçi ürünleri marka, seri ve renge göre süzer, ürün sayfasında plakayı ve uygulama görselini görür, WhatsApp'tan bilgi ister.</p>
+      <ul class="ozellik">
+        <li>Marka, seri ve renk filtresi, arama</li>
+        <li>Plaka ve uygulama görselleri, büyütme</li>
+        <li>Her üründe WhatsApp'tan bilgi al düğmesi</li>
+        <li>Blog yazıları ve Türkçe ürün adresleri</li>
+      </ul>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="http://www.dogrutas.com/urunler/" rel="noopener">Kataloğu aç</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran" data-alan="dogrutas.com"><img src="../img/is/dogrutas-d.webp?v=2" srcset="../img/is/dogrutas-d-800.webp?v=2 800w, ../img/is/dogrutas-d-1280.webp?v=2 1280w, ../img/is/dogrutas-d.webp?v=2 2560w" sizes="(max-width: 860px) 82vw, (max-width: 1360px) 48vw, 650px" width="1600" height="1000" loading="lazy" alt="Doğru Taş ürün kataloğu: marka ve seri filtresi, ürün kartları"></div>
+      <div class="tel"><img src="../img/is/dogrutas-m.webp?v=2" srcset="../img/is/dogrutas-m-300.webp?v=2 300w, ../img/is/dogrutas-m-450.webp?v=2 450w, ../img/is/dogrutas-m.webp?v=2 900w" sizes="(max-width: 640px) 28vw, (max-width: 860px) 24vw, (max-width: 1360px) 14vw, 190px" width="600" height="1298" loading="lazy" alt="Doğru Taş ürün kataloğunun telefon görünümü"></div>
+    </figure>
+  </article>
+
+  <article class="vaka ters" id="is-rovantis">
+    <div class="vaka-yazi">
+      <span class="vaka-no">06</span>
+      <h3>Rovantis Group: dış ticaret sitesi</h3>
+      <p class="vaka-tur mono">Kurumsal site · İngilizce</p>
+      <ul class="etiketler" aria-label="Teknolojiler"><li>WordPress</li><li>Elementor</li></ul>
+      <p>Gıda, inşaat malzemesi ve lojistik alanında çalışan dış ticaret firmasının İngilizce kurumsal sitesi. Sayfa yapısı, metinler, teklif ve iletişim formları, firmanın renklerine göre tema düzeni.</p>
+      <ul class="ozellik">
+        <li>Kurumsal, faaliyet ve ürün grubu sayfaları</li>
+        <li>Teklif isteme ve iletişim formları</li>
+        <li>İngilizce site metinleri</li>
+        <li>HTTPS, güvenlik sıkılaştırması, arama açıklamaları</li>
+      </ul>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://www.rovantisgroup.com/" rel="noopener">Siteyi aç</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran" data-alan="rovantisgroup.com"><img src="../img/is/rovantis-d.webp?v=3" srcset="../img/is/rovantis-d-800.webp?v=3 800w, ../img/is/rovantis-d-1280.webp?v=3 1280w, ../img/is/rovantis-d.webp?v=3 2560w" sizes="(max-width: 860px) 82vw, (max-width: 1360px) 48vw, 650px" width="1600" height="1000" loading="lazy" alt="Rovantis Group sitesinin ana sayfası"></div>
+      <div class="tel"><img src="../img/is/rovantis-m.webp?v=4" srcset="../img/is/rovantis-m-300.webp?v=4 300w, ../img/is/rovantis-m-450.webp?v=4 450w, ../img/is/rovantis-m.webp?v=4 900w" sizes="(max-width: 640px) 28vw, (max-width: 860px) 24vw, (max-width: 1360px) 14vw, 190px" width="600" height="1298" loading="lazy" alt="Rovantis Group sitesinin telefon görünümü"></div>
+    </figure>
+  </article>
+
+  <article class="vaka" id="is-serifaga">
+    <div class="vaka-yazi">
+      <span class="vaka-no">07</span>
+      <h3>Şerif Ağa Jewelry: ürün sayfası</h3>
+      <p class="vaka-tur mono">E-ticaret · ürün sayfası tasarımı</p>
+      <ul class="etiketler" aria-label="Teknolojiler"><li>ikas</li></ul>
+      <p>Kuyum mağazasının ürün sayfası satışa odaklanacak şekilde yeniden düzenlendi. Düzen mağazadaki bütün ürünlerde kendiliğinden uygulanıyor.</p>
+      <ul class="ozellik">
+        <li>Sepete uğramadan ödemeye geçen Hemen Al</li>
+        <li>Taksit bilgisi ve güven simgeleri</li>
+        <li>Türkçeleştirilmiş Etsy müşteri yorumları</li>
+        <li>İsim ve harf kişiselleştirme alanı</li>
+        <li>Ücretsiz kargo kuralı</li>
+      </ul>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://serifagajewelry.com/14-ayar-altin-uc-yildizli-bileklik-ince-kol" rel="noopener">Ürün sayfasını aç</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran" data-alan="serifagajewelry.com"><img src="../img/is/serifaga-d.webp?v=2" srcset="../img/is/serifaga-d-800.webp?v=2 800w, ../img/is/serifaga-d-1280.webp?v=2 1280w, ../img/is/serifaga-d.webp?v=2 2560w" sizes="(max-width: 860px) 82vw, (max-width: 1360px) 48vw, 650px" width="1600" height="1000" loading="lazy" alt="Şerif Ağa Jewelry ürün sayfası: galeri, fiyat, taksit ve güven simgeleri"></div>
+      <div class="tel"><img src="../img/is/serifaga-m.webp?v=2" srcset="../img/is/serifaga-m-300.webp?v=2 300w, ../img/is/serifaga-m-450.webp?v=2 450w, ../img/is/serifaga-m.webp?v=2 900w" sizes="(max-width: 640px) 28vw, (max-width: 860px) 24vw, (max-width: 1360px) 14vw, 190px" width="600" height="1298" loading="lazy" alt="Şerif Ağa Jewelry ürün sayfasının telefon görünümü"></div>
+    </figure>
+  </article>
+</div></section>
+
+<section class="bolum" id="musteriler"><div class="kap">
+  <header class="bas"><span class="no">03</span><h2>Diğer müşteri işleri</h2><p>Yaptığım işin türüne göre.</p></header>
+  <h3 class="m-grup">Web siteleri ve e-ticaret</h3>
+  <div class="musteri">
+    <article class="m-kart" id="is-bifera">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/bifera-m.webp" srcset="../img/is/bifera-m-300.webp 300w, ../img/is/bifera-m-450.webp 450w, ../img/is/bifera-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Bifera sitesinin telefon görünümü"></div></div>
+      <div class="m-yazi">
+        <h4>Bifera</h4>
+        <span class="mono">Parfüm markası · site, Trendyol, mobil uygulama</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Wix</li><li>PayTR</li><li>Trendyol</li><li>Java</li><li>Swift</li></ul>
+        <p>Wix sitesinde yeni ana sayfa ve menü, PayTR ile kartla ödeme. 40 ürün Trendyol'a yüklendi, mağaza sayfası düzenlendi. Android ve iPhone uygulaması: kupon penceresi ve Koku Pusulası testi; Android sürümü Google Play'de.</p>
+        <div class="linkler"><a href="https://www.biferaparfum.com/" rel="noopener">Site</a><a href="https://play.google.com/store/apps/details?id=com.biferaparfum.app" rel="noopener">Google Play</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-sneakerlife">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/sneakerlife-m.webp" srcset="../img/is/sneakerlife-m-300.webp 300w, ../img/is/sneakerlife-m-450.webp 450w, ../img/is/sneakerlife-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Sneakerlife mağazasında şans çarkı penceresi"></div></div>
+      <div class="m-yazi">
+        <h4>Sneakerlife: şans çarkı</h4>
+        <span class="mono">E-ticaret · kampanya aracı</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>ikas</li><li>ikas API</li><li>Apps Script</li></ul>
+        <p>Mağazaya eklenen şans çarkı: ziyaretçi telefon numarası ve izinlerle çevirir, ödül paneldeki oranlara göre seçilir, ikas'ta tek kullanımlık indirim kodu açılır. Kayıtlar ve özet Google E-Tablo'daki yönetim panelinde.</p>
+        <div class="linkler"><a href="https://sneakerlifetr.com/" rel="noopener">Site</a><a href="../ornek/sans-carki/">Benzer örnek</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-proline">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/proline-m.webp" srcset="../img/is/proline-m-300.webp 300w, ../img/is/proline-m-450.webp 450w, ../img/is/proline-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Proline Yapı sitesinin telefon görünümü, altta Ara ve WhatsApp düğmeleri"></div></div>
+      <div class="m-yazi">
+        <h4>Proline Yapı</h4>
+        <span class="mono">Kurumsal site · Alanya</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>WordPress</li><li>Elementor</li><li>LiteSpeed</li></ul>
+        <p>Tadilat ve prefabrik ev firmasının WordPress sitesi düzenlendi: ana sayfa ve slider, telefonda altta Ara ve WhatsApp çubuğu, çerez izni ve hız ayarları.</p>
+        <div class="linkler"><a href="https://www.prolineyapi.com/" rel="noopener">Site</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-freindorf">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/freindorf-m.webp" srcset="../img/is/freindorf-m-300.webp 300w, ../img/is/freindorf-m-450.webp 450w, ../img/is/freindorf-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Freindorf Barber Shop randevu takvimi: seçilen gün ve müsait saatler"></div></div>
+      <div class="m-yazi">
+        <h4>Freindorf Barber Shop</h4>
+        <span class="mono">Randevu sistemi · Avusturya</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>PHP</li><li>MySQL</li><li>JavaScript</li></ul>
+        <p>Berberin PHP sitesine randevu takvimi eklendi: müsait saat yeşil, dolu saat kırmızı; süre seçilen hizmetten hesaplanıyor, aynı saate iki randevu düşmüyor. Yeni randevuda yönetim panelinde sesli uyarı. Almanca ve Türkçe.</p>
+        <div class="linkler"><a href="https://freindorfbarbershop.com/randevu.php?lang=tr" rel="noopener">Randevu sayfası</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-larviya">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/larviya-m.webp" srcset="../img/is/larviya-m-300.webp 300w, ../img/is/larviya-m-450.webp 450w, ../img/is/larviya-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Larviya mağazasının telefon görünümü"></div></div>
+      <div class="m-yazi">
+        <h4>Larviya</h4>
+        <span class="mono">E-ticaret ve pazaryeri</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Shopify</li><li>Trendyol</li><li>Hepsiburada</li><li>Google Ads</li></ul>
+        <p>Ürün verisi düzenlendi (barkod, stok kodu, varyant görselleri) ve ürünler Trendyol ile Hepsiburada'ya aktarıldı. Kurumsal sayfalar, blog yazıları ve e-katalog; Google Ads ve Alışveriş kampanyaları.</p>
+        <div class="linkler"><a href="https://larviya.com/" rel="noopener">Site</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-haviar">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/haviar-m.webp" srcset="../img/is/haviar-m-300.webp 300w, ../img/is/haviar-m-450.webp 450w, ../img/is/haviar-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Haviar Arts and Crafts mağazasının telefon görünümü"></div></div>
+      <div class="m-yazi">
+        <h4>Haviar Arts &amp; Crafts</h4>
+        <span class="mono">Mağaza kurulumu</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Shopify</li></ul>
+        <p>Mağaza kurulumu: tema, ürünler ve seçenekleri, İngilizce, Rusça ve Türkçe içerik, kargo politikası, sık sorulan sorular ve bülten penceresi.</p>
+        <div class="linkler"><a href="https://haviararts.com/" rel="noopener">Site</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-akyar">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/akyar-m.webp" srcset="../img/is/akyar-m-300.webp 300w, ../img/is/akyar-m-450.webp 450w, ../img/is/akyar-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Akyar Auto Lab sitesinin telefon görünümü"></div></div>
+      <div class="m-yazi">
+        <h4>Akyar Auto Lab</h4>
+        <span class="mono">Servis sitesi ve reklam · Antalya</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>WordPress</li><li>Google Ads</li></ul>
+        <p>Adrese gelen yağ değişimi servisi için Google Ads kampanyaları (yağ değişimi ve akü). Sitede fiyat bölümü ve WhatsApp düğmesi.</p>
+        <div class="linkler"><a href="https://akyarautolab.tr/" rel="noopener">Site</a></div>
+      </div>
+    </article>
+  </div>
+  <h3 class="m-grup">Mobil ve masaüstü uygulamalar</h3>
+  <div class="musteri">
+    <article class="m-kart" id="is-otobus">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/otobus-m.webp" srcset="../img/is/otobus-m-300.webp 300w, ../img/is/otobus-m-450.webp 450w, ../img/is/otobus-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="İstanbul Otobüs Takip uygulamasında hattaki otobüslerin haritada görünümü"></div></div>
+      <div class="m-yazi">
+        <h4>İstanbul Otobüs Takip</h4>
+        <span class="mono">Mobil uygulama · iOS</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Swift</li><li>Firebase</li></ul>
+        <p>Google Play'de yayında olan Android uygulamasının iOS sürümü Swift ile yazıldı: alt menü, konum izni, Firebase ile anlık bildirim ve App Store yayını.</p>
+        <div class="linkler"><a href="https://apps.apple.com/tr/app/id6832969490" rel="noopener">App Store</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-aura">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/aura-m.webp" srcset="../img/is/aura-m-300.webp 300w, ../img/is/aura-m-450.webp 450w, ../img/is/aura-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="UpRelay AURA sitesinin telefon görünümü"></div></div>
+      <div class="m-yazi">
+        <h4>UpRelay: AURA</h4>
+        <span class="mono">Mobil uygulama · iOS, iPadOS, macOS, Android</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Flutter</li><li>Firebase</li><li>Crashlytics</li></ul>
+        <p>8 dilde mağaza görselleri, alt başlık ve anahtar kelimeler; Apple A/B testi; kayıttan aboneliğe ölçüm ve çökme takibi; değerlendirme penceresi; kanal başına kampanya bağlantısı ve QR; kurucu üye kodları.</p>
+        <div class="linkler"><a href="https://apps.apple.com/tr/app/uprelay-aura/id6795163723" rel="noopener">App Store</a><a href="https://uprelayaura.com/" rel="noopener">Site</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-bursa">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/bursa-m.webp" srcset="../img/is/bursa-m-300.webp 300w, ../img/is/bursa-m-450.webp 450w, ../img/is/bursa-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Bursabuluyor.com sitesinin telefon görünümü"></div></div>
+      <div class="m-yazi">
+        <h4>Bursabuluyor.com</h4>
+        <span class="mono">İlan sitesi ve mobil uygulama</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>iOS</li><li>Android</li><li>mağaza yayını</li></ul>
+        <p>Android ve iOS uygulamasının 1.5 sürümü hazırlanıp mağazalarda yayına alındı. Sitede mobil görünüm ve ana sayfa düzeltmeleri.</p>
+        <div class="linkler"><a href="https://apps.apple.com/tr/app/bursabuluyor-com/id6739888391" rel="noopener">App Store</a><a href="https://www.bursabuluyor.com/" rel="noopener">Site</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-kasa">
+      <div class="m-gorsel m-platform" aria-hidden="true"><ul><li>Windows<span>.exe</span></li><li>macOS<span>.dmg</span></li><li>Linux<span>.deb</span></li></ul></div>
+      <div class="m-yazi">
+        <h4>Yazar kasa programı</h4>
+        <span class="mono">Masaüstü uygulaması · Windows, macOS, Linux</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Java</li><li>JavaFX</li></ul>
+        <p>Android'de çalışan yazar kasa uygulaması aynı sınıf ve veritabanı yapısıyla masaüstüne taşındı: USB ve Bluetooth barkod okuyucu, CSV ile ürün aktarma, seri numarasıyla etkinleştirme. Windows kurulum dosyası, macOS ve Linux paketleri.</p>
+      </div>
+    </article>
+  </div>
+  <h3 class="m-grup">Panel ve otomasyon</h3>
+  <div class="musteri">
+    <article class="m-kart" id="is-mesaj">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/mesaj-panel-m.webp" srcset="../img/is/mesaj-panel-m-300.webp 300w, ../img/is/mesaj-panel-m-450.webp 450w, ../img/is/mesaj-panel-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Mesaj panelinin kampanyalar ekranı, örnek verilerle"></div></div>
+      <div class="m-yazi">
+        <h4>WhatsApp toplu mesaj paneli</h4>
+        <span class="mono">Mesaj paneli · firma içi kullanım</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>WhatsApp Cloud API</li><li>Cloudflare Workers</li><li>D1</li></ul>
+        <p>Numara listeleri, Meta onaylı şablonla kampanya kuyruğu ve günlük gönderim sınırı; ulaştı, okundu ve hata raporu. Gelen mesajlara panelden cevap; “dur” yazanlar listeden kendiliğinden çıkıyor.</p>
+      </div>
+    </article>
+    <article class="m-kart" id="is-cari">
+      <div class="m-gorsel"><div class="tel"><img src="../img/is/cari-takip-m.webp" srcset="../img/is/cari-takip-m-300.webp 300w, ../img/is/cari-takip-m-450.webp 450w, ../img/is/cari-takip-m.webp 600w" sizes="(max-width: 640px) 30vw, (max-width: 1080px) 26vw, (max-width: 1360px) 17vw, 230px" width="600" height="1298" loading="lazy" alt="Cari takip ekranı, örnek müşteri verileriyle"></div></div>
+      <div class="m-yazi">
+        <h4>Cari ve taksit takibi</h4>
+        <span class="mono">Ön muhasebe · elektrik malzemeleri bayisi</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Apps Script</li><li>Google E-Tablo</li><li>Google Takvim</li></ul>
+        <p>Müşteri hesapları, fiyatı sonradan girilebilen satışlar, tahsilat ve kalan borç. Taksit ve senet tarihlerinde hatırlatma, belge fotoğrafı ekleme, WhatsApp'tan hatırlatma metni, gece yedek. İki bilgisayar ve iki telefondan aynı hesapla kullanılıyor.</p>
+        <div class="linkler"><a href="../ornek/tahsilat-takip/">Benzer örnek</a></div>
+      </div>
+    </article>
+    <article class="m-kart" id="is-lastik">
+      <div class="m-gorsel"><div class="ekran"><img src="../img/k/lastik-stok.webp" width="720" height="450" loading="lazy" alt="Lastik stok ve satış panelinin örnek ekranı"></div></div>
+      <div class="m-yazi">
+        <h4>Lastik bayisi paneli</h4>
+        <span class="mono">Stok ve satış paneli</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Google E-Tablo</li><li>Apps Script</li></ul>
+        <p>Stok ve satış paneli: tek tuşla satış PDF'i, plaka ve telefonla arama, müşteri dökümü, borç takibi. İşletmenin kendi Google hesabına kuruldu.</p>
+        <div class="linkler"><a href="../ornek/lastik-stok/">Benzer örnek</a></div>
+      </div>
+    </article>
+  </div>
+  <h3 class="m-grup">Veri analizi ve 3D modelleme</h3>
+  <div class="musteri">
+    <article class="m-kart" id="is-sinyal">
+      <div class="m-gorsel"><div class="ekran"><img src="../img/k/sinyal-backtest.webp" width="960" height="834" loading="lazy" alt="Analiz raporundan bakiye ve aylık sonuç grafikleri"></div></div>
+      <div class="m-yazi">
+        <h4>Sinyal grubu analizi</h4>
+        <span class="mono">Veri analizi · altın ve kripto</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Python</li><li>Excel</li></ul>
+        <p>Bir Telegram sinyal grubunun bütün alış sinyalleri dakikalık gerçek fiyatla tek tek denendi: hedefe ulaşma, süre, aradaki düşüş; hedef, zarar durdur ve 840 ayarın karşılaştırması. Excel ve PDF rapor aynı programdan çıkıyor.</p>
+      </div>
+    </article>
+    <article class="m-kart" id="is-heykel">
+      <div class="m-gorsel"><div class="ekran"><img src="../img/k/stl-heykel.webp" width="960" height="800" loading="lazy" alt="Heykelin 3D model görüntüsü"></div></div>
+      <div class="m-yazi">
+        <h4>Fotoğraftan 3D baskı modeli</h4>
+        <span class="mono">3D modelleme · STL</span>
+        <ul class="etiketler" aria-label="Teknolojiler"><li>Fotogrametri</li><li>STL</li></ul>
+        <p>Bir anıt heykelinin fotoğraflarından 40 cm baskıya hazır STL modeli. Fotoğrafa girmeyen yerler tamamlandı; model, yazıcının baskı alanına sığacak şekilde pimli parçalara bölündü.</p>
+      </div>
+    </article>
+  </div>
+</div></section>
+
+<section class="bolum" id="teknoloji"><div class="kap">
+  <header class="bas"><span class="no">04</span><h2>Teknolojiye göre işler</h2><p>Müşteri işleri, kullanılan altyapıya göre.</p></header>
+  <div class="tek-tablo">
+    <details class="tek-satir">
+      <summary><h3>WordPress</h3><span class="tek-onizle">Karavan Kiralama, Doğru Taş, Rovantis Group, Proline Yapı, Akyar Auto Lab</span><span class="tek-say">5 iş</span></summary>
+      <ul>
+        <li><a href="#is-karavan">Karavan Kiralama</a><span>Özel portal eklentisi ve tema, altı dil</span><a class="dis" href="https://karavankiralama.com/" rel="noopener">site</a></li>
+        <li><a href="#is-dogrutas">Doğru Taş</a><span>WooCommerce ürün kataloğu, filtreler</span><a class="dis" href="http://www.dogrutas.com/urunler/" rel="noopener">site</a></li>
+        <li><a href="#is-rovantis">Rovantis Group</a><span>Elementor, İngilizce kurumsal site, formlar</span><a class="dis" href="https://www.rovantisgroup.com/" rel="noopener">site</a></li>
+        <li><a href="#is-proline">Proline Yapı</a><span>Elementor, telefonda Ara ve WhatsApp çubuğu, çerez izni</span><a class="dis" href="https://www.prolineyapi.com/" rel="noopener">site</a></li>
+        <li><a href="#is-akyar">Akyar Auto Lab</a><span>Fiyat bölümü, WhatsApp düğmesi, Google Ads</span><a class="dis" href="https://akyarautolab.tr/" rel="noopener">site</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>Shopify</h3><span class="tek-onizle">Larviya, Haviar Arts &amp; Crafts</span><span class="tek-say">2 iş</span></summary>
+      <ul>
+        <li><a href="#is-larviya">Larviya</a><span>Ürün verisi, Trendyol ve Hepsiburada aktarımı</span><a class="dis" href="https://larviya.com/" rel="noopener">site</a></li>
+        <li><a href="#is-haviar">Haviar Arts &amp; Crafts</a><span>Mağaza kurulumu, üç dilde içerik</span><a class="dis" href="https://haviararts.com/" rel="noopener">site</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>ikas</h3><span class="tek-onizle">Club Halı, Şerif Ağa Jewelry, Sneakerlife</span><span class="tek-say">3 iş</span></summary>
+      <ul>
+        <li><a href="#is-clubhali">Club Halı</a><span>Mağaza kurulumu, tema, GA4 ve Meta Pixel</span><a class="dis" href="https://clubhali.com/" rel="noopener">site</a></li>
+        <li><a href="#is-serifaga">Şerif Ağa Jewelry</a><span>Ürün sayfası, Hemen Al, kişiselleştirme alanı</span><a class="dis" href="https://serifagajewelry.com/14-ayar-altin-uc-yildizli-bileklik-ince-kol" rel="noopener">site</a></li>
+        <li><a href="#is-sneakerlife">Sneakerlife</a><span>Şans çarkı, ikas API ile tek kullanımlık indirim kodu</span><a class="dis" href="https://sneakerlifetr.com/" rel="noopener">site</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>Wix</h3><span class="tek-onizle">FILAX, Bifera</span><span class="tek-say">2 iş</span></summary>
+      <ul>
+        <li><a href="#is-filax">FILAX</a><span>Wix Headless ve Astro ile özel ön yüz, iyzico, kargo ücreti</span><a class="dis" href="https://www.filax.com.tr/" rel="noopener">site</a></li>
+        <li><a href="#is-bifera">Bifera</a><span>Ana sayfa ve menü, PayTR ödeme</span><a class="dis" href="https://www.biferaparfum.com/" rel="noopener">site</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>PHP ve MySQL</h3><span class="tek-onizle">Atalia Transfer, Freindorf Barber Shop</span><span class="tek-say">2 iş</span></summary>
+      <ul>
+        <li><a href="#is-atalia">Atalia Transfer</a><span>Rezervasyon ve panel, Google Maps ile mesafeye göre fiyat</span><a class="dis" href="https://ataliatransfer.com/" rel="noopener">site</a></li>
+        <li><a href="#is-freindorf">Freindorf Barber Shop</a><span>Randevu takvimi, hizmet süresine göre saatler, panelde sesli uyarı</span><a class="dis" href="https://freindorfbarbershop.com/randevu.php?lang=tr" rel="noopener">site</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>Flutter</h3><span class="tek-onizle">Portly, UpRelay: AURA</span><span class="tek-say">2 iş</span></summary>
+      <ul>
+        <li><a href="#portly">Portly</a><span>iOS, Android ve web; FastAPI ve PostgreSQL arka uç</span><a class="dis" href="https://portly-app.onrender.com/" rel="noopener">uygulama</a></li>
+        <li><a href="#is-aura">UpRelay: AURA</a><span>Mağaza sayfaları, ölçüm, çökme takibi</span><a class="dis" href="https://apps.apple.com/tr/app/uprelay-aura/id6795163723" rel="noopener">App Store</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>Swift</h3><span class="tek-onizle">İstanbul Otobüs Takip</span><span class="tek-say">1 iş</span></summary>
+      <ul>
+        <li><a href="#is-otobus">İstanbul Otobüs Takip</a><span>iOS sürümü, Firebase bildirim, App Store yayını</span><a class="dis" href="https://apps.apple.com/tr/app/id6832969490" rel="noopener">App Store</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>Android (Java)</h3><span class="tek-onizle">Bifera</span><span class="tek-say">1 iş</span></summary>
+      <ul>
+        <li><a href="#is-bifera">Bifera</a><span>Ürün kataloğu, kupon penceresi, Koku Pusulası testi</span><a class="dis" href="https://play.google.com/store/apps/details?id=com.biferaparfum.app" rel="noopener">Google Play</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>JavaFX</h3><span class="tek-onizle">Yazar kasa programı</span><span class="tek-say">1 iş</span></summary>
+      <ul>
+        <li><a href="#is-kasa">Yazar kasa programı</a><span>Android'den masaüstüne taşıma; Windows, macOS ve Linux</span></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>Apps Script</h3><span class="tek-onizle">Lastik bayisi paneli, Cari ve taksit takibi, Sneakerlife</span><span class="tek-say">3 iş</span></summary>
+      <ul>
+        <li><a href="#is-lastik">Lastik bayisi paneli</a><span>Stok, satış PDF'i, borç takibi; Google E-Tablo üzerinde</span><a class="dis" href="../ornek/lastik-stok/">örnek</a></li>
+        <li><a href="#is-cari">Cari ve taksit takibi</a><span>Tahsilat, taksit ve senet hatırlatması, gece yedek</span></li>
+        <li><a href="#is-sneakerlife">Sneakerlife</a><span>Şans çarkının sunucusu ve yönetim paneli</span><a class="dis" href="https://sneakerlifetr.com/" rel="noopener">site</a></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>Cloudflare Workers</h3><span class="tek-onizle">WhatsApp toplu mesaj paneli</span><span class="tek-say">1 iş</span></summary>
+      <ul>
+        <li><a href="#is-mesaj">WhatsApp toplu mesaj paneli</a><span>WhatsApp Cloud API, D1 veritabanı, zamanlanmış gönderim</span></li>
+      </ul>
+    </details>
+    <details class="tek-satir">
+      <summary><h3>Python</h3><span class="tek-onizle">Sinyal grubu analizi, Portly</span><span class="tek-say">2 iş</span></summary>
+      <ul>
+        <li><a href="#is-sinyal">Sinyal grubu analizi</a><span>Dakikalık fiyatla geriye dönük test, Excel ve PDF rapor</span></li>
+        <li><a href="#portly">Portly</a><span>FastAPI arka uç, PostgreSQL</span><a class="dis" href="https://portly-app.onrender.com/" rel="noopener">uygulama</a></li>
+      </ul>
+    </details>
+  </div>
+  <div class="servis-blok">
+    <h3>Bağladığım servisler</h3>
+    <dl class="servis">
+      <div><dt>Ödeme</dt><dd>iyzico, PayTR</dd></div>
+      <div><dt>Harita</dt><dd>Google Maps: Places, Routes</dd></div>
+      <div><dt>Pazaryeri</dt><dd>Trendyol ve Hepsiburada toplu ürün yükleme</dd></div>
+      <div><dt>Mağaza API</dt><dd>ikas: kampanya ve indirim kodu</dd></div>
+      <div><dt>Rezervasyon</dt><dd>HotelRunner rezervasyon motoru</dd></div>
+      <div><dt>Mobil</dt><dd>Firebase bildirim, App Store Connect, Google Play Console</dd></div>
+      <div><dt>Mesaj ve sosyal</dt><dd>WhatsApp Cloud API, Telegram Bot API, Instagram Graph API</dd></div>
+      <div><dt>Ölçüm</dt><dd>Google Analytics 4, Etiket Yöneticisi, Meta Pixel, Search Console</dd></div>
+      <div><dt>Altyapı</dt><dd>Wix Headless, Google Apps Script, Cloudflare Workers ve D1, MetaTrader 5</dd></div>
+    </dl>
+  </div>
+</div></section>
+
+<section class="bolum" id="ornekler"><div class="kap">
+  <header class="bas"><span class="no">05</span><h2>Çalışan örnekler</h2></header>
+  <article class="vaka">
+    <div class="vaka-yazi">
+      <span class="vaka-no">01</span>
+      <h3>Randevu sistemi: berber ve güzellik salonu</h3>
+      <p class="vaka-tur mono">Site · müşteri uygulaması · işletme paneli</p>
+      <p>Site, müşterinin telefonundaki uygulama ve işletme paneli aynı takvimi kullanır. Müşteri uzmanını ve boş saati seçer, randevu panele anında düşer. Telefonla gelen randevu da aynı takvime yazılır, iki kişi aynı saate yerleşmez.</p>
+      <ul class="ozellik">
+        <li>Uzman sütunlu takvim, saat kapatma</li>
+        <li>Telefonla gelen randevu, onay ve ret</li>
+        <li>Adisyon, uzman başına kasa ve prim</li>
+        <li>Müşteri kartı ve geri kazanma mesajları</li>
+        <li>Raporlar ve ayarlar</li>
+      </ul>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="../ornek/guzellik-salonu/">Güzellik salonu</a>
+        <a class="btn btn-kucuk" href="../ornek/berber/">Berber</a>
+        <a class="btn btn-kucuk" href="../ornek/berber/#panel">Paneli aç</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil" data-sekme>
+      <div class="sekme" role="group" aria-label="Görünüm">
+        <button type="button" aria-pressed="true" data-ekran="../img/is/guzellik-d.webp" data-tel="../img/is/guzellik-m.webp" data-alt="Örnek güzellik salonu sitesi">Salon sitesi</button>
+        <button type="button" aria-pressed="false" data-ekran="../img/is/guzellik-panel.webp" data-tel="../img/is/guzellik-panel-m.webp" data-alt="Örnek güzellik salonunun paneli: takvim ve onay bekleyen randevular">Salon paneli</button>
+        <button type="button" aria-pressed="false" data-ekran="../img/is/berber-d.webp" data-tel="../img/is/berber-m.webp" data-alt="Örnek berber sitesi">Berber sitesi</button>
+        <button type="button" aria-pressed="false" data-ekran="../img/is/berber-panel.webp" data-tel="../img/is/berber-panel-m.webp" data-alt="Örnek berberin dükkan paneli">Dükkan paneli</button>
+      </div>
+      <div class="ekran"><img src="../img/is/guzellik-d.webp" width="1600" height="1000" loading="lazy" alt="Örnek güzellik salonu sitesi"></div>
+      <div class="tel"><img src="../img/is/guzellik-m.webp" width="600" height="1298" loading="lazy" alt="Aynı sistemin telefon görünümü"></div>
+    </figure>
+  </article>
+
+  <article class="vaka ters">
+    <div class="vaka-yazi">
+      <span class="vaka-no">02</span>
+      <h3>Bungalov kiralama ve kapora</h3>
+      <p class="vaka-tur mono">Rezervasyon sitesi · yönetici paneli</p>
+      <p>Misafir tarihleri seçer, boş evleri ve toplam fiyatı görür, kaporayı kartla öder. Hafta sonu ve yılbaşı fiyatı takvime göre kendiliğinden hesaplanır; dolu günler seçilemez.</p>
+      <ul class="ozellik">
+        <li>Müsaitlik takvimi</li>
+        <li>Hafta sonu ve yılbaşı fiyatı</li>
+        <li>%30 kapora, test modunda 3D Secure ödeme</li>
+        <li>Yönetici paneli</li>
+      </ul>
+      <div class="linkler"><a class="btn btn-kucuk" href="../ornek/bungalov/">Canlı örneği aç</a></div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran"><img src="../img/is/bungalov-d.webp" srcset="../img/is/bungalov-d-800.webp 800w, ../img/is/bungalov-d-1280.webp 1280w, ../img/is/bungalov-d.webp 1600w" sizes="(max-width: 860px) 82vw, (max-width: 1360px) 48vw, 650px" width="1600" height="1000" loading="lazy" alt="Örnek bungalov sitesinin ana sayfası ve tarih seçimi"></div>
+      <div class="tel"><img src="../img/is/bungalov-m.webp" srcset="../img/is/bungalov-m-300.webp 300w, ../img/is/bungalov-m-450.webp 450w, ../img/is/bungalov-m.webp 600w" sizes="(max-width: 640px) 28vw, (max-width: 860px) 24vw, (max-width: 1360px) 14vw, 190px" width="600" height="1298" loading="lazy" alt="Bungalov sitesinin telefon görünümü"></div>
+    </figure>
+  </article>
+
+
+</div></section>
+
+<section class="bolum" id="dizin"><div class="kap">
+  <header class="bas"><span class="no">06</span><h2>Bütün örnekler</h2><p><b id="ornek-sayi">23</b> <span>tarayıcıda açılıp denenebilen örnek</span></p></header>
+  <div class="suzgec" role="group" aria-label="Türe göre süz">
+    <button type="button" aria-pressed="true" data-k="hepsi">Hepsi<sup></sup></button>
+    <button type="button" aria-pressed="false" data-k="site">Site ve rezervasyon<sup></sup></button>
+    <button type="button" aria-pressed="false" data-k="eticaret">E-ticaret<sup></sup></button>
+    <button type="button" aria-pressed="false" data-k="panel">Panel ve uygulama<sup></sup></button>
+    <button type="button" aria-pressed="false" data-k="bot">Bot ve otomasyon<sup></sup></button>
+    <button type="button" aria-pressed="false" data-k="oyun">Oyun<sup></sup></button>
+  </div>
+  <ol class="dizin">
+    <li data-k="site" data-canli><a href="../ornek/berber/"><img class="d-kucuk" src="../img/k/berber.webp" srcset="../img/k/berber-240.webp 240w, ../img/k/berber.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">01</span><span class="d-ad">Berber randevu sistemi</span><span class="d-ac">Site, müşteri uygulaması ve dükkan paneli; usta takvimi, adisyon, kasa</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/guzellik-salonu/"><img class="d-kucuk" src="../img/k/guzellik-salonu.webp" srcset="../img/k/guzellik-salonu-240.webp 240w, ../img/k/guzellik-salonu.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">02</span><span class="d-ad">Güzellik salonu randevu sistemi</span><span class="d-ac">Uzman takvimi, adisyon ve kasa, müşteri geçmişi, raporlar</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/bungalov/"><img class="d-kucuk" src="../img/k/bungalov.webp" srcset="../img/k/bungalov-240.webp 240w, ../img/k/bungalov.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">03</span><span class="d-ad">Bungalov kiralama</span><span class="d-ac">Müsaitlik takvimi, hafta sonu fiyatı, %30 kapora, test modunda 3D ödeme</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/havalimani-transfer/"><img class="d-kucuk" src="../img/k/havalimani-transfer.webp" srcset="../img/k/havalimani-transfer-240.webp 240w, ../img/k/havalimani-transfer.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">04</span><span class="d-ad">Havalimanı transferi</span><span class="d-ac">Bölgeye göre sabit fiyat, online rezervasyon, işletme paneli</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/kurumsal-emlak/"><img class="d-kucuk" src="../img/k/kurumsal-emlak.webp" srcset="../img/k/kurumsal-emlak-240.webp 240w, ../img/k/kurumsal-emlak.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">05</span><span class="d-ad">Emlak ofisi sitesi</span><span class="d-ac">İlan yönetimi, danışman sayfaları, blog, yönetim paneli</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/estetik-klinik/"><img class="d-kucuk" src="../img/k/estetik-klinik.webp" srcset="../img/k/estetik-klinik-240.webp 240w, ../img/k/estetik-klinik.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">06</span><span class="d-ad">Dört dilli klinik sitesi</span><span class="d-ac">Türkçe, İngilizce, Rusça ve Almanca kurumsal site</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/edebiyat-ogretmeni/"><img class="d-kucuk" src="../img/k/edebiyat-ogretmeni.webp" srcset="../img/k/edebiyat-ogretmeni-240.webp 240w, ../img/k/edebiyat-ogretmeni.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">07</span><span class="d-ad">Özel ders sitesi</span><span class="d-ac">Ders paketleri, online ders saati seçimi, talep formu, yönetim ekranı</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/yayinevi/"><img class="d-kucuk" src="../img/k/yayinevi.webp" srcset="../img/k/yayinevi-240.webp 240w, ../img/k/yayinevi.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">08</span><span class="d-ad">Yayınevi sitesi</span><span class="d-ac">Ürün filtreleri, bayiler, dokümanlar, yönetim paneli</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/moto-kurye/"><img class="d-kucuk" src="../img/k/moto-kurye.webp" srcset="../img/k/moto-kurye-240.webp 240w, ../img/k/moto-kurye.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">09</span><span class="d-ad">Kurye fiyat hesaplama</span><span class="d-ac">Kilometreye göre ücret, siparişi WhatsApp'a aktarma</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="site" data-canli><a href="../ornek/salon-citas/"><img class="d-kucuk" src="../img/k/salon-citas.webp" srcset="../img/k/salon-citas-240.webp 240w, ../img/k/salon-citas.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">10</span><span class="d-ad">Salon randevu sitesi (İspanyolca)</span><span class="d-ac">Hizmet ve fiyatlar, online randevu, randevularım, salon paneli</span><span class="d-tur">Site ve rezervasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="eticaret" data-canli><a href="../ornek/cicek-siparis/"><img class="d-kucuk" src="../img/k/cicek-siparis.webp" srcset="../img/k/cicek-siparis-240.webp 240w, ../img/k/cicek-siparis.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">11</span><span class="d-ad">Çiçek siparişi</span><span class="d-ac">İlçe ve mahalleye göre aynı gün teslimat, kart notu, çiçekçi paneli</span><span class="d-tur">E-ticaret</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="eticaret" data-canli><a href="../ornek/ic-giyim-magazasi/"><img class="d-kucuk" src="../img/k/ic-giyim-magazasi.webp" srcset="../img/k/ic-giyim-magazasi-240.webp 240w, ../img/k/ic-giyim-magazasi.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">12</span><span class="d-ad">İç giyim mağazası</span><span class="d-ac">Trendyol Excel'inden ürün aktarımı, beden ve renk, kartla ödeme, e-fatura akışı</span><span class="d-tur">E-ticaret</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="eticaret" data-canli><a href="../ornek/canli-satis-paneli/"><img class="d-kucuk" src="../img/k/canli-satis-paneli.webp" srcset="../img/k/canli-satis-paneli-240.webp 240w, ../img/k/canli-satis-paneli.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">13</span><span class="d-ad">Instagram canlı satış paneli</span><span class="d-ac">Yorumdan sipariş, stok rezervasyonu, barkodlu paketleme, cari</span><span class="d-tur">E-ticaret</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="eticaret" data-canli><a href="../ornek/canli-satis-ekip/"><img class="d-kucuk" src="../img/k/canli-satis-ekip.webp" srcset="../img/k/canli-satis-ekip-240.webp 240w, ../img/k/canli-satis-ekip.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">14</span><span class="d-ad">Canlı satış ekip paneli</span><span class="d-ac">Aynı yayında birden fazla personel, kilitlenen yorum, son adet iki kez satılmaz</span><span class="d-tur">E-ticaret</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="eticaret" data-canli><a href="../ornek/pazaryeri-panel/"><img class="d-kucuk" src="../img/k/pazaryeri-panel.webp" srcset="../img/k/pazaryeri-panel-240.webp 240w, ../img/k/pazaryeri-panel.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">15</span><span class="d-ad">Pazaryeri paneli</span><span class="d-ac">Trendyol, Hepsiburada ve N11'e ürün gönderme, stok ve fiyat eşitleme, sipariş çekme</span><span class="d-tur">E-ticaret</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="eticaret" data-canli><a href="../ornek/urun-sayfasi/"><img class="d-kucuk" src="../img/k/urun-sayfasi.webp" srcset="../img/k/urun-sayfasi-240.webp 240w, ../img/k/urun-sayfasi.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">16</span><span class="d-ad">Kapıda ödemeli ürün sayfası</span><span class="d-ac">Tek ürün satış sayfası, adede göre fiyat, kapıda ödeme formu</span><span class="d-tur">E-ticaret</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/site-yonetimi/"><img class="d-kucuk" src="../img/k/site-yonetimi.webp" srcset="../img/k/site-yonetimi-240.webp 240w, ../img/k/site-yonetimi.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">17</span><span class="d-ad">Site yönetim sistemi</span><span class="d-ac">Yönetici paneli ve sakin uygulaması: aidat, duyuru, arıza talebi</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/qr-siparis/"><img class="d-kucuk" src="../img/k/qr-siparis.webp" srcset="../img/k/qr-siparis-240.webp 240w, ../img/k/qr-siparis.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">18</span><span class="d-ad">QR sipariş ve puantaj</span><span class="d-ac">Masadan sipariş, mutfak paneli, personel giriş-çıkış, aylık puantaj</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/taksi-uygulamasi/"><img class="d-kucuk" src="../img/k/taksi-uygulamasi.webp" srcset="../img/k/taksi-uygulamasi-240.webp 240w, ../img/k/taksi-uygulamasi.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">19</span><span class="d-ad">Taksi uygulaması (Almanca)</span><span class="d-ac">Müşteri ve şoför ekranı: konum, rezervasyon, navigasyon</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/tahsilat-takip/"><img class="d-kucuk" src="../img/k/tahsilat-takip.webp" srcset="../img/k/tahsilat-takip-240.webp 240w, ../img/k/tahsilat-takip.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">20</span><span class="d-ad">Tahsilat takibi</span><span class="d-ac">Vadesi geçen alacaklar, günün aranacakları, hatırlatmalar</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/lastik-stok/"><img class="d-kucuk" src="../img/k/lastik-stok.webp" srcset="../img/k/lastik-stok-240.webp 240w, ../img/k/lastik-stok.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">21</span><span class="d-ad">Lastik stok ve satış takibi</span><span class="d-ac">Günlük satış, azalan stok uyarısı, satış geçmişi</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/canli-skor/"><img class="d-kucuk" src="../img/k/canli-skor.webp" srcset="../img/k/canli-skor-240.webp 240w, ../img/k/canli-skor.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">22</span><span class="d-ad">Canlı skor platformu</span><span class="d-ac">Çok branşlı canlı liste, maç merkezi, puan durumu, skor giriş paneli</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/parsel-harita/"><img class="d-kucuk" src="../img/k/parsel-harita.webp" srcset="../img/k/parsel-harita-240.webp 240w, ../img/k/parsel-harita.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">23</span><span class="d-ad">Parsel ve imar haritası</span><span class="d-ac">Ada ve parsel sorgusu, uydu görüntüsü, mesafe ve alan ölçümü</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/play-kapali-test/"><img class="d-kucuk" src="../img/k/play-kapali-test.webp" srcset="../img/k/play-kapali-test-240.webp 240w, ../img/k/play-kapali-test.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">24</span><span class="d-ad">Google Play kapalı test takibi</span><span class="d-ac">12 test kullanıcısı ve 14 gün sayacı, ret kontrol listesi</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/kullanici-portali/"><img class="d-kucuk" src="../img/k/kullanici-portali.webp" srcset="../img/k/kullanici-portali-240.webp 240w, ../img/k/kullanici-portali.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">25</span><span class="d-ad">e-Fatura portalı</span><span class="d-ac">Giden faturalar, kontör takibi, gönderilemeyen faturanın sebebi, Excel'e aktarma</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/oyun-salonu/"><img class="d-kucuk" src="../img/k/oyun-salonu.webp" srcset="../img/k/oyun-salonu-240.webp 240w, ../img/k/oyun-salonu.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">26</span><span class="d-ad">Oyun salonu takibi</span><span class="d-ac">Çocuk girişi ve kalan süre, kafe siparişi, fiş, gün sonu kasası</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="../ornek/yardimlasma/"><img class="d-kucuk" src="../img/k/yardimlasma.webp" srcset="../img/k/yardimlasma-240.webp 240w, ../img/k/yardimlasma.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">27</span><span class="d-ad">Mahalle yardımlaşma uygulaması</span><span class="d-ac">İlçeye göre yardım ilanları, numara göstermeden mesajlaşma, şikâyet ve yönetim paneli</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="panel" data-canli><a href="https://portly-app.onrender.com/" rel="noopener"><img class="d-kucuk" src="../img/k/portly.webp" srcset="../img/k/portly-240.webp 240w, ../img/k/portly.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">28</span><span class="d-ad">Portly</span><span class="d-ac">Borsa ve portföy takibi, gerekçeli AL/TUT/SAT sinyalleri; iOS, Android ve web</span><span class="d-tur">Panel ve uygulama</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="bot" data-canli><a href="https://keremcanarslan.github.io/whatsapp-siparis/"><img class="d-kucuk" src="../img/k/whatsapp-siparis.webp" srcset="../img/k/whatsapp-siparis-240.webp 240w, ../img/k/whatsapp-siparis.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">29</span><span class="d-ad">WhatsApp sipariş sistemi</span><span class="d-ac">Menüden sepetli sipariş, işletmeye anlık bildirim, kişisel verileri otomatik silme</span><span class="d-tur">Bot ve otomasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="bot" data-canli><a href="../ornek/eposta-otomasyonu/"><img class="d-kucuk" src="../img/k/eposta-otomasyonu.webp" srcset="../img/k/eposta-otomasyonu-240.webp 240w, ../img/k/eposta-otomasyonu.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">30</span><span class="d-ad">E-posta otomasyonu</span><span class="d-ac">Gelen e-postayı geçmişiyle birleştirir, sınıflandırır, yanıt taslağı hazırlar</span><span class="d-tur">Bot ve otomasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="bot" data-canli><a href="https://keremcanarslan.github.io/docs-assistant/?lang=tr"><img class="d-kucuk" src="../img/k/belge-asistani.webp" srcset="../img/k/belge-asistani-240.webp 240w, ../img/k/belge-asistani.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">31</span><span class="d-ad">Belge asistanı</span><span class="d-ac">Firma belgelerinden kaynak sayfasıyla cevap verir; Türkçe, İngilizce, Almanca</span><span class="d-tur">Bot ve otomasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="bot" data-canli><a href="../ornek/pedidos-whatsapp/"><img class="d-kucuk" src="../img/k/pedidos-whatsapp.webp" srcset="../img/k/pedidos-whatsapp-240.webp 240w, ../img/k/pedidos-whatsapp.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">32</span><span class="d-ad">WhatsApp sipariş menüsü (İspanyolca)</span><span class="d-ac">Restoran menüsünden sepet, sipariş WhatsApp'a hazır mesajla gider</span><span class="d-tur">Bot ve otomasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="bot" data-canli><a href="../ornek/sms-alarm/"><img class="d-kucuk" src="../img/k/sms-alarm.webp" srcset="../img/k/sms-alarm-240.webp 240w, ../img/k/sms-alarm.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">33</span><span class="d-ad">SMS'li alarm cihazı</span><span class="d-ac">Hareket ve kapak sensörü, elektrik kesintisi uyarısı, SMS ile komut; tarayıcıda canlandırma</span><span class="d-tur">Bot ve otomasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="bot"><a href="https://github.com/KeremCanArslan/telegram-business-bot" rel="noopener"><span class="d-kucuk bos" aria-hidden="true">kod</span><span class="d-no">34</span><span class="d-ad">İşletme Telegram botu</span><span class="d-ac">Sepetli sipariş, dolu saate kayıt almayan rezervasyon, sık sorulanlar. Kaynak kodu</span><span class="d-tur">Bot ve otomasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="bot"><a href="https://github.com/KeremCanArslan/excel-report-automation" rel="noopener"><span class="d-kucuk bos" aria-hidden="true">kod</span><span class="d-no">35</span><span class="d-ad">Excel rapor otomasyonu</span><span class="d-ac">Ham satış dökümünü biçimli rapora çevirir, formüller canlı kalır. Kaynak kodu</span><span class="d-tur">Bot ve otomasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="bot"><a href="https://github.com/KeremCanArslan/email-security-check" rel="noopener"><span class="d-kucuk bos" aria-hidden="true">kod</span><span class="d-no">36</span><span class="d-ad">E-posta güvenlik tarayıcısı</span><span class="d-ac">SPF, DKIM, DMARC ve kara liste kontrolü, PDF rapor. Kaynak kodu</span><span class="d-tur">Bot ve otomasyon</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+    <li data-k="oyun" data-canli><a href="../ornek/platform-oyunu/"><img class="d-kucuk" src="../img/k/platform-oyunu.webp" srcset="../img/k/platform-oyunu-240.webp 240w, ../img/k/platform-oyunu.webp 720w" sizes="(max-width: 640px) 92px, 380px" loading="lazy" alt="" width="720" height="450"><span class="d-no">37</span><span class="d-ad">Pıtır'ın Macerası</span><span class="d-ac">İki bölümlük platform oyunu, özgün karakter ve müzik</span><span class="d-tur">Oyun</span><span class="d-ok" aria-hidden="true">→</span></a></li>
+  </ol>
+</div></section>
+
+<section class="bolum" id="hizmetler"><div class="kap">
+  <header class="bas"><span class="no">07</span><h2>Neler yapıyorum</h2></header>
+  <div class="hizmet">
+    <div><h3>Web ve e-ticaret</h3><ul>
+      <li>Kurumsal site, WordPress özel tema ve eklenti</li>
+      <li>Shopify, ikas, Wix ve WooCommerce mağaza</li>
+      <li>Trendyol, Hepsiburada ve N11'e toplu ürün yükleme</li>
+      <li>Tedarikçi XML'iyle stok ve fiyat güncelleme</li>
+      <li>Site hızı ve teknik SEO</li>
+    </ul></div>
+    <div><h3>Uygulama ve panel</h3><ul>
+      <li>Android ve iOS uygulama, mağaza yayını</li>
+      <li>Mevcut uygulamada hata düzeltme, sürüm güncelleme</li>
+      <li>Randevu, rezervasyon ve sipariş sistemi</li>
+      <li>Üyelikli web uygulaması, yönetim paneli</li>
+      <li>Windows ve Mac masaüstü programı</li>
+      <li>Site ve uygulama testi, hata raporu</li>
+    </ul></div>
+    <div><h3>Bot ve otomasyon</h3><ul>
+      <li>WhatsApp ve Telegram botu</li>
+      <li>Sitelerden veri çekme, fiyat ve ilan takibi</li>
+      <li>Excel, PDF ve e-Fatura işleri</li>
+      <li>E-posta ve mesaj otomasyonu</li>
+      <li>MetaTrader 5 robotu, TradingView göstergesi</li>
+    </ul></div>
+    <div><h3>Ölçüm ve mağaza sayfası</h3><ul>
+      <li>Google Analytics 4, Etiket Yöneticisi, Meta Pixel</li>
+      <li>App Store ve Google Play sayfası</li>
+    </ul></div>
+    <div><h3>Altyapı ve güvenlik</h3><ul>
+      <li>Sunucu kurulumu ve yayına alma</li>
+      <li>Alan adı, hosting, kurumsal e-posta</li>
+      <li>SPF, DKIM ve DMARC</li>
+      <li>Virüslü WordPress temizliği</li>
+    </ul></div>
+    <div class="hizmet-son"><h3>Listede yok mu?</h3><p>Yine de yazın. Yapılıp yapılamayacağını, fiyatını ve süresini aynı gün söylerim.</p><a class="btn btn-isaret btn-kucuk" href="#iletisim">İşinizi yazın</a></div>
+  </div>
+</div></section>
+
+<section class="bolum" id="nasil"><div class="kap">
+  <header class="bas"><span class="no">08</span><h2>Nasıl çalışıyorum</h2></header>
+  <div class="adim">
+    <div><b>1</b><h3>Yazın</h3><p>Ne istediğinizi birkaç cümleyle anlatın. Varsa örnek dosya, ekran görüntüsü ya da beğendiğiniz bir site ekleyin.</p></div>
+    <div><b>2</b><h3>Net fiyat ve süre</h3><p>Aynı gün kapsamı, fiyatı ve teslim süresini yazarım. Kapsam netleştikten sonra ek ücret çıkmaz.</p></div>
+    <div><b>3</b><h3>Önce siz görürsünüz</h3><p>İş bitince sonucu canlı önizleme, ekran görüntüsü ya da videoyla görürsünüz. Ödemeyi onayladıktan sonra yaparsınız.</p></div>
+    <div><b>4</b><h3>Teslim ve sonrası</h3><p>Kurulum, hesap bağlantıları ve ayarlar işin içinde. Sonradan bir şey değişirse yine bana yazarsınız.</p></div>
+  </div>
+</div></section>
+
+<section class="bolum" id="araclar"><div class="kap">
+  <header class="bas"><span class="no">09</span><h2>Ücretsiz araçlar</h2></header>
+  <div class="arac-liste">
+    <a href="../eposta-guvenlik-testi/"><h3>E-posta güvenlik testi</h3><p>Alan adınızı yazın; SPF, DKIM ve DMARC kayıtlarınızı kontrol edip neyin eksik olduğunu ve nasıl düzeltileceğini gösterir.</p><span class="mono">Testi aç</span></a>
+    <a href="../e-fatura-excel/"><h3>e-Fatura XML'den Excel'e</h3><p>e-Fatura ve e-Arşiv XML ya da ZIP dosyalarını bırakın; fatura no, tarih, satıcı, alıcı, KDV ve kalemler tek Excel dosyasına dökülür.</p><span class="mono">Aracı aç</span></a>
+  </div>
+</div></section>
+
+<section class="bolum" id="hakkimda"><div class="kap">
+  <header class="bas"><span class="no">10</span><h2>Hakkımda</h2></header>
+  <div class="hakkimda">
+    <div>
+      <p class="buyuk">Ben Kerem Can Arslan. Ankara Üniversitesi Bilgisayar Mühendisliği mezunuyum, 2021'den beri yazılım geliştiriyorum. İşi baştan sona kendim yapıyorum: tasarım, kod, sunucu, mağaza yayını ve reklam ölçümü.</p>
+      <p>İletişim yazılı ilerler; işi mesajla anlatmanız yeterli. Teslim ettiğim sistemin nerede, nasıl çalıştığını bilen kişi olarak sonradan gelen değişiklikleri de ben yaparım.</p>
+    </div>
+    <dl class="kunye">
+      <div><dt>Eğitim</dt><dd>Ankara Üniversitesi, Bilgisayar Mühendisliği (2021–2026)</dd></div>
+      <div><dt>Diller</dt><dd>Türkçe, İngilizce</dd></div>
+      <div><dt>Çalıştığım</dt><dd>Flutter, Swift, Python, JavaScript, PHP, WordPress, WooCommerce, Shopify, ikas, Wix, Google Apps Script</dd></div>
+      <div><dt>Kod</dt><dd><a href="https://github.com/KeremCanArslan" rel="noopener">github.com/KeremCanArslan</a></dd></div>
+      <div><dt>English</dt><dd><a href="../en/">keremcanarslan.github.io/en</a></dd></div>
+    </dl>
+  </div>
+</div></section>
+</main>
+
+<section class="iletisim" id="iletisim"><div class="kap">
+  <h2>Bir işiniz mi var<span>?</span><br>Yazın.</h2>
+  <div class="iletisim-alt">
+    <p>WhatsApp'tan ya da e-postayla yazın. Aynı gün kapsam, fiyat ve süreyi söylerim.</p>
+    <div class="btnler">
+      <a class="btn btn-isaret" href="https://wa.me/905370564848?text=Merhaba%2C%20sitenizden%20yaz%C4%B1yorum." rel="noopener">WhatsApp'tan yaz</a>
+      <a class="btn" href="mailto:keremcanarslan27@gmail.com">keremcanarslan27@gmail.com</a>
+    </div>
+  </div>
+  <footer class="alt mono">
+    <span>Kerem Can Arslan, 2026</span>
+    <span><a href="https://github.com/KeremCanArslan" rel="noopener">GitHub</a> · <a href="../en/">English</a></span>
+  </footer>
+</div></section>
+
+<div class="onizleme" aria-hidden="true"><img alt=""></div>
+
+<script src="../ana.js?v=3"></script>
+<script data-goatcounter="https://keremcanarslan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
