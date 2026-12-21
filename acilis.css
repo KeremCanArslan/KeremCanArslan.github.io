@@ -55,6 +55,7 @@ h1{font-weight:300;font-size:clamp(60px,8.4vw,122px);line-height:.98;letter-spac
 .dg{display:inline-block;background:#15171a;color:#fff;border-radius:40px;padding:15px 27px;font-weight:500}
 .grup,.lev{position:absolute;transform-style:preserve-3d}
 .grup{left:0;top:0}
+.grup.kucuk>*{zoom:.5}
 .lev{width:600px;height:1298px;left:-300px;top:-649px}
 .yuz{position:absolute;inset:0;border-radius:62px;overflow:hidden;backface-visibility:visible}
 .kal{position:absolute;inset:0;border-radius:62px}

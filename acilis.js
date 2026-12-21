@@ -65,6 +65,8 @@
   const sinir=t=>Math.min(1,Math.max(0,t));
   const yum=t=>{t=sinir(t);return t*t*(3-2*t)};
   const hareketTercihi=matchMedia('(prefers-reduced-motion: reduce)');
+  const dokunmatik=matchMedia('(pointer: coarse)');
+  const hafifCiz=()=>innerWidth<760||dokunmatik.matches;
   const ust=$('.ust'),menuSeridi=$('.menu-seridi');
 
   const portly = $('#portly');
@@ -93,6 +95,7 @@
   let bosHazirlikPlanlandi = false;
 
   function kalinlikEkle(levha,adim){
+    if(hafifCiz())return;
     for(let kat=6;kat>0;kat--){
       const kenar=document.createElement('div');
       kenar.className='kal';
@@ -111,7 +114,9 @@
     const dol = yum((hp - .46) / .36);
     const ac = yum((hp - .66) / .3);
     const m = portlyOlcegi(W, H);
-    const s = mix(mix(tel ? .36 : .44, .5, bir), .6, dol) * m;
+    const yari = hafifCiz() && CSS.supports('zoom', '.5');
+    const s = mix(mix(tel ? .36 : .44, .5, bir), .6, dol) * m * (yari ? 2 : 1);
+    g.classList.toggle('kucuk', yari);
     const ry = mix(mix(49, 26, bir), -9, dol) + hx * 7;
     const rx = mix(mix(-10, -6, bir), -2, dol) - hy * 5;
     const ortaX = W * (tel ? .5 : mix(mix(.70, .72, bir), .69, dol));
