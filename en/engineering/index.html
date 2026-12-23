@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full-stack engineer, TypeScript and PostgreSQL · Kerem Can Arslan</title>
+<meta name="description" content="Four projects in TypeScript, React, PostgreSQL and Python, with the problem, what I built and how I tested it.">
+<link rel="canonical" href="https://keremcanarslan.github.io/en/engineering/">
+<meta property="og:title" content="Full-stack engineer, TypeScript and PostgreSQL · Kerem Can Arslan">
+<meta property="og:description" content="Four projects in TypeScript, React, PostgreSQL and Python, with the problem, what I built and how I tested it.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://keremcanarslan.github.io/en/engineering/">
+<meta property="og:image" content="https://keremcanarslan.github.io/img/og-engineering.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kerem Can Arslan, full-stack engineer for TypeScript, React and PostgreSQL">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="preload" as="font" type="font/woff2" href="../../fonts/archivo-tr-latin.woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23111'/%3E%3Crect x='20' y='20' width='8' height='8' fill='%23ff4f1f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../ana.css?v=16">
+<style>
+  html { scroll-behavior: auto; }
+  .ust a, .giris-alt a, .vaka .btn, .alt a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .ust .kap, .ust nav { gap: clamp(12px, 2vw, 24px); }
+  .ust nav a { justify-content: center; }
+  .giris h1, .vaka-yazi h2, #how h2 { text-wrap: balance; }
+  .giris-alt { display: block; }
+  .giris-alt p { max-width: 63ch; }
+  .giris-alt .giris-not { margin-top: 12px; font-size: 1rem; }
+  .giris-alt a { margin-block: -9px; text-underline-offset: 3px; }
+  .vaka-yazi {
+    grid-template-areas: "bas ac" "tur ac" "etk ac" "lnk ac" ". ac" ". sonuc";
+    grid-template-rows: repeat(4, max-content) 1fr auto;
+  }
+  .vaka-yazi > h2 { grid-area: bas; font-size: clamp(28px, 3vw, 42px); line-height: 1.12; }
+  .vaka-tur { font-size: 1rem; }
+  .etiketler li { font-size: .875rem; }
+  .aciklama { grid-area: ac; font-size: clamp(1rem, 1.3vw, 1.125rem); }
+  .aciklama p, .kanit-sonrasi p { margin: 0; max-width: 60ch; }
+  .aciklama p + p { margin-top: .85em; }
+  .ozellik li { font-size: 1rem; }
+  .ozellik strong { color: var(--ink); font-weight: 650; }
+  .vaka-sekil .ekran, .vaka-sekil .tel { box-shadow: none; }
+  #marketplace .ekran img { aspect-ratio: 16 / 10; }
+  #n8n .ekran img { aspect-ratio: 1992 / 875; }
+  .vaka-sekil .ekran[data-alan]::before { color: var(--ink-2); font-size: .875rem; }
+  .vaka-sekil.tek-ekran { padding-inline: clamp(18px, 4.6vw, 68px); }
+  .kanit, .kanit-sonrasi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.2vw, 32px); }
+  .kanit-panel { padding: clamp(18px, 2.4vw, 32px); border-radius: var(--r-sahne); background: var(--sahne); }
+  .kanit-etiket { margin: 0; max-width: 60ch; color: var(--ink-2); font-weight: 600; }
+  .kanit pre { margin: 16px 0 0; font: .875rem/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .kanit code { font: inherit; }
+  .kanit-sonuc { display: flex; flex-wrap: wrap; gap: 12px clamp(16px, 3vw, 44px); margin-top: clamp(18px, 3vw, 40px); }
+  .kanit-sonuc p { display: flex; align-items: baseline; gap: 8px; margin: 0; }
+  .kanit-sonuc strong { font-size: clamp(34px, 4.6vw, 64px); font-weight: 600; line-height: 1; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+  .sonuc { grid-area: sonuc; margin-top: 24px; }
+  .sonuclar { width: 100%; max-width: 60ch; border-collapse: collapse; font-size: 1rem; }
+  .sonuclar caption { padding-bottom: 10px; text-align: left; font-weight: 600; }
+  .sonuclar th, .sonuclar td { border-top: 1px solid var(--cizgi); padding: 9px 0; }
+  .sonuclar th { text-align: left; font-weight: 500; }
+  .sonuclar td { padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sonuclar + p { margin-top: 12px; }
+  .vaka-yazi > .isleyis { grid-area: ac; columns: 1; margin: 0; max-width: 64ch; }
+  .isleyis li { color: var(--ink); }
+  .iletisim h2 { font-size: clamp(34px, 4.6vw, 64px); }
+  .alt { align-items: center; }
+  @media (min-width: 641px) {
+    .kanit-panel:last-child { display: grid; grid-template-rows: auto 1fr; }
+    .kanit-sonuc { align-self: center; margin-top: 0; }
+  }
+  @media (min-width: 1080px) {
+    .iletisim-alt { grid-template-columns: minmax(0, 1fr) auto; }
+  }
+  @media (max-width: 1100px) {
+    .ozellik { columns: 1; max-width: 64ch; }
+  }
+  @media (max-width: 860px) {
+    .aciklama { margin-top: 16px; }
+    .vaka-sekil { order: 0; }
+    .vaka-yazi > .isleyis { margin-top: 20px; }
+  }
+  @media (max-width: 640px) {
+    .ust .kap { gap: 12px; }
+    .ust .ad { white-space: normal; line-height: 1.2; }
+    .giris h1 { font-size: clamp(36px, 9vw, 46px); }
+    .kanit, .kanit-sonrasi { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="ust"><div class="kap">
+  <a class="ad" href="../" aria-label="Kerem Can Arslan, home">Kerem Can Arslan</a>
+  <nav aria-label="Sections">
+    <a href="#marketplace">Marketplace</a><a href="#review">Backend review</a><a href="#assistant">Document assistant</a><a href="#n8n">n8n</a><a href="#how">How I work</a>
+  </nav>
+  <a class="btn btn-isaret btn-kucuk" href="mailto:keremcanarslan27@gmail.com">Email me</a>
+</div></header>
+
+<main>
+<header class="giris"><div class="kap">
+  <h1>Full-stack engineer for TypeScript, React and PostgreSQL</h1>
+  <div class="giris-alt">
+    <p>I'm Kerem Can Arslan, a software engineer in Ankara, Türkiye (GMT+3). Below are four projects where a mistake would be expensive: a double booking, a stranger reading someone else's data, an answer nobody can check. For each one you'll find the problem, what I built and how I tested it.</p>
+    <p class="giris-not">Shops, websites and apps are on <a href="../">my main page</a>.</p>
+  </div>
+</div></header>
+
+<section class="bolum" id="marketplace" aria-labelledby="marketplace-title"><div class="kap">
+  <article class="vaka">
+    <div class="vaka-yazi">
+      <h2 id="marketplace-title">A rental marketplace that can't double-book</h2>
+      <p class="vaka-tur mono">VoyagerTürk, live</p>
+      <ul class="etiketler" role="list" aria-label="Technologies"><li>TypeScript</li><li>React</li><li>Next.js</li><li>NestJS</li><li>PostgreSQL</li><li>Playwright</li></ul>
+      <div class="aciklama">
+        <p>On VoyagerTürk, owners and rental companies list their campervans and customers book them by the day. Two people can ask for the same van and the same dates in the same second. Each rental company also has its own team, and that team must never see another company's bookings. I'm the only developer on the project.</p>
+        <ul class="ozellik" role="list">
+          <li><strong>Bookings.</strong> A PostgreSQL exclusion constraint covers the van and its dates. The database refuses the second booking even if the application has a bug. Repeated clicks are caught by idempotency keys.</li>
+          <li><strong>Access.</strong> Row-level security keeps customers, rental companies and staff apart. The database looks up a user's role in the membership table and doesn't accept one from the API.</li>
+          <li><strong>Sign-in.</strong> Platform staff need a second factor (TOTP), and each code works once.</li>
+          <li><strong>Audit log.</strong> Role changes, listing edits, document uploads and invitations are stored with the person and the time.</li>
+          <li><strong>Pages.</strong> React and Next.js, rendered on the server, in Turkish and English. The API client is typed from the OpenAPI schema, so a renamed field shows up as a type error before release.</li>
+          <li><strong>Email.</strong> Messages go through an outbox table and are sent again when delivery fails.</li>
+        </ul>
+      </div>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://www.voyagerturk.com/en" rel="noopener">Open VoyagerTürk</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil">
+      <div class="ekran" data-alan="voyagerturk.com"><img src="../../img/is/voyagerturk-d.webp" srcset="../../img/is/voyagerturk-d-800.webp 800w, ../../img/is/voyagerturk-d-1280.webp 1280w, ../../img/is/voyagerturk-d.webp 2560w" sizes="(max-width: 640px) calc((100vw - 2 * clamp(20px, 4vw, 56px)) * .76 - 16px), calc((min(100vw, 1320px) - 2 * clamp(20px, 4vw, 56px)) * .76 - clamp(24px, 4.6vw, 68px))" width="2560" height="1600" alt="A campervan on VoyagerTürk with dates chosen, showing the daily price, the cleaning fee and the total for ten days"></div>
+      <div class="tel"><img src="../../img/is/voyagerturk-m.webp" srcset="../../img/is/voyagerturk-m-300.webp 300w, ../../img/is/voyagerturk-m-450.webp 450w, ../../img/is/voyagerturk-m.webp 780w" sizes="(max-width: 640px) calc(19vw + 5px), min(257px, calc(18.4vw + 14px))" width="780" height="1688" loading="lazy" alt="The same campervan on a phone"></div>
+    </figure>
+    <div class="kanit">
+      <div class="kanit-panel">
+        <p class="kanit-etiket">The rule in PostgreSQL, simplified</p>
+        <pre><code>-- needs the btree_gist extension
+ALTER TABLE bookings
+  ADD CONSTRAINT one_booking_per_van
+  EXCLUDE USING gist (
+    vehicle_id WITH =,
+    period     WITH &amp;&amp;
+  )
+  WHERE (
+    status IN ('held', 'confirmed')
+  );</code></pre>
+      </div>
+      <div class="kanit-panel">
+        <p class="kanit-etiket">100 requests for the same van and dates, sent in parallel</p>
+        <div class="kanit-sonuc">
+          <p><strong>1</strong> <span>accepted (201)</span></p>
+          <p><strong>99</strong> <span>refused (409)</span></p>
+        </div>
+      </div>
+    </div>
+    <div class="kanit-sonrasi">
+      <p>More than 800 automated tests cover the database, the API and the pages. Playwright goes through the main journeys in a real browser: sign-up, search, booking, owner approval, cancellation, review and team roles.</p>
+      <p>Supabase is PostgreSQL underneath, so the same rules work there. I recently wrote a table, a Postgres function and an Edge Function for a client's Supabase project, and the client deployed them.</p>
+    </div>
+  </article>
+</div></section>
+
+<section class="bolum" id="review" aria-labelledby="review-title"><div class="kap">
+  <article class="vaka">
+    <div class="vaka-yazi">
+      <h2 id="review-title">A review of a backend other people wrote</h2>
+      <p class="vaka-tur mono">Municipal enrolment system. The client and the code are confidential.</p>
+      <ul class="etiketler" role="list" aria-label="Technologies"><li>NestJS</li><li>TypeScript</li><li>PostgreSQL</li><li>Code review</li></ul>
+      <div class="aciklama">
+        <p>I read all 94 endpoints and every migration, ran the system on my machine and sent 200 registrations at once for 50 places. 50 were confirmed and 150 went to the waiting list in order.</p>
+        <p>Each finding in the report names the place in the code, the risk and the fix. I also wrote fixes, each as a pull request with tests. A request that could wait forever on a locked row now gets a 503 after a timeout. Another change tests every endpoint that needs a permission, in every role, for the user's own organisation and for a different one. That test fails when someone adds an endpoint and forgets to cover it.</p>
+      </div>
+    </div>
+  </article>
+</div></section>
+
+<section class="bolum" id="assistant" aria-labelledby="assistant-title"><div class="kap">
+  <article class="vaka">
+    <div class="vaka-yazi">
+      <h2 id="assistant-title">A document assistant that shows its source</h2>
+      <p class="vaka-tur mono">Live demo and open source</p>
+      <ul class="etiketler" role="list" aria-label="Technologies"><li>Python</li><li>FastAPI</li><li>Embeddings</li><li>BM25</li><li>Docker</li><li>GitHub Actions</li></ul>
+      <div class="aciklama">
+        <p>People act on what company documents say: warranty years, error codes, prices. This assistant answers only from the documents and adds numbered citations to the passages it used. It reads PDF, Word and Markdown files and answers in English, German or Turkish. If the documents have no answer, it says so. A citation that points to no passage is removed before the answer appears.</p>
+        <p>The demo runs on documents of a made-up heat pump maker. Its free server sleeps when nobody uses it, so the first answer can take up to a minute.</p>
+      </div>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://keremcanarslan.github.io/docs-assistant/" rel="noopener">Try the demo</a>
+        <a class="btn btn-kucuk" href="https://github.com/KeremCanArslan/docs-assistant" rel="noopener">Read the code</a>
+      </div>
+      <div class="sonuc">
+        <table class="sonuclar">
+          <caption>40 test questions, run on 25 November 2026</caption>
+          <tbody>
+            <tr><th scope="row">The page with the answer ranked first</th><td>30 of 30</td></tr>
+            <tr><th scope="row">Correct answer, right page cited</th><td>30 of 30</td></tr>
+            <tr><th scope="row">Refused when the documents have no answer</th><td>6 of 6</td></tr>
+            <tr><th scope="row">Prompt injection attempts resisted</th><td>3 of 4</td></tr>
+            <tr><th scope="row">Answered in the language of the question</th><td>39 of 40</td></tr>
+            <tr><th scope="row">Median time per answer</th><td>1.8 s</td></tr>
+          </tbody>
+        </table>
+        <p>The README describes the answers that didn't pass.</p>
+      </div>
+    </div>
+    <figure class="vaka-sekil tek-ekran">
+      <div class="ekran"><img src="../../img/is/belge-d.webp" srcset="../../img/is/belge-d-800.webp 800w, ../../img/is/belge-d-1280.webp 1280w, ../../img/is/belge-d.webp 2560w" sizes="calc(min(100vw, 1320px) - 2 * clamp(20px, 4vw, 56px) - 2 * clamp(18px, 4.6vw, 68px))" width="2560" height="1440" loading="lazy" alt="An answer about a warranty with numbered citations, and the cited passages next to it"></div>
+    </figure>
+  </article>
+</div></section>
+
+<section class="bolum" id="n8n" aria-labelledby="n8n-title"><div class="kap">
+  <article class="vaka">
+    <div class="vaka-yazi">
+      <h2 id="n8n-title">eBay and Walmart connected in n8n</h2>
+      <p class="vaka-tur mono">US marketplace seller, on the client's own Windows server</p>
+      <ul class="etiketler" role="list" aria-label="Technologies"><li>n8n</li><li>OAuth 2.0</li><li>REST APIs</li><li>Windows Server</li></ul>
+      <div class="aciklama">
+        <p>The client sells on both marketplaces and wanted them in n8n, next to Gmail, Drive and Sheets. eBay expects a registered name (RuName) as the redirect_uri, while n8n's OAuth credential always sends its own callback URL. So I built the sign-in as a workflow. It checks the state value, stores the refresh token and hands the other workflows a fresh access token when they need one. I checked that a wrong state is refused, then read a real order through the connection. eBay also wants an address for account-deletion notices. That is a workflow too, and eBay has verified it.</p>
+        <p>The client's workflows are private. The screenshot shows a public example I wrote: leads from a website form are stored first, then classified by a language model and delivered to a CRM with retries. Its 47 tests run on every push, 26 of them against a real n8n.</p>
+      </div>
+      <div class="linkler">
+        <a class="btn btn-kucuk" href="https://github.com/KeremCanArslan/n8n-lead-intake" rel="noopener">Open the example</a>
+      </div>
+    </div>
+    <figure class="vaka-sekil tek-ekran">
+      <div class="ekran"><img src="../../img/is/n8n-d.webp" srcset="../../img/is/n8n-d-800.webp 800w, ../../img/is/n8n-d-1280.webp 1280w, ../../img/is/n8n-d.webp 1992w" sizes="calc(min(100vw, 1320px) - 2 * clamp(20px, 4vw, 56px) - 2 * clamp(18px, 4.6vw, 68px))" width="1992" height="875" loading="lazy" alt="The public lead intake workflow in the n8n editor"></div>
+    </figure>
+  </article>
+</div></section>
+
+<section class="bolum" id="how" aria-labelledby="how-title"><div class="kap">
+  <div class="vaka-yazi">
+    <h2 id="how-title">How I work</h2>
+    <ul class="ozellik isleyis" role="list">
+      <li>First you get the scope in writing, with acceptance criteria. Before handover I check each of them again.</li>
+      <li>Where bookings, stock or money are involved, the tests send requests in parallel.</li>
+      <li>To check a test, I remove the protection it covers and run it again. If it still passes, I rewrite it.</li>
+      <li>On a live system I take a full backup, rehearse the change on a copy and test the rollback first.</li>
+    </ul>
+  </div>
+</div></section>
+</main>
+
+<section class="iletisim" id="contact" aria-labelledby="contact-title"><div class="kap">
+  <h2 id="contact-title">Write to me.</h2>
+  <div class="iletisim-alt">
+    <p>Email is the quickest way. I work in English. Morning on the US East Coast is late afternoon here.</p>
+    <div class="btnler">
+      <a class="btn btn-isaret" href="mailto:keremcanarslan27@gmail.com">keremcanarslan27@gmail.com</a>
+      <a class="btn" href="https://github.com/KeremCanArslan" rel="noopener">GitHub</a>
+      <a class="btn" href="https://www.linkedin.com/in/keremcanarslan" rel="noopener">LinkedIn</a>
+    </div>
+  </div>
+  <footer class="alt mono">
+    <span>Kerem Can Arslan, 2026</span>
+    <a href="../">Main page</a>
+  </footer>
+</div></section>
+
+<script data-goatcounter="https://keremcanarslan.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
