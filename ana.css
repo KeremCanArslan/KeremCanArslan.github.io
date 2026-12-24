@@ -159,19 +159,19 @@ h3 { font-size: clamp(24px, 2.3vw, 32px); line-height: 1.1; letter-spacing: -.02
   gap: clamp(12px, 2.2vw, 32px); align-items: start; }
 .vaka-sekil.teller .tel { position: static; width: auto; height: auto; }
 
-/* Yayındaki işler: ilk ikisi tam genişlik vitrin, kalanlar ikili ızgara (Atalia girişte gösterilir) */
+/* Yayındaki işler: ilk üçü tam genişlik vitrin, kalanlar ikili ızgara (Atalia girişte gösterilir) */
 @media (min-width: 861px) {
   .isler-bolum .kap { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(24px, 3vw, 44px); }
-  .isler-bolum .bas, .isler-bolum .vaka:nth-of-type(-n+2) { grid-column: 1 / -1; }
-  .isler-bolum .vaka:nth-of-type(odd):nth-last-of-type(2) { padding-bottom: 0; }
-  .isler-bolum .vaka:nth-of-type(n+3) .vaka-yazi { display: flex; flex-direction: column; align-items: stretch; }
-  .isler-bolum .vaka:nth-of-type(n+3) h3 { font-size: clamp(22px, 1.9vw, 27px); }
-  .isler-bolum .vaka:nth-of-type(n+3) .vaka-tur { margin-top: 8px; }
-  .isler-bolum .vaka:nth-of-type(n+3) .ozellik li { padding: 7px 0; font-size: 14.5px; }
-  .isler-bolum .vaka:nth-of-type(n+3) .vaka-sekil { order: -1; padding: clamp(20px, 2.8vw, 40px) 23% 0 clamp(20px, 2.8vw, 40px); }
-  .isler-bolum .vaka:nth-of-type(n+3) .vaka-sekil .tel { right: clamp(16px, 2.8vw, 40px); }
-  .isler-bolum .vaka:nth-of-type(n+3) .vaka-yazi > p:not(.vaka-tur) { margin-top: 16px; font-size: 16.5px; }
-  .isler-bolum .vaka:nth-of-type(n+3) .ozellik { columns: 1; }
+  .isler-bolum .bas, .isler-bolum .vaka:nth-of-type(-n+3) { grid-column: 1 / -1; }
+  .isler-bolum .vaka:nth-of-type(even):nth-last-of-type(2) { padding-bottom: 0; }
+  .isler-bolum .vaka:nth-of-type(n+4) .vaka-yazi { display: flex; flex-direction: column; align-items: stretch; }
+  .isler-bolum .vaka:nth-of-type(n+4) h3 { font-size: clamp(22px, 1.9vw, 27px); }
+  .isler-bolum .vaka:nth-of-type(n+4) .vaka-tur { margin-top: 8px; }
+  .isler-bolum .vaka:nth-of-type(n+4) .ozellik li { padding: 7px 0; font-size: 14.5px; }
+  .isler-bolum .vaka:nth-of-type(n+4) .vaka-sekil { order: -1; padding: clamp(20px, 2.8vw, 40px) 23% 0 clamp(20px, 2.8vw, 40px); }
+  .isler-bolum .vaka:nth-of-type(n+4) .vaka-sekil .tel { right: clamp(16px, 2.8vw, 40px); }
+  .isler-bolum .vaka:nth-of-type(n+4) .vaka-yazi > p:not(.vaka-tur) { margin-top: 16px; font-size: 16.5px; }
+  .isler-bolum .vaka:nth-of-type(n+4) .ozellik { columns: 1; }
 }
 
 /* Teknoloji etiketleri */

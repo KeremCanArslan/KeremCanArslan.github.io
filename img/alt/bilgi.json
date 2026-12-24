@@ -1,0 +1,59 @@
+{
+ "tablet": {
+  "en": 1920,
+  "boy": 1080,
+  "ekran": {
+   "sol": 36.493,
+   "ust": 21.472,
+   "en": 55.014,
+   "boy": 61.074,
+   "kose_en_yuzdesi": 2.253
+  },
+  "kenar_rengi": {
+   "ust": "#e0e6eb",
+   "alt": "#e8edf2",
+   "sol_orta": "#d9dfe5"
+  }
+ },
+ "kapanis": {
+  "en": 1920,
+  "boy": 1080,
+  "ekran": {
+   "sol": 65.317,
+   "ust": 19.963,
+   "en": 17.366,
+   "boy": 68.677,
+   "kose_en_yuzdesi": 8.187
+  },
+  "kenar_rengi": {
+   "ust": "#dce3e8",
+   "alt": "#e8edf2",
+   "sol_orta": "#d2d8de"
+  }
+ },
+ "masa": {
+  "renk": "#eae0d0",
+  "doku": "masa-doku.webp",
+  "karo": 256
+ },
+ "golge": {
+  "en": 1920,
+  "boy": 1200
+ },
+ "tablet_dar": {
+  "en": 1200,
+  "boy": 900,
+  "ekran": {
+   "sol": 5.972,
+   "ust": 13.322,
+   "en": 88.022,
+   "boy": 73.289,
+   "kose_en_yuzdesi": 2.253
+  },
+  "kenar_rengi": {
+   "ust": "#e5ebf0",
+   "alt": "#e8edf2",
+   "sol_orta": "#e4eaef"
+  }
+ }
+}

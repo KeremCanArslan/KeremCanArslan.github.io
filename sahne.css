@@ -1,0 +1,352 @@
+/* Kaydırmaya bağlı kare dizisi sahnesi */
+.sahne {
+  /* Karenin pencere içindeki yeri: sahne.js aynı hesabı ölçerek yazar. */
+  --odak-bas: .5;
+  --odak-son: .5;
+  --ad-ust: .13;
+  --gorsel-en: max(100vw, 177.778svh);
+  --gorsel-boy: max(100svh, 56.25vw);
+  --gorsel-x: calc((100vw - var(--gorsel-en)) * var(--odak-son));
+  /* Basık pencerede ad ve ekran üst çubuğun altında kalır. */
+  --gorsel-y: min(0px, max((100svh - var(--gorsel-boy)) / 2, clamp(64px, 13.5svh, 78px) - .18 * var(--gorsel-boy)));
+  position: relative;
+  z-index: var(--sira, 0);
+  overflow-x: clip;
+  background: var(--zemin, transparent);
+}
+
+.sahne[data-odak-x="0.65,0.25"] { --odak-bas: .65; --odak-son: .25; }
+.sahne[data-odak-x="0.25,0.7"] { --odak-bas: .25; --odak-son: .7; }
+.sahne[data-odak-x="0.25,0.6"] { --odak-bas: .25; --odak-son: .6; }
+.sahne[data-odak-x="0.75,0.3"] { --odak-bas: .75; --odak-son: .3; }
+
+@media (max-aspect-ratio: 9/10) {
+  .sahne {
+    --gorsel-en: max(100vw, 56.25svh);
+    --gorsel-boy: max(100svh, 177.778vw);
+    --ad-cizgisi: clamp(60px, 11svh, 76px);
+    --gorsel-y: max(100svh - var(--gorsel-boy), min(0px, var(--ad-cizgisi) - var(--ad-ust) * var(--gorsel-boy)));
+  }
+
+  .sahne[data-odak-x-dar="0.4"] { --odak-bas: .4; --odak-son: .4; }
+  .sahne[data-odak-x-dar="0.6"] { --odak-bas: .6; --odak-son: .6; }
+}
+
+.sahne.sahne-etkin {
+  --sahne-boyu: calc(100svh + var(--sahne-yol, 170svh));
+  height: var(--sahne-boyu);
+}
+
+.sahne-etkin[data-bindirme] {
+  height: calc(var(--sahne-boyu) + 100svh);
+}
+
+@media (max-aspect-ratio: 9/10) {
+  .sahne.sahne-etkin { --sahne-boyu: calc(100svh + var(--sahne-yol, 140svh)); }
+}
+
+/* Sonraki bölüm, önceki sahnenin son karesi dururken üstüne biner. */
+.ustune-biner {
+  position: relative;
+  z-index: var(--sira, 0);
+}
+
+.sahne-etkin[data-bindirme] + .ustune-biner {
+  margin-top: -100svh;
+  box-shadow: 0 -4px 28px rgb(17 21 27 / .18);
+}
+
+/* Bölüm bağlantısının indiği yer */
+.bolum-basi {
+  position: absolute;
+  top: 0;
+  height: 0;
+}
+
+.sahne-sabit {
+  position: relative;
+}
+
+.sahne-etkin .sahne-sabit {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.sahne-etkin .sahne-ic {
+  position: absolute;
+  inset: 0;
+}
+
+.sahne-gorsel {
+  position: relative;
+  z-index: 0;
+  height: 100svh;
+  transform-origin: 50% 50%;
+}
+
+.sahne-afis,
+.sahne-tuval {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sahne-afis img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: calc(var(--odak-bas) * 100%) var(--gorsel-y);
+}
+
+.sahne-tuval {
+  pointer-events: none;
+}
+
+.sahne-ekran {
+  position: absolute;
+  top: var(--ekran-y, 0);
+  left: var(--ekran-x, 0);
+  width: var(--ekran-en, 0);
+  height: var(--ekran-boy, 0);
+  z-index: 1;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--ekran-kose, 0);
+  /* Safari, kayan görselin köşesini yalnız clip-path ile kesiyor. */
+  clip-path: inset(0 round var(--ekran-kose, 0px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Gerçek ekran görüntüsü karedeki ışığın tonunu alır. */
+.sahne-ekran::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--ekran-isigi, #fff);
+  mix-blend-mode: multiply;
+}
+
+.sahne-ekran img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 0;
+}
+
+.sahne [data-isaret] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sahne-etkin :is([data-belir], [data-sil]) {
+  pointer-events: none;
+}
+
+.sahne-etkin [data-belir] {
+  opacity: 0;
+}
+
+.sahne-yazi {
+  z-index: 2;
+}
+
+.sahne-etkin .sahne-yazi {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Adres çubuğu kapanınca altta kalan şeritte parke keskin kesilmesin. */
+@media screen and (max-aspect-ratio: 9/10) {
+  .sahne-etkin[data-sahne="clubhali"] .sahne-gorsel::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 88px;
+    background: linear-gradient(to top, var(--zemin), transparent);
+    pointer-events: none;
+  }
+}
+
+/* Yarım ekran pencere: kare üste oturur, altı düz zemine erir, yazı orada durur. */
+@media screen and (min-aspect-ratio: 90001/100000) and (max-aspect-ratio: 139999/100000) {
+  .sahne {
+    --gorsel-en: calc(var(--gorsel-boy) * 16 / 9);
+    --gorsel-boy: max(56.25vw, min(63.5vw, (100svh - 260px) / .895));
+    --gorsel-y: 0px;
+    --erime: .9;
+    background: var(--alt-zemin);
+  }
+
+  .sahne[data-sahne="acilis"] { --alt-zemin: #e8eef3; }
+  .sahne[data-sahne="event"] { --alt-zemin: #e9dfcf; }
+  .sahne[data-sahne="filax"] { --alt-zemin: #ebebf4; --erime: .962; }
+  .sahne[data-sahne="atalia"] { --alt-zemin: #e5d0b3; --erime: .93; }
+  .sahne[data-sahne="clubhali"] { --alt-zemin: #dbc1a1; }
+
+  .sahne-afis,
+  .sahne-tuval { height: var(--gorsel-boy); }
+
+  .sahne-gorsel::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--erime) * var(--gorsel-boy)) 0 auto;
+    height: calc((1 - var(--erime)) * var(--gorsel-boy) + 1px);
+    background: linear-gradient(transparent, var(--alt-zemin) 90%);
+    pointer-events: none;
+  }
+
+  .ustune-biner:not(.sahne-etkin) .sahne-gorsel { height: var(--gorsel-boy); }
+}
+
+/* Yatay telefonda menü yazısı arkasından geçen nesneden ayrılır. */
+@media screen and (min-aspect-ratio: 90001/100000) and (max-height: 480px) {
+  .sahne-etkin .sahne-sabit::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 72px;
+    background: linear-gradient(var(--zemin) 40%, transparent);
+    opacity: .8;
+    pointer-events: none;
+  }
+}
+
+/* Club Halı'da parke çizgileri üst çubuk yazısının içinden geçmesin. */
+@media screen and (min-aspect-ratio: 90001/100000) and (min-height: 481px) {
+  .sahne-etkin[data-sahne="clubhali"] .sahne-sabit::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 1;
+    height: 96px;
+    background: linear-gradient(var(--yazi-isigi) 45%, transparent);
+    pointer-events: none;
+  }
+}
+
+/* iOS ve Android adres çubuğu farkını ölçmek için gizli yardımcı öğe */
+.sahne-olcu {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  height: calc(100lvh - 100svh);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* svh bilmeyen tarayıcı: sahneler oynamaz, afiş ve metin aynı düzende kalır. */
+@supports not (height: 100svh) {
+  .sahne {
+    --gorsel-en: max(100vw, 177.778vh);
+    --gorsel-boy: max(100vh, 56.25vw);
+    --gorsel-y: min(0px, max((100vh - var(--gorsel-boy)) / 2, clamp(64px, 13.5vh, 78px) - .18 * var(--gorsel-boy)));
+  }
+  .sahne-gorsel,
+  .acilis-yazi { height: 100vh; }
+  .ust {
+    padding-block: 8px;
+    padding-inline: clamp(20px, 4vw, 56px);
+  }
+
+  @media (min-width: 760px) {
+    .ust { padding-inline: calc(6.5vw - 23px) 6.5vw; }
+  }
+
+  @media not all and (max-aspect-ratio: 9/10) {
+    .sahne { --alt-cizgi: 28px; }
+    h1,
+    h1:lang(en) { font-size: min(6.9vw, 14vh); }
+  }
+
+  @media screen and (min-aspect-ratio: 90001/100000) and (max-aspect-ratio: 139999/100000) {
+    .sahne {
+      --gorsel-en: calc(var(--gorsel-boy) * 16 / 9);
+      --gorsel-boy: max(56.25vw, min(63.5vw, (100vh - 260px) / .895));
+      --gorsel-y: 0px;
+    }
+  }
+
+  @media (max-aspect-ratio: 9/10) {
+    .sahne {
+      --gorsel-en: max(100vw, 56.25vh);
+      --gorsel-boy: max(100vh, 177.778vw);
+      --ad-cizgisi: clamp(60px, 11vh, 76px);
+      --gorsel-y: max(100vh - var(--gorsel-boy), min(0px, var(--ad-cizgisi) - var(--ad-ust) * var(--gorsel-boy)));
+    }
+  }
+}
+
+/* Kâğıtta her sahne tek afiş ve altında metni; betiğin piksel değerleri sayfaya uymaz. */
+@media print {
+  .atla { display: none; }
+  .ust { position: absolute; }
+  .sahne.sahne-etkin {
+    height: auto;
+    break-inside: avoid;
+  }
+  .sahne-etkin[data-bindirme] + .ustune-biner {
+    margin-top: 0;
+    box-shadow: none;
+  }
+  .sahne-etkin .sahne-sabit {
+    position: relative;
+    height: auto;
+    overflow: visible;
+  }
+  .sahne-etkin .sahne-ic {
+    position: static;
+    transform: none !important;
+  }
+  .sahne-etkin :is(.sahne-gorsel, .sahne-afis, .sahne-yazi, .acilis-yazi, h1, .acilis-alt, .aciklama) {
+    position: static;
+    width: auto;
+    height: auto;
+    max-width: none;
+    margin: 0;
+  }
+  .sahne-etkin .sahne-afis img {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 120mm;
+    margin-inline: auto;
+    object-position: 0 0;
+  }
+  .sahne-etkin :is(.acilis-yazi, .aciklama) {
+    padding: 16px 20px;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .sahne-etkin .acilis-yazi h1 {
+    margin-bottom: 16px;
+    font-size: 44px;
+  }
+  .sahne-etkin .aciklama-cumle h2 {
+    position: static;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+  }
+  .sahne-etkin :is(.acilis-alt p, .aciklama-ayrinti) {
+    display: block;
+    max-width: none;
+  }
+  .sahne-etkin :is(.acilis-alt, .aciklama)::before { content: none; }
+  .sahne-tuval,
+  .sahne-ekran,
+  .etiket { display: none; }
+}
