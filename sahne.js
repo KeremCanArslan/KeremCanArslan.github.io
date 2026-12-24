@@ -266,7 +266,7 @@
       .catch(h => (h instanceof SyntaxError ? null : undefined))
       .then(veri => { if (veri !== undefined && agHata) agGeldi(); return veri; });
 
-    // GitHub Pages art arda çok istekte yavaşlar: kareler kadraj başına tek pakette, seyrekten sıkı iner.
+    // Kareler kadraj başına tek pakette, seyrekten sıkı iner: yavaş ya da gecikmeli hatta istek sayısı az, hareket baştan sona var.
     async function paketIndir(s, yon) {
       const bilgi = s.bilgi?.[yon], p = s.paket[yon];
       if (!bilgi || p.bitti) return;
