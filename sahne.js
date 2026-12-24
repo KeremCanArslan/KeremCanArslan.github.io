@@ -4,6 +4,7 @@
   const EN_COK_COZME = 2, YUMUSATMA_MS = 90, PARALAKS_MS = 110;
   const FARE_MS = 220, GIRIS_BEKLEME_MS = 4000, GIRIS_BIRAKMA_MS = 200, BELIRME_PX = 14;
   const AG_BEKLEME_MS = 2000, AG_BEKLEME_EN_COK_MS = 8000, COZME_BEKLEME_MS = 8000, DURGUN_MS = 12000;
+  const ISI_OPAKLIK = 0.004, ISI_KARE = 2, ISI_EKRAN_YUZDE = -0.03, ISI_YAZI_PX = -0.02;
   // Adın oturduğu üst çizgi (--ad-cizgisi) ve dikey kadraj koşulu sahne.css'te de aynı.
   const AD_CIZGISI = [0.11, 60, 76], CUBUK_ALTI = 58, DIKEY_KADRAJ = '(max-aspect-ratio: 9/10)';
   // Çubuğun altında kalan en az pay ve yarım ekran kadrajı da sahne.css'te aynı.
@@ -140,7 +141,7 @@
         kose: Math.max(0, sayi(ds.kose, 0)), paralaks: Math.max(0, sayi(ds.paralaks, 0)),
         etkin, basarisiz: !etkin, baslangic: 0, boy: 0, mesafe: 1, en: 0, boyGorsel: 0, dpr: 1,
         yon: 'y', yer: null, tasma: 1, bilgi: null, bilgiIstendi: false, yuklemeBasladi: false,
-        sablonAcildi: false, ekranImg: null, ekranOp: '', p: undefined, gp: undefined, hedef: 0,
+        sablonAcildi: false, ekranImg: null, ekranOp: '', isinma: 0, p: undefined, gp: undefined, hedef: 0,
         yonHareket: 1, cizilenKare: -1, cizilenYon: '', cizilenOx: 0, px: 0, py: 0, yenidenCiz: true, uzak: false,
         bloblar: { y: [], d: [] }, paket: { y: paketDurumu(), d: paketDurumu() },
         cozuldu: false, cozmeHata: 0,
@@ -439,7 +440,7 @@
       if (!g || g.bitti) return 0;
       if (!g.bas) {
         if (g.birak || kaydirmaY > 1) { g.bitti = true; return 0; }
-        if (!g.hazir) return 0;
+        if (!g.hazir || s.isinma === 1) return 0;
         const son = Math.min(pencere(s)[1], hedefKare(s, g.tepe));
         for (let i = 0; i <= son; i++) if (!s.cozulmus.has(i)) return 0;
         g.bas = simdi;
@@ -610,6 +611,44 @@
       return false;
     }
 
+    // Windows'ta ilk kaydırmada GPU yeni çizim türlerini derleyip takılma yapmasın diye
+    // açılış sahnesi dururken aynı hâlleri gözle görünmeyecek kadar silik bir kez çizdirir.
+    function isit(s) {
+      if (!s.giris || s.isinma || s.basarisiz || !s.bilgi?.[s.yon]?.ekran || !s.yer || !s.ekranImg?.complete || !s.ekranImg.naturalWidth || kaydirmaY > 1 || document.hidden || (s.giris.bas && !s.giris.bitti)) return;
+      s.isinma = 1;
+      const ilkIsr = s.isaretler[0]?.el, op = v => String(Number(v) > 0.5 ? 1 - ISI_OPAKLIK : ISI_OPAKLIK);
+      const temizle = () => {
+        if (s.ekranImg?.style.transform) s.ekranImg.style.transform = '';
+        if (ilkIsr?.style.boxShadow) ilkIsr.style.boxShadow = '';
+        s.isinma = 2;
+      };
+      const bitir = () => {
+        temizle();
+        s.ekranOp = ''; s.isaretler.forEach(i => { i.op = ''; }); s.yazilar.forEach(y => { y.op = ''; });
+        s.yenidenCiz = true; kareIste();
+      };
+      const adimlar = [
+        () => {
+          s.ekran.style.opacity = op(s.ekranOp);
+          s.isaretler.forEach(i => { i.el.style.opacity = op(i.op); });
+          s.yazilar.forEach(y => { y.el.style.opacity = op(y.op); });
+          if (ilkIsr) ilkIsr.style.boxShadow = `0 -4px 28px rgb(17 21 27 / ${ISI_OPAKLIK})`;
+        },
+        () => { s.ekranImg.style.transform = 'translate3d(0,0%,0)'; },
+        () => { s.ekranImg.style.transform = `translate3d(0,${ISI_EKRAN_YUZDE}%,0)`; },
+        () => { s.yazilar.forEach(y => { y.el.style.transform = `translate3d(0,${((y.sil ? 0 : BELIRME_PX) + ISI_YAZI_PX).toFixed(2)}px,0)`; }); }
+      ];
+      let adim = 0, kare = 0;
+      const ilerle = () => {
+        if (yokEdildi || s.basarisiz) { temizle(); return; }
+        if (kaydirmaY > 1) { bitir(); return; }
+        if (!kare) { if (adim >= adimlar.length) { bitir(); return; } adimlar[adim++](); }
+        kare = (kare + 1) % ISI_KARE;
+        requestAnimationFrame(ilerle);
+      };
+      requestAnimationFrame(ilerle);
+    }
+
     function dongu(simdi) {
       raf = 0;
       if (yokEdildi || document.hidden) return;
@@ -644,6 +683,7 @@
           const hk = hedefKare(s);
           if (s.bilgi) { bellekBudama(); kareCiz(s, hk, s.yenidenCiz); cozmePompala(); }
           if (katmanlar(s, dt)) devam = true;
+          if (s.giris && !s.isinma) isit(s);
           if (kareSonrasi && (degisti || s.yenidenCiz)) kareSonrasi(s.bolum, s.gp);
           s.yenidenCiz = false;
         }
