@@ -1,9 +1,9 @@
 'use strict';
 
 (function (global) {
-  const EN_COK_ISTEK = 6, EN_COK_COZME = 2, YUMUSATMA_MS = 90, PARALAKS_MS = 110;
+  const EN_COK_COZME = 2, YUMUSATMA_MS = 90, PARALAKS_MS = 110;
   const FARE_MS = 220, GIRIS_BEKLEME_MS = 4000, GIRIS_BIRAKMA_MS = 200, BELIRME_PX = 14;
-  const AG_BEKLEME_MS = 2000, AG_BEKLEME_EN_COK_MS = 8000, COZME_BEKLEME_MS = 8000;
+  const AG_BEKLEME_MS = 2000, AG_BEKLEME_EN_COK_MS = 8000, COZME_BEKLEME_MS = 8000, DURGUN_MS = 12000;
   // Adın oturduğu üst çizgi (--ad-cizgisi) ve dikey kadraj koşulu sahne.css'te de aynı.
   const AD_CIZGISI = [0.11, 60, 76], CUBUK_ALTI = 58, DIKEY_KADRAJ = '(max-aspect-ratio: 9/10)';
   // Çubuğun altında kalan en az pay ve yarım ekran kadrajı da sahne.css'te aynı.
@@ -11,23 +11,14 @@
   const ORTA_BOY = [0.5625, 0.635, 260, 0.895];
   const ORTA_KADRAJ = 'screen and (min-aspect-ratio: 90001/100000) and (max-aspect-ratio: 139999/100000)';
   const BETIK = document.currentScript?.src;
+  const SURUM = (() => { try { return BETIK ? new URL(BETIK).search : ''; } catch { return ''; } })();
   // Çözülebiliyorsa tarayıcı kareleri de çözer.
   const AVIF_DENEMESI = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUEAAADrbWV0YQAAAAAAAAAhaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAAAAAAAOcGl0bQAAAAAAAQAAAB5pbG9jAAAAAEQAAAEAAQAAAAEAAAETAAAAIwAAAChpaW5mAAAAAAABAAAAGmluZmUCAAAAAAEAAGF2MDFDb2xvcgAAAABqaXBycAAAAEtpcGNvAAAAFGlzcGUAAAAAAAAAAgAAAAIAAAAQcGl4aQAAAAADCAgIAAAADGF2MUOBIAAAAAAAE2NvbHJuY2x4AAEAAgAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAK21kYXQSAAoHOAA2kBAgaTIWGsJi5OYYYYFAAACQNY47czpVYSlTyA==';
   const sinir = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const yum = t => { t = sinir(t); return t * t * (3 - 2 * t); };
   const sayi = (d, v) => { const n = parseFloat(d); return Number.isFinite(n) ? n : v; };
   const opYaz = op => (op === 0 ? '0' : op === 1 ? '1' : op.toFixed(4));
-
-  // Önce açılış oynatmasının kareleri (0..on), sonra seyrekten sıka.
-  function siraOlustur(adet, on = 0) {
-    const goruldu = new Uint8Array(adet), sira = [];
-    const ekle = i => { if (i >= 0 && i < adet && !goruldu[i]) { goruldu[i] = 1; sira.push(i); } };
-    ekle(0);
-    for (let i = 1; i <= on; i++) ekle(i);
-    ekle(adet - 1);
-    for (const adim of [8, 4, 2, 1]) for (let i = 0; i < adet; i += adim) ekle(i);
-    return sira;
-  }
+  const paketDurumu = () => ({ alinan: 0, kesilen: 0, sira: 0, dusme: 0, veri: null, bitti: false });
 
   function blobCoz(blob) {
     const yedek = () => {
@@ -109,9 +100,9 @@
     olcuEl.setAttribute('aria-hidden', 'true');
     document.body.append(olcuEl);
 
-    let toplamCozulmus = 0, etkinIstek = 0, etkinCozme = 0, raf = 0, sonZaman = 0;
+    let toplamCozulmus = 0, etkinCozme = 0, inen = null, raf = 0, sonZaman = 0;
     let kaydirmaY = scrollY, ekranBoyu = innerHeight, fareX = 0, fareY = 0, fareGeldi = false;
-    let ilkBosPlanlandi = false, yokEdildi = false, cozucu = null;
+    let ilkBosPlanlandi = false, tumBilgilerIstendi = false, yokEdildi = false, cozucu = null;
     let agHata = 0, agSayaci = 0, okunan = null, okumaRaf = 0, olcumEni = innerWidth;
     const cozulmusSiniri = () => (dokunmatik.matches || innerWidth < 760 ? 10 : 24);
 
@@ -151,9 +142,9 @@
         yon: 'y', yer: null, tasma: 1, bilgi: null, bilgiIstendi: false, yuklemeBasladi: false,
         sablonAcildi: false, ekranImg: null, ekranOp: '', p: undefined, gp: undefined, hedef: 0,
         yonHareket: 1, cizilenKare: -1, cizilenYon: '', cizilenOx: 0, px: 0, py: 0, yenidenCiz: true, uzak: false,
-        bloblar: { y: [], d: [] }, siralar: { y: [], d: [] }, istenen: { y: new Set(), d: new Set() },
-        dusme: { y: [], d: [] }, cozuldu: false, cozmeHata: 0,
-        hata: { y: 0, d: 0 }, yuklenen: { y: 0, d: 0 }, cozulmus: new Map(), cozuluyor: new Set()
+        bloblar: { y: [], d: [] }, paket: { y: paketDurumu(), d: paketDurumu() },
+        cozuldu: false, cozmeHata: 0,
+        yuklenen: { y: 0, d: 0 }, cozulmus: new Map(), cozuluyor: new Set()
       };
     });
 
@@ -189,10 +180,18 @@
       s.cizilenKare = -1; s.cizilenYon = '';
     }
 
+    function ineniBirak() {
+      if (!inen) return;
+      const is = inen;
+      inen = null;
+      is.iptal.abort();
+    }
+
     // Sahneler afişe dönünce boyları kısalır; okunan bölüm yerinde kalsın.
     function sahneleriDusur(liste) {
       const dusenler = liste.filter(s => !s.basarisiz);
       if (!dusenler.length) return;
+      if (inen && dusenler.includes(inen.s)) ineniBirak();
       const bolumler = [...sahneler.map(s => s.bolum), sahneler[sahneler.length - 1].bolum.nextElementSibling].filter(Boolean);
       const cipa = bolumler.filter(b => b.getBoundingClientRect().top <= 1).pop();
       const cipaUstu = !cipa || dusenler.some(s => s.bolum === cipa) ? 0 : cipa.getBoundingClientRect().top;
@@ -201,6 +200,7 @@
         s.bolum.classList.remove('sahne-etkin');
         cozulmusTemizle(s);
         tuvalBosalt(s);
+        s.paket.y.veri = s.paket.d.veri = null;
         s.bolum.style.cssText = s.ilkStil;
         [s.ic, s.gorsel, s.ekran, ...s.isaretler.map(i => i.el), ...s.yazilar.map(y => y.el)].forEach(el => el?.removeAttribute('style'));
       }
@@ -236,7 +236,7 @@
       }
     }
 
-    // Kesintide istekler tek tek ve seyrek denenir, ilk cevapta hepsi sürer.
+    // Kesintide indirme artan aralıkla yeniden denenir, ilk baytta sürer.
     function agBekle() {
       if (agSayaci || yokEdildi) return;
       agSayaci = setTimeout(agDevam, Math.min(AG_BEKLEME_EN_COK_MS, AG_BEKLEME_MS * 2 ** agHata++));
@@ -245,7 +245,7 @@
     function agDevam() {
       clearTimeout(agSayaci); agSayaci = 0;
       if (yokEdildi || document.hidden) return;
-      for (const s of sahneler) if (s.yuklemeBasladi || s.indis === 0) bilgiIste(s);
+      for (const s of sahneler) if (tumBilgilerIstendi || s.yuklemeBasladi || s.indis === 0) bilgiIste(s);
       indirmePompala();
     }
 
@@ -260,53 +260,147 @@
       agDevam();
     }
 
-    // 404 kalıcıdır (null); kopan bağlantı ve sunucu hatası yeniden denenir (undefined).
-    const agdanAl = (adres, oku) => fetch(adres)
-      .then(y => (y.ok ? y[oku]() : y.status === 404 ? null : undefined))
+    // 404 ve bozuk JSON kalıcıdır (null); kopan bağlantı ve sunucu hatası yeniden denenir (undefined).
+    const agdanAl = adres => fetch(adres)
+      .then(y => (y.ok ? y.json() : y.status === 404 ? null : undefined))
       .catch(h => (h instanceof SyntaxError ? null : undefined))
       .then(veri => { if (veri !== undefined && agHata) agGeldi(); return veri; });
 
-    function indirmePompala() {
-      const istekSiniri = agHata ? 1 : EN_COK_ISTEK;
-      if (yokEdildi || agSayaci || etkinIstek >= istekSiniri) return;
-      const adaylar = sahneler.filter(s => !s.basarisiz && s.yuklemeBasladi && s.bilgi?.[s.yon] && uzaklik(s) <= 3 * ekranBoyu).sort((a, b) => oncelik(a) - oncelik(b));
-      // Üç kez düşen kare sona kalır, öbürlerini bekletmez.
-      const sec = sonra => {
-        const eksik = (s, i) => !s.istenen[s.yon].has(i) && (sonra || !(s.dusme[s.yon][i] > 2));
-        for (const s of adaylar) { const i = hedefKare(s); if (eksik(s, i)) return [s, i]; }
-        for (const s of adaylar) for (const i of s.siralar[s.yon]) if (eksik(s, i)) return [s, i];
-        return sonra ? [null, -1] : sec(true);
+    // GitHub Pages art arda çok istekte yavaşlar: kareler kadraj başına tek pakette, seyrekten sıkı iner.
+    async function paketIndir(s, yon) {
+      const bilgi = s.bilgi?.[yon], p = s.paket[yon];
+      if (!bilgi || p.bitti) return;
+      const toplam = bilgi.bayt.reduce((a, b) => a + b, 0);
+      if (p.alinan >= toplam) { p.bitti = true; p.veri = null; indirmePompala(); return; }
+      if (!p.veri) p.veri = new Uint8Array(toplam);
+      const is = { s, yon, iptal: new AbortController() };
+      inen = is;
+      const etkinMi = () => !yokEdildi && !s.basarisiz && inen === is;
+      let durgunSayac = 0;
+      const durgunSifirla = () => {
+        clearTimeout(durgunSayac);
+        durgunSayac = setTimeout(() => { if (inen === is) is.iptal.abort(); }, DURGUN_MS);
       };
-      while (etkinIstek < istekSiniri) {
-        const [secilen, indis] = sec(false);
-        if (!secilen) break;
-        const yon = secilen.yon;
-        secilen.istenen[yon].add(indis); etkinIstek++;
-        agdanAl(`${secilen.yol}${yon}/${String(indis).padStart(3, '0')}.avif`, 'blob')
-          .then(blob => {
-            etkinIstek--;
-            if (yokEdildi) return;
-            if (secilen.basarisiz) { indirmePompala(); return; }
-            if (blob === undefined) { secilen.istenen[yon].delete(indis); secilen.dusme[yon][indis] = (secilen.dusme[yon][indis] || 0) + 1; agBekle(); }
-            else if (blob) { secilen.bloblar[yon][indis] = blob; secilen.yuklenen[yon]++; girisDenetle(secilen); cozmePompala(); }
-            else if (++secilen.hata[yon] >= Math.min(3, secilen.bilgi?.[yon]?.adet || 1) && !secilen.yuklenen[yon]) sahneleriDusur([secilen]);
-            indirmePompala();
-          });
+      let durum = 'dusme', konum = 0;
+      const parcaIsle = parca => {
+        if (!etkinMi()) return false;
+        if (!parca.byteLength) return true;
+        durgunSifirla();
+        const kalan = toplam - konum;
+        if (kalan > 0) {
+          const dilim = parca.byteLength > kalan ? parca.subarray(0, kalan) : parca;
+          p.veri.set(dilim, konum);
+          konum += dilim.byteLength;
+        }
+        if (konum > p.alinan) {
+          p.alinan = konum; p.dusme = 0;
+          let cikti = false;
+          while (p.sira < bilgi.bayt.length && p.kesilen + bilgi.bayt[p.sira] <= p.alinan) {
+            const boy = bilgi.bayt[p.sira], a = p.kesilen, b = a + boy, no = bilgi.sira[p.sira];
+            p.kesilen = b; p.sira++;
+            s.bloblar[yon][no] = new Blob([p.veri.subarray(a, b)], { type: 'image/avif' });
+            s.yuklenen[yon]++;
+            cikti = true;
+          }
+          if (cikti) { girisDenetle(s); cozmePompala(); }
+        }
+        if (agHata) agGeldi();
+        return true;
+      };
+      try {
+        const baslangic = p.alinan, secenek = { signal: is.iptal.signal };
+        if (baslangic > 0) secenek.headers = { Range: `bytes=${baslangic}-` };
+        durgunSifirla();
+        const cevap = await fetch(`${s.yol}${bilgi.paket}`, secenek);
+        if (!etkinMi()) return;
+        if (cevap.status === 404) {
+          durum = '404';
+        } else if (cevap.status === 200 || cevap.status === 206) {
+          let uygun = true;
+          if (cevap.status === 206) {
+            const aralik = cevap.headers.get('Content-Range') || '';
+            if (!aralik.startsWith(`bytes ${baslangic}-`)) {
+              uygun = false;
+              cevap.body?.cancel?.().catch(() => {});
+            } else {
+              konum = baslangic;
+            }
+          }
+          if (uygun) {
+            if (cevap.body) {
+              const okuyucu = cevap.body.getReader();
+              while (true) {
+                const { done, value } = await okuyucu.read();
+                if (!etkinMi()) { okuyucu.cancel().catch(() => {}); return; }
+                if (done) break;
+                if (value && !parcaIsle(value)) { okuyucu.cancel().catch(() => {}); return; }
+              }
+            } else {
+              const tampon = await cevap.arrayBuffer();
+              if (!etkinMi()) return;
+              parcaIsle(new Uint8Array(tampon));
+            }
+          }
+        }
+      } catch {
+        // Ağ hatası, durgunluk veya bırakılma: sonuç çıkışta işlenir.
+      } finally {
+        clearTimeout(durgunSayac);
+        if (p.alinan >= toplam) { p.bitti = true; p.veri = null; durum = 'bitti'; }
+        const bizim = inen === is;
+        if (bizim) inen = null;
+        if (!bizim || yokEdildi || s.basarisiz) return;
+        if (durum === 'bitti') {
+          indirmePompala();
+        } else if (durum === '404') {
+          p.bitti = true; p.veri = null;
+          if (!s.yuklenen[yon]) sahneleriDusur([s]);
+          if (agHata) agGeldi();
+          else indirmePompala();
+        } else {
+          p.dusme++;
+          agBekle();
+        }
       }
+    }
+
+    function indirmePompala() {
+      if (yokEdildi || agSayaci) return;
+      // Üç kez düşen sahne sona kalır, öbürlerini bekletmez.
+      const adaylar = sahneler
+        .filter(s => !s.basarisiz && s.bilgi?.[s.yon] && !s.paket[s.yon].bitti && uzaklik(s) <= 3 * ekranBoyu && (s.yuklemeBasladi || kaydirmaY > 2))
+        .sort((a, b) => Number(a.paket[a.yon].dusme >= 3) - Number(b.paket[b.yon].dusme >= 3) || oncelik(a) - oncelik(b));
+      if (inen) {
+        const halaAday = adaylar.some(s => s === inen.s && s.yon === inen.yon);
+        const ilk = adaylar[0];
+        const gec = ilk && ilk !== inen.s && (evre(ilk) === 'etkin' || evre(inen.s) === 'giden');
+        if (!halaAday || gec) ineniBirak();
+        else return;
+      }
+      if (!adaylar.length) return;
+      paketIndir(adaylar[0], adaylar[0].yon);
+    }
+
+    function tumBilgileriIste() {
+      tumBilgilerIstendi = true;
+      for (const s of sahneler) bilgiIste(s);
     }
 
     function bilgiIste(s) {
       if (s.basarisiz || s.bilgiIstendi || agSayaci) return;
       s.bilgiIstendi = true;
-      agdanAl(`${s.yol}bilgi.json`, 'json').then(veri => {
+      agdanAl(`${s.yol}paket.json${SURUM}`).then(veri => {
         if (yokEdildi || s.basarisiz) return;
         if (veri === undefined) { s.bilgiIstendi = false; agBekle(); return; }
-        if (!veri || (!veri.y?.adet && !veri.d?.adet)) { sahneleriDusur([s]); return; }
-        s.bilgi = veri;
+        if (!veri || typeof veri !== 'object') { sahneleriDusur([s]); return; }
         for (const yon of ['y', 'd']) {
-          const adet = veri[yon]?.adet;
-          if (adet) s.siralar[yon] = siraOlustur(adet, s.giris ? Math.ceil(s.giris.tepe / s.devir * (adet - 1)) : 0);
+          const k = veri[yon];
+          if (!k || !k.adet || !k.paket || !Array.isArray(k.sira) || !Array.isArray(k.bayt) || k.sira.length !== k.adet || k.bayt.length !== k.adet) {
+            delete veri[yon];
+          }
         }
+        if (!veri.y && !veri.d) { sahneleriDusur([s]); return; }
+        s.bilgi = veri;
         sahneOlc(s, true); indirmePompala(); cozmePompala(); kareIste();
       });
     }
@@ -326,6 +420,7 @@
       }
       bilgiIste(s);
       indirmePompala();
+      if (!tumBilgilerIstendi) tumBilgileriIste();
     }
 
     function girisDenetle(s) {
@@ -371,7 +466,7 @@
       const ilk = sahneler[0];
       if (!ilk || ilk.basarisiz || ilk.yuklemeBasladi || ilkBosPlanlandi || document.readyState !== 'complete') return;
       ilkBosPlanlandi = true;
-      const baslat = () => { ilkBosPlanlandi = false; if (!yokEdildi) yakinlariKontrolEt(true); };
+      const baslat = () => { ilkBosPlanlandi = false; if (!yokEdildi) { yakinlariKontrolEt(true); tumBilgileriIste(); } };
       if ('requestIdleCallback' in global) global.requestIdleCallback(baslat, { timeout: 600 }); else setTimeout(baslat, 60);
     }
 
@@ -583,7 +678,7 @@
       if (okumaRaf) kaydirmaY = okunanYer();
       bellekBudama(); yakinlariKontrolEt(false); kareIste();
     };
-    const agYenile = () => { sahneler.forEach(s => { s.dusme = { y: [], d: [] }; }); agGeldi(); };
+    const agYenile = () => { sahneler.forEach(s => { s.paket.y.dusme = 0; s.paket.d.dusme = 0; }); agGeldi(); };
     // Klavye görünmeyen bir yazıya geldiyse sayfa o yazının göründüğü ana gider.
     const odagaGit = e => {
       if (!e.target.matches?.(':focus-visible')) return;
@@ -619,13 +714,13 @@
     return {
       olc: () => olc(true),
       durum: () => ({
-        cozulmus: toplamCozulmus, sinir: cozulmusSiniri(), istek: etkinIstek,
+        cozulmus: toplamCozulmus, sinir: cozulmusSiniri(), istek: inen ? 1 : 0, inen: inen ? inen.s.ad : '',
         sahneler: sahneler.map(s => ({ ad: s.ad, etkin: s.etkin, yon: s.yon, evre: evre(s), p: s.gp ?? 0, hedef: s.hedef, kare: s.cizilenKare, adet: s.bilgi?.[s.yon]?.adet || 0, cozulmus: s.cozulmus.size, indirilen: s.yuklenen[s.yon], basarisiz: s.basarisiz }))
       }),
       yokEt: () => {
-        yokEdildi = true; cancelAnimationFrame(raf); cancelAnimationFrame(okumaRaf); clearTimeout(agSayaci); cozucu?.birak();
+        yokEdildi = true; ineniBirak(); cancelAnimationFrame(raf); cancelAnimationFrame(okumaRaf); clearTimeout(agSayaci); cozucu?.birak();
         dinleyiciler.forEach(([h, t, f, o]) => h.removeEventListener(t, f, o));
-        sahneler.forEach(cozulmusTemizle); olcuEl.remove();
+        sahneler.forEach(s => { cozulmusTemizle(s); s.paket.y.veri = s.paket.d.veri = null; }); olcuEl.remove();
       }
     };
   }
