@@ -1,6 +1,7 @@
 /* Kaydırmaya bağlı kare dizisi sahnesi */
 .sahne {
   /* Karenin pencere içindeki yeri: sahne.js aynı hesabı ölçerek yazar. */
+  --on: var(--on-y, none);
   --odak-bas: .5;
   --odak-son: .5;
   --ad-ust: .13;
@@ -22,6 +23,7 @@
 
 @media (max-aspect-ratio: 9/10) {
   .sahne {
+    --on: var(--on-d, none);
     --gorsel-en: max(100vw, 56.25svh);
     --gorsel-boy: max(100svh, 177.778vw);
     --ad-cizgisi: clamp(60px, 11svh, 76px);
@@ -94,6 +96,10 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.sahne-afis {
+  background: var(--on) calc(var(--odak-bas) * 100%) var(--gorsel-y) / var(--gorsel-en) var(--gorsel-boy) no-repeat;
 }
 
 .sahne-afis img {
@@ -346,6 +352,7 @@
     max-width: none;
   }
   .sahne-etkin :is(.acilis-alt, .aciklama)::before { content: none; }
+  .sahne-afis { background: none; }
   .sahne-tuval,
   .sahne-ekran,
   .etiket { display: none; }

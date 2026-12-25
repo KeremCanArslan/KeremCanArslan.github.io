@@ -126,7 +126,16 @@
     });
   }
 
-  // Alt yarının görüntüleri bir buçuk ekran önceden iner.
+  // Kâğıt yer tutucusu, baskı görseli inince yerini ona bırakır.
+  function baskilariHazirla() {
+    document.querySelectorAll('.baski img').forEach(img => {
+      const yuklendi = () => { if (img.naturalWidth) img.parentElement.classList.add('yuklu'); };
+      if (img.complete && img.naturalWidth) yuklendi();
+      else img.addEventListener('load', yuklendi, { once: true });
+    });
+  }
+
+  // Alt yarının görüntüleri bir buçuk ekran önceden iner (etkin sahne yoksa).
   function gorselleriHazirla() {
     const gozlemci = new IntersectionObserver(kayitlar => {
       for (const { isIntersecting, target } of kayitlar) {
@@ -308,7 +317,8 @@
   addEventListener('scroll', ustCubuk, { passive: true });
   addEventListener('resize', ustCubuk, { passive: true });
   ustCubuk();
-  gorselleriHazirla();
+  baskilariHazirla();
+  if (!$('.sahne-etkin')) gorselleriHazirla();
   dalGolgesiniKur();
   araEkraniKur();
   ornekleriKur();

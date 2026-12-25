@@ -225,9 +225,13 @@
 .baski {
   position: relative;
   aspect-ratio: 9 / 16;
+  border-radius: 1.8% / 1%;
   rotate: var(--donus);
   transition: rotate .28s var(--egri), translate .28s var(--egri), scale .28s var(--egri);
 }
+
+.is-js .baski:not(.yuklu) { box-shadow: 4px 6px 14px rgb(17 21 27 / .24); }
+.is-js .baski.yuklu { background-color: transparent !important; }
 
 .baski img {
   position: absolute;
