@@ -325,7 +325,7 @@
   var waVarsayilan = waMesaj.textContent;
 
   var waDaire = document.querySelector('.wa-daire');
-  var waEngeller = hepsi('.sec-ad, .detay-giris [data-pencere="p-wa"]');
+  var waEngeller = hepsi('.sec-ad, .detay-giris .dugme');
 
   function waDaireyiGuncelle() {
     if (!waDaire || !waEngeller.length) return;
@@ -721,6 +721,14 @@
         if (alan.hasAttribute('aria-invalid')) mesajAlaniniDogrula(alan);
       });
     });
+    /* Form kapanınca sayfa kayar; hızlı ikinci basış alttaki bağlantıya gitmesin. */
+    var basisSessiz = 0;
+    document.addEventListener('click', function (e) {
+      if (Date.now() < basisSessiz) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
     mesajForm.addEventListener('submit', function (e) {
       e.preventDefault();
       var eksikler = zorunluAlanlar.filter(function (alan) { return !mesajAlaniniDogrula(alan); });
@@ -728,6 +736,7 @@
         eksikler[0].focus();
         return;
       }
+      basisSessiz = Date.now() + 600;
       mesajForm.reset();
       mesajForm.hidden = true;
       var durum = bul('mesaj-durum');
