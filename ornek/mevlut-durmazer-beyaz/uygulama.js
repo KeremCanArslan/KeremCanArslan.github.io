@@ -74,7 +74,7 @@
     hakUnvan: 'Residential and commercial property specialist',
     hakMetin: 'I handle sales, rentals and transfers of residential and commercial property. My office is in Istanbul. I also work across Türkiye, in Northern Cyprus and in Greece.',
     k1a: 'Specialism', k1b: 'Residential and commercial property', k2a: 'Office', ofisKisa: 'Century 21 Forever, Gümüşsuyu, Istanbul', k3a: 'I work in', k3b: 'Türkiye, Northern Cyprus, Greece', basari: 'Award',
-    belgelerBag: 'About me and my certificates',
+    belgelerBag: 'About and credentials',
     kimBaslangic: 'Started in real estate',
     ornekEtiket: 'Sample', kimHikaye: 'I have a degree in business administration. I started my working life running a PTT (Turkish Post) agency and spent many years in trade. I started in real estate at RE/MAX in 2007 and have been with CENTURY 21 since 2015.',
     odullerim: 'My awards',
@@ -348,7 +348,7 @@
   var waVarsayilan = waMesaj.textContent;
 
   var waDaire = document.querySelector('.wa-daire');
-  var waEngeller = hepsi('.sec-ad, .detay-giris .dugme, .bolge-manset .dugme');
+  var waEngeller = hepsi('.detay-giris .dugme, .bolge-manset .dugme');
 
   function waDaireyiGuncelle() {
     if (!waDaire || !waEngeller.length) return;
@@ -427,6 +427,7 @@
   var ilkEylem = document.querySelector('main .dugme');
   var ilkDugmeGrubu = girisDugme || (ilkEylem && (ilkEylem.closest('.hak-dugme') || ilkEylem));
   var ilkGrupYukarida = false;
+  var secimGorunur = false;
   var gorunenDegerlemeler = new Set();
   var acan = null;
   var acikPencere = null;
@@ -464,7 +465,7 @@
   }
 
   function degerlemeTazele() {
-    var acik = ilkGrupYukarida && !gorunenDegerlemeler.size && !document.querySelector('dialog[open]');
+    var acik = ilkGrupYukarida && !gorunenDegerlemeler.size && !document.querySelector('dialog[open]') && !secimGorunur;
     if (cubuk) {
       cubuk.classList.toggle('acik', acik);
       cubuk.inert = !acik;
@@ -776,6 +777,14 @@
         ilkGrupYukarida = !grup.isIntersecting && grup.boundingClientRect.bottom <= 0;
         degerlemeTazele();
       }, { rootMargin: '0px 0px ' + document.documentElement.scrollHeight + 'px 0px' }).observe(ilkDugmeGrubu);
+
+      var secim = document.querySelector('.secim');
+      if (secim) {
+        new IntersectionObserver(function (k) {
+          secimGorunur = k[k.length - 1].isIntersecting;
+          degerlemeTazele();
+        }).observe(secim);
+      }
 
       var degerlemeIzle = new IntersectionObserver(function (k) {
         k.forEach(function (dugme) {

@@ -774,8 +774,7 @@ main > .acik{
   color-scheme:light;
   background:var(--zemin);
   color:var(--metin);
-  box-shadow:0 0 0 100vmax var(--zemin);
-  clip-path:inset(0 -100vmax);
+  border-image:linear-gradient(var(--zemin),var(--zemin)) fill 0 / 0 / 0 100vw;
 }
 .acik .sec:focus-visible{outline-offset:-4px}
 .acik .sec-ad{color:var(--metin)}
@@ -794,5 +793,6 @@ main > .acik{
 .kim-oduller.acik,.acik + .kim-belgeler,.kim-egitim.acik,
 .detay-alt.acik,.acik + .detay-alt{padding-top:clamp(3rem,6vw,5.5rem)}
 .detay-giris,.yazi-metin{padding-bottom:clamp(3rem,6vw,5.5rem)}
-main:has(> .acik:nth-last-child(1 of :not(template))) + .alt{border-top:0}
+.bolge-sayfa + .alt,.yazi-sayfa + .alt{border-top:0}
+main:has(> .iletisim) + .alt{border-top:0}
 .giris-sonrasi.acik + .secim.acik{margin-top:-2px}
