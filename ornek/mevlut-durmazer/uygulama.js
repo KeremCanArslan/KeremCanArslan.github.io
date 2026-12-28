@@ -6,19 +6,28 @@
     unvan: 'Real Estate Consultant',
     anaMenu: 'Main menu', altMenu: 'Footer menu', dil: 'Language',
     menuAc: 'Open menu', menuKapat: 'Close menu',
-    mIlanlar: 'Listings', mHizmetler: 'Services', mBolgeler: 'Regions', mBlog: 'Blog', mBen: 'About me',
+    mHizmetler: 'Services', mBolgeler: 'Regions', mBlog: 'Blog', mBen: 'About me',
+    mAna: 'Home', mHakkimda: 'About', mPortfoy: 'Listings', basarilar: 'Achievements',
+    telefon: 'Phone',
+    telefonMetin: 'This is a sample number. Your own number will go here when the site is set up, and one tap will call it.',
     iletisim: 'Contact',
     magaza: 'My sahibinden store',
     anaBaslik: 'Mevlüt Durmazer | Real Estate Consultant, Istanbul',
     kimBaslik: 'About me | Mevlüt Durmazer',
     aciklama: 'Mevlüt Durmazer, residential and commercial property specialist. Property for sale, for rent and business transfers.',
-    g1: 'Istanbul first,', g2: 'then all of Türkiye,', g3: 'Cyprus and Greece.',
+    girisEtiket: 'RESIDENTIAL AND COMMERCIAL REAL ESTATE CONSULTANT',
+    girisUnvan1: 'Residential and Commercial', girisUnvan2: 'Real Estate Consultant',
+    girisTecrube1: 'Trust and experience in', girisTecrube2: 'real estate since 2007.',
+    girisYil: '2015 – Present', girisPortfoy: 'View My Listings', girisIletisim: 'Get in Touch',
+    seritKonut: 'Residential', seritSatis: 'Sales and Lettings', seritTicari: 'Commercial Property',
+    seritOfis: 'Offices and Towers', seritDanismanlik: 'Consultancy',
+    seritYatirim: 'Investment Advice', seritAnaliz: 'Valuation and Analysis',
     girisTanitim: 'We offer property owners professional marketing and consultancy for sales and lettings, matching the right property with the right buyer or tenant.',
     secimBaslik: 'What would you like to do?',
     s1a: 'I want to let my property', s2a: 'I want to sell my property', s3a: 'I want to buy', s4a: 'I want to rent',
     s5a: 'I want to transfer a business', s6a: 'I want to invest from abroad',
     mulkuAnlat: 'Tell me about it', arayisiAnlat: 'Tell me what you need', isYeriAnlat: 'Tell me about it',
-    deger: 'Free valuation', ilanGor: 'See the listings',
+    deger: 'Free valuation',
     ilanBas: 'Featured listings', ilanNot: 'All my listings are in the sahibinden store.',
     t1: 'Mansion for sale', t2: 'Building for sale', t3: 'Apartment for sale', t4: 'Apartment for sale', t5: 'Land for sale',
     f1: 'TRY 25,000,000', b1: 'Historic building in Fatih: 225 m² usable area, garden, 3 shops', y1: 'Fatih, Istanbul',
@@ -56,7 +65,8 @@
     hakMetin: 'I handle sales, rentals and transfers of residential and commercial property. My office is in Istanbul. I also work across Türkiye, in Cyprus and in Greece.',
     k1a: 'Specialism', k1b: 'Residential and commercial property', k2a: 'Office', ofisKisa: 'Century 21 Forever, Gümüşsuyu, Istanbul', k3a: 'I work in', k3b: 'Türkiye, Cyprus, Greece', basari: 'Award',
     belgelerBag: 'About me and my certificates',
-    ornekEtiket: 'Sample', kimHikaye: 'I have a degree in business administration. I started my working life running a PTT (Turkish Post) agency and spent many years in trade. I began in real estate at RE/MAX and now work at Century 21 Forever.',
+    kimBaslangic: 'Started in real estate',
+    ornekEtiket: 'Sample', kimHikaye: 'I have a degree in business administration. I started my working life running a PTT (Turkish Post) agency and spent many years in trade. I started in real estate at RE/MAX in 2007 and have been with CENTURY 21 since 2015.',
     odullerim: 'My awards',
     odulIslem: 'Second in number of transactions', odulCiro: 'Second in turnover',
     odulFoto2025: 'Award for second place in number of transactions, 2025, Mevlüt Durmazer',
@@ -99,11 +109,13 @@
     yurtdisiVatandaslik: "Citizenship procedures",
     yurtdisiIkamet: "Residence permit",
     yurtdisiKira: "Notarised lease agreement",
-    yorumlar: "What my clients say",
+    yorumlar: 'Reviews',
     yorum1: "For about nine months we had been unable to let our commercial property in Ziverbey, Kadıköy. Thanks to Mevlüt Bey’s professional approach and the right marketing strategy, we let it in just two weeks. We thank him for his attention, dedication and successful work throughout, and recommend him for property advice with complete confidence.",
     yorumUnvan1: "Commercial property investor",
     yorum2: "We had long been unable to complete the sale of our property in Beyoğlu. Thanks to Mevlüt Bey’s professional approach, accurate pricing and effective marketing, we completed the sale in just 45 days. We thank him for his attention, trust and dedication at every stage, and recommend him to anyone who wants to sell at the right time and at the right price.",
     yorumUnvan2: "Property owner",
+    yorumlarMetin: 'More of my reviews are on Google Maps',
+    yorumlarBag: 'My Google Maps reviews',
     sorular: "Frequently asked questions",
     sorularNot: "You will approve the final wording of the answers.",
     soru1: "Is the valuation paid?",
@@ -400,9 +412,7 @@
 
   /* Pencereler ve telefon menüsü */
   var cubuk = bul('cubuk');
-  var ustDeger = bul('ust-deger');
   var girisDugme = document.querySelector('.giris-dugme');
-  var girisGorunur = Boolean(girisDugme);
   var ilkEylem = document.querySelector('main .dugme');
   var ilkDugmeGrubu = girisDugme || (ilkEylem && (ilkEylem.closest('.hak-dugme') || ilkEylem));
   var ilkGrupYukarida = false;
@@ -444,7 +454,6 @@
 
   function degerlemeTazele() {
     var acik = ilkGrupYukarida && !gorunenDegerlemeler.size && !document.querySelector('dialog[open]');
-    if (ustDeger) ustDeger.classList.toggle('acik', !girisGorunur);
     if (cubuk) {
       cubuk.classList.toggle('acik', acik);
       cubuk.inert = !acik;
@@ -567,7 +576,7 @@
   if (menuAc && menu) menuAc.addEventListener('click', function () {
     if (!acikPencere && !geriAliniyor) ac(menu, menuAc);
   });
-  var genis = matchMedia('(min-width: 1280px)');
+  var genis = matchMedia('(min-width: 1180px)');
   if (genis.addEventListener) genis.addEventListener('change', function (e) {
     if (e.matches && menu && menu.open) {
       acan = document.querySelector('.ust-menu a');
@@ -765,13 +774,6 @@
         degerlemeTazele();
       });
       hepsi('main [data-pencere="p-deger"]').forEach(function (dugme) { degerlemeIzle.observe(dugme); });
-    }
-
-    if (girisDugme) {
-      new IntersectionObserver(function (k) {
-        girisGorunur = k[k.length - 1].isIntersecting;
-        degerlemeTazele();
-      }, { rootMargin: '-64px 0px 0px 0px' }).observe(girisDugme);
     }
 
     var izle = new IntersectionObserver(function (k) {
