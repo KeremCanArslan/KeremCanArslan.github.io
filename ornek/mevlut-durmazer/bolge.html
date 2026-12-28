@@ -37,7 +37,7 @@
       <a href="ben-kimim.html" data-sayfa data-i="mHakkimda">Hakkımda</a>
       <a href="index.html#hizmetler" data-sayfa data-i="mHizmetler">Hizmetler</a>
       <a href="index.html#ilanlar" data-sayfa data-i="mPortfoy">Portföyler</a>
-      <a href="index.html#basarilar" data-sayfa data-i="basarilar">Başarılarımız</a>
+      <a href="index.html#basarilar" data-sayfa data-i="basarilar">Başarılarım</a>
       <a href="index.html#yorumlar" data-sayfa data-i="yorumlar">Yorumlar</a>
       <a href="index.html#iletisim" data-sayfa data-i="iletisim">İletişim</a>
     </nav>
@@ -64,7 +64,7 @@
   <section class="bolge-manset" aria-labelledby="detay-bolge-bas">
     <div class="bolge-manset-yazi">
       <h1 id="detay-bolge-bas" data-i="r1a">İstanbul</h1>
-      <p class="bolge-giris" data-i="bolgeGiris1">Ofisim İstanbul’da. Öne çıkan ilanlarımın dördü Fatih ve Beyoğlu’nda.</p>
+      <p class="bolge-giris" data-i="bolgeGiris1">Ofisim İstanbul’da. Başta Beyoğlu, Şişli, Beşiktaş ve Fatih olmak üzere İstanbul geneli tüm semtler.</p>
       <button class="dugme dugme-altin bolge-talep" id="bolge-talep" type="button" data-pencere="p-talep" data-talep="al" data-i="arayisiAnlat">Aradığınızı yazın</button>
     </div>
     <img id="bolge-gorsel" src="img/bolge-istanbul.webp" width="680" height="720" alt="">
@@ -75,7 +75,7 @@
     <div>
       <ul id="bolge-isler" role="list">
         <li data-i="istanbulKonut">Daire, rezidans ve villa satışı, kiralaması</li>
-        <li data-i="istanbulTicari">Mağaza, dükkân, ofis, plaza ve depo</li>
+        <li data-i="istanbulTicari">Mağaza, dükkân, ofis, plaza, otel ve depo</li>
         <li data-i="h3a">İş yeri devri</li>
         <li data-i="h4a">Arsa ve arazi</li>
       </ul>
@@ -107,13 +107,13 @@
     <ul class="bolge-baglari">
       <li data-bolge-satir="istanbul" hidden><a href="bolge.html?yer=istanbul" data-sayfa data-i="r1a">İstanbul</a></li>
       <li data-bolge-satir="turkiye"><a href="bolge.html?yer=turkiye" data-sayfa data-i="r2a">Türkiye</a></li>
-      <li data-bolge-satir="kibris"><a href="bolge.html?yer=kibris" data-sayfa data-i="r3a">Kıbrıs</a></li>
+      <li data-bolge-satir="kibris"><a href="bolge.html?yer=kibris" data-sayfa data-i="r3a">Kuzey Kıbrıs</a></li>
       <li data-bolge-satir="yunanistan"><a href="bolge.html?yer=yunanistan" data-sayfa data-i="r4a">Yunanistan</a></li>
     </ul>
   </section>
 
   <template id="bolge-turkiye">
-    <p class="bolge-giris" data-i="bolgeGiris2">İstanbul dışında da çalışıyorum: konut, iş yeri, arsa ve arazi.</p>
+    <div class="bolge-giris"><h2 class="bolge-altbaslik" data-i="r2b">Türkiye’nin Her Bölgesinde Gayrimenkul İçin Profesyonel Çözüm Ortağınız.</h2><p data-i="bolgeGiris2">Türkiye genelinde konut, ticari gayrimenkul, arsa, arazi ve yatırım amaçlı mülklerin satış, kiralama ve devir süreçlerinde profesyonel danışmanlık hizmeti sunuyoruz. Gayrimenkulün doğru değerle konumlandırılmasından pazarlama stratejisinin oluşturulmasına, uygun alıcı ve kiracı adaylarının bulunmasından işlem süreçlerinin yönetilmesine kadar her aşamada güvenilir ve çözüm odaklı hizmet anlayışıyla yanınızdayız.</p></div>
     <ul>
       <li data-i="turkiyeKonut">Konut satışı ve kiralaması</li>
       <li data-i="h2a">Ticari gayrimenkul</li>
@@ -122,7 +122,10 @@
     </ul>
   </template>
   <template id="bolge-kibris">
-    <p class="bolge-giris" data-i="bolgeGiris3">Kıbrıs’ta yatırımlık gayrimenkul arayanlara danışmanlık veriyorum.</p>
+    <div class="bolge-giris">
+      <h2 class="bolge-altbaslik" data-i="r3b">Kuzey Kıbrıs’ta Gayrimenkul ve Yatırım Fırsatları</h2>
+      <p data-i="bolgeGiris3">Kuzey Kıbrıs’ta satılık konut, villa, rezidans ve ticari gayrimenkul seçeneklerini keşfedin. Yaşam ve yatırım hedeflerinize uygun gayrimenkul alternatiflerini değerlendirmeniz için profesyonel danışmanlık desteği sunuyoruz.</p>
+    </div>
     <ul>
       <li data-i="yatirimDanismanligi">Yatırım danışmanlığı</li>
       <li data-i="alimSatim">Alım ve satım</li>
@@ -130,14 +133,17 @@
     </ul>
   </template>
   <template id="bolge-yunanistan">
-    <p class="bolge-giris" data-i="bolgeGiris4">Yunanistan’da yatırımlık gayrimenkul arayanlara danışmanlık veriyorum.</p>
+    <div class="bolge-giris">
+      <h2 class="bolge-altbaslik" data-i="r4b">Yunanistan’da Gayrimenkul Yatırımı ve Golden Visa</h2>
+      <p data-i="bolgeGiris4">Yunanistan’da satılık konut, ticari gayrimenkul ve yatırım amaçlı mülk seçeneklerini keşfedin. Gayrimenkul yatırımı yoluyla Avrupa’da oturum izni sağlayan Golden Visa programı kapsamında uygun yatırım alternatiflerini değerlendirin. Mülk seçimi ve yatırım sürecinde profesyonel danışmanlık desteğiyle yanınızdayız.</p>
+    </div>
     <ul>
       <li data-i="yatirimDanismanligi">Yatırım danışmanlığı</li>
       <li data-i="alimSatim">Alım ve satım</li>
       <li data-i="mulkYonetimi">Mülk yönetimi</li>
     </ul>
   </template>
-  <span id="bolge-talep-bas" data-i="s3a" hidden>Satın alacağım</span>
+  <span id="bolge-talep-bas" data-i="s4a" hidden>Satılık Gayrimenkul Arıyorum</span>
 </main>
 
 <footer class="alt">
@@ -153,7 +159,7 @@
         <a href="index.html#bolgeler" data-sayfa data-i="mBolgeler">Bölgeler</a>
         <a href="index.html#blog" data-sayfa data-i="mBlog">Blog</a>
         <a href="ben-kimim.html" data-sayfa data-i="mHakkimda">Hakkımda</a>
-        <a href="index.html#basarilar" data-sayfa data-i="basarilar">Başarılarımız</a>
+        <a href="index.html#basarilar" data-sayfa data-i="basarilar">Başarılarım</a>
         <a href="index.html#yorumlar" data-sayfa data-i="yorumlar">Yorumlar</a>
         <a href="index.html#iletisim" data-sayfa data-i="iletisim">İletişim</a>
       </div>
@@ -168,7 +174,7 @@
       <div class="alt-sutun"><p data-i="bolgeBas">Bölgeler</p>
         <a href="bolge.html?yer=istanbul" data-sayfa data-i="r1a">İstanbul</a>
         <a href="bolge.html?yer=turkiye" data-sayfa data-i="r2a">Türkiye</a>
-        <a href="bolge.html?yer=kibris" data-sayfa data-i="r3a">Kıbrıs</a>
+        <a href="bolge.html?yer=kibris" data-sayfa data-i="r3a">Kuzey Kıbrıs</a>
         <a href="bolge.html?yer=yunanistan" data-sayfa data-i="r4a">Yunanistan</a>
       </div>
     </nav>
@@ -205,7 +211,7 @@
     <a href="ben-kimim.html" data-sayfa data-i="mHakkimda">Hakkımda</a>
     <a href="index.html#hizmetler" data-sayfa data-i="mHizmetler">Hizmetler</a>
     <a href="index.html#ilanlar" data-sayfa data-i="mPortfoy">Portföyler</a>
-    <a href="index.html#basarilar" data-sayfa data-i="basarilar">Başarılarımız</a>
+    <a href="index.html#basarilar" data-sayfa data-i="basarilar">Başarılarım</a>
     <a href="index.html#yorumlar" data-sayfa data-i="yorumlar">Yorumlar</a>
     <a href="index.html#iletisim" data-sayfa data-i="iletisim">İletişim</a>
     <a href="index.html#bolgeler" data-sayfa data-i="mBolgeler">Bölgeler</a>
@@ -257,7 +263,7 @@
           <select name="yer">
             <option value="istanbul" data-i="r1a">İstanbul</option>
             <option value="turkiye" data-i="talepDigerIl">Türkiye’nin başka bir ili</option>
-            <option value="kibris" data-i="r3a">Kıbrıs</option>
+            <option value="kibris" data-i="r3a">Kuzey Kıbrıs</option>
             <option value="yunanistan" data-i="r4a">Yunanistan</option>
           </select>
         </label>
@@ -274,10 +280,13 @@
     </form>
     <div hidden>
       <span id="talep-selam" data-i="talepSelam">Merhaba Mevlüt Bey,</span>
-      <span id="talep-kirala" data-i="talepKirala">mülkümü kiraya vereceğim.</span>
       <span id="talep-sat" data-i="talepSat">mülkümü satacağım.</span>
+      <span id="talep-kirala" data-i="talepKirala">mülkümü kiraya vereceğim.</span>
+      <span id="talep-devir" data-i="talepDevir">iş yerimi devredeceğim.</span>
       <span id="talep-al" data-i="talepAl">mülk satın alacağım.</span>
       <span id="talep-kiralik" data-i="talepKiralik">mülk kiralamak istiyorum.</span>
+      <span id="talep-devral" data-i="talepDevral">devren işletme arıyorum.</span>
+      <span id="talep-yatirim" data-i="talepYatirim">yurt dışından yatırım yapacağım.</span>
       <span id="talep-arayis-ipucu" data-i="arayisIpucu">Semt, oda sayısı, bütçe</span>
       <span id="talep-not-etiket" data-i="notEtiket">Not</span>
       <span id="talep-onay" data-i="talepOnay">Yayındaki sitede bu mesaj doğrudan WhatsApp’ınıza gelecek.</span>
