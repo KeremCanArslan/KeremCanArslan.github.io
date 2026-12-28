@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Alıcı, satıcı ve bayi ekranlarında gezebileceğiniz uygulama demosu.">
+  <meta name="theme-color" content="#12192C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>BırakAl, uygulama demosu</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww%2Ew3%2Eorg%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Crect%20width%3D%2224%22%20height%3D%2224%22%20rx%3D%224%22%20fill%3D%22%231F4DD7%22%2F%3E%3Cpath%20fill%3D%22white%22%20fill-rule%3D%22evenodd%22%20d%3D%22M19%2010c0%205-7%2010-7%2010s-7-5-7-10a7%207%200%201%201%2014%200zm-7-3a3%203%200%201%200%200%206%203%203%200%200%200%200-6z%22%2F%3E%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="css/temel.css">
+  <link rel="stylesheet" href="css/ekranlar.css">
+  <script defer src="js/veri.js"></script>
+  <script defer src="js/motor.js"></script>
+  <script defer src="js/ortak.js"></script>
+  <script defer src="js/uygulama.js"></script>
+  <script defer src="js/ekran-alici.js"></script>
+  <script defer src="js/ekran-satici.js"></script>
+  <script defer src="js/ekran-bayi.js"></script>
+</head>
+<body>
+  <div id="kok" class="demo">
+    <div id="simgeler" aria-hidden="true"></div>
+    <aside id="masa-sol" class="masa-sol" aria-label="Demo rolleri"></aside>
+    <div class="telefon">
+      <div id="telefon-icerik" class="telefon-icerik">
+        <a class="atla" href="#ekran" data-islem="icerige-gec">İçeriğe geç</a>
+        <div id="rol-alani"></div>
+        <div id="sira-alani">
+          <div id="siradaki-adim"></div>
+          <div id="kisa-bildirim" class="akis-satiri kisa-bildirim" role="status" aria-atomic="true"></div>
+        </div>
+        <main id="ekran" class="ekran" tabindex="-1"></main>
+        <div id="sekme-alani"></div>
+        <div id="bildirim-bandi" class="bildirim-bandi" aria-live="polite"></div>
+      </div>
+      <div id="pencere-alani" class="pencere-alani" hidden></div>
+    </div>
+    <aside id="masa-sag" class="masa-sag" aria-label="Demo siparişinin adımları"></aside>
+    <noscript>Demoyu açmak için JavaScript’i etkinleştirin.</noscript>
+  </div>
+</body>
+</html>
