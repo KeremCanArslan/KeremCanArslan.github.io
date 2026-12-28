@@ -384,7 +384,6 @@ cv.addEventListener('pointerdown',e=>{sesBaslat();if(e.pointerType==='touch')dok
   ileri()});
 addEventListener('touchstart',()=>dokunmatikAc(),{passive:true,once:true});
 function dokunmatikAc(){if(dokunmatik)return;dokunmatik=true;document.getElementById('dokun').classList.add('var');boyutla()}
-if(matchMedia('(hover:none)').matches)dokunmatikAc();
 document.getElementById('durBtn').onclick=e=>{duraklatDegis();e.currentTarget.blur()};
 
 /* =========================================================
@@ -823,6 +822,7 @@ boyutla();
 addEventListener('keydown',e=>{if(durum==='baslik'&&acik>1&&(e.code==='ArrowRight'||e.code==='ArrowLeft'))secili=secili?0:1});
 
 kam={x:0};
+if(matchMedia('(hover:none)').matches)dokunmatikAc();
 const basla=()=>{
   bolumYukle(0);
   if(DEV){

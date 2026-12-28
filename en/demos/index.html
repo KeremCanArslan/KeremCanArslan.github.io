@@ -1,0 +1,139 @@
+<!doctype html>
+<!-- yap.mjs ile üretilir -->
+<html lang="en" style="--ust:#FFF3E2;--alt:#F6DABA;--yazi:#3F1C0C">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FFF3E2" data-liste>
+  <!-- yayın -->
+  <title>Demos you can try | Kerem Can Arslan</title>
+  <meta name="description" content="Demos you can open and try in the browser: booking systems, online stores, admin panels, WhatsApp ordering, maps and a platform game.">
+  <link rel="canonical" href="https://keremcanarslan.github.io/en/demos/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Demos you can try | Kerem Can Arslan">
+  <meta property="og:description" content="Demos you can open and try in the browser: booking systems, online stores, admin panels, WhatsApp ordering, maps and a platform game.">
+  <meta property="og:url" content="https://keremcanarslan.github.io/en/demos/">
+  <meta property="og:image" content="https://keremcanarslan.github.io/og/en/ornekler.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="alternate" hreflang="tr" href="https://keremcanarslan.github.io/ornekler/">
+  <link rel="alternate" hreflang="en" href="https://keremcanarslan.github.io/en/demos/">
+  <link rel="alternate" hreflang="x-default" href="https://keremcanarslan.github.io/en/demos/">
+  <!-- /yayın -->
+  <link rel="preload" href="/yazi/mona-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/yazi/mona-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23123A31'/%3E%3Cpath d='M9 43C18 42 20 18 37 17C58 16 56 47 38 46C27 45 23 29 37 28C45 27 51 32 55 34' fill='none' stroke='%23C9F7DF' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/site.css?v=99597cb4">
+  <script>
+    {
+      const kok = document.documentElement;
+      kok.classList.add(history.state?.webglsiz ? 'webglsiz' : 'canli');
+      if (history.state?.parca?.y > 9 || location.hash) kok.classList.add('konumlu');
+      const renk = history.state?.parca?.renk;
+      if (Array.isArray(renk) && renk.length === 3 && document.querySelector('meta[data-liste]')) {
+        const adlar = ['--ust','--alt','--yazi'];
+        if (adlar.every((_,i) => typeof renk[i] === 'string' && renk[i].length === 7 && /^#[\da-f]{6}$/i.test(renk[i]))) {
+          adlar.forEach((ad,i) => kok.style.setProperty(ad,renk[i]));
+        }
+      }
+      setTimeout(() => {
+        if (!kok.classList.contains('hazir')) kok.classList.remove('canli');
+      },8000);
+    }
+  </script>
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":["/ornek/*","/whatsapp-siparis/*","/docs-assistant/*"]},"eagerness":"moderate"}]}</script>
+  <script type="module" src="/site.js?v=7d16cdac" onerror="document.documentElement.classList.remove('canli')"></script>
+</head>
+<body>
+  <div class="zemin" aria-hidden="true"></div>
+  <a class="atla" href="#icerik">Skip to content</a>
+  <header>
+    <a class="imza" href="/en/" translate="no"><span>Kerem Can Arslan</span></a>
+    <nav>
+      <a href="/en/work/"><span>Work</span></a>
+      <a data-dil-bagi href="/ornekler/" lang="tr" hreflang="tr" translate="no"><span>Türkçe</span></a>
+      <a class="dugme" href="https://wa.me/905370564848" target="_blank" rel="noopener" translate="no">WhatsApp<span class="gizli-etiket" translate="yes"> (opens in a new tab)</span></a>
+    </nav>
+  </header>
+
+  <main id="icerik" class="isler ornekler" data-sayfa="ornekler" tabindex="-1">
+    <div class="ornek-baslik">
+      <h1 data-kenar>Demos you can try</h1>
+      <p data-kenar>Open one in the browser and try it. Most are in Turkish, with sample data.</p>
+    </div>
+    <section class="ornek-kume">
+      <h2>Websites and bookings</h2>
+      <ul class="adlar">
+      <li><a href="/ornek/berber/" data-slug="berber" data-nesne="panel:ornek-berber" data-nesne-dar="ekran:ornek-berber" data-renk="#FFF3E2 #F6DABA #3F1C0C" data-ac="Open the demo" data-ac-etiket="Barber shop booking system, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Barber</span> <span class="kelime">shop</span> <span class="kelime">booking</span> <span class="kelime">system</span></span><span class="tur">Websites and bookings</span><span class="kisa">Website, customer app and shop panel; per-barber calendar, bills, takings</span></a></li>
+      <li><a href="/ornek/guzellik-salonu/" data-slug="guzellik-salonu" data-nesne="panel:ornek-guzellik-salonu" data-nesne-dar="ekran:ornek-guzellik-salonu" data-renk="#FCECF0 #F0C2CD #441425" data-ac="Open the demo" data-ac-etiket="Beauty salon booking system, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Beauty</span> <span class="kelime">salon</span> <span class="kelime">booking</span> <span class="kelime">system</span></span><span class="tur">Websites and bookings</span><span class="kisa">Specialist calendar, bills and takings, client history, reports</span></a></li>
+      <li><a href="/ornek/bungalov/" data-slug="bungalov" data-nesne="panel:ornek-bungalov" data-nesne-dar="ekran:ornek-bungalov" data-renk="#EAF6DE #C0DC9E #1D2E01" data-ac="Open the demo" data-ac-etiket="Cabin rentals, open the demo"><span class="ad" style="--ob:0.043" translate="no"><span class="kelime">Cabin</span> <span class="kelime">rentals</span></span><span class="tur">Websites and bookings</span><span class="kisa">Availability calendar, weekend pricing, 30% deposit, 3D Secure payment in test mode</span></a></li>
+      <li><a href="/ornek/havalimani-transfer/" data-slug="havalimani-transfer" data-nesne="panel:ornek-havalimani-transfer" data-nesne-dar="ekran:ornek-havalimani-transfer" data-renk="#FBF0D6 #E8CE8F #332601" data-ac="Open the demo" data-ac-etiket="Airport transfers, open the demo"><span class="ad" style="--ob:0.023" translate="no"><span class="kelime">Airport</span> <span class="kelime">transfers</span></span><span class="tur">Websites and bookings</span><span class="kisa">Fixed price per area, online booking, business panel</span></a></li>
+      <li><a href="/ornek/kurumsal-emlak/" data-slug="kurumsal-emlak" data-nesne="panel:ornek-kurumsal-emlak" data-nesne-dar="ekran:ornek-kurumsal-emlak" data-renk="#E8F2FF #B3D3FE #0B274B" data-ac="Open the demo" data-ac-etiket="Real estate agency site, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Real</span> <span class="kelime">estate</span> <span class="kelime">agency</span> <span class="kelime">site</span></span><span class="tur">Websites and bookings</span><span class="kisa">Listing management, agent pages, blog, admin panel</span></a></li>
+      <li><a href="/ornek/estetik-klinik/" data-slug="estetik-klinik" data-nesne="panel:ornek-estetik-klinik" data-nesne-dar="ekran:ornek-estetik-klinik" data-renk="#FBEAE6 #EFC9C4 #4A1022" data-ac="Open the demo" data-ac-etiket="Four-language clinic site, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Four-language</span> <span class="kelime">clinic</span> <span class="kelime">site</span></span><span class="tur">Websites and bookings</span><span class="kisa">Corporate site in Turkish, English, Russian and German</span></a></li>
+      <li><a href="/ornek/edebiyat-ogretmeni/" data-slug="edebiyat-ogretmeni" data-nesne="panel:ornek-edebiyat-ogretmeni" data-nesne-dar="ekran:ornek-edebiyat-ogretmeni" data-renk="#E3F7EB #AADFC1 #01301D" data-ac="Open the demo" data-ac-etiket="Private tutoring site, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Private</span> <span class="kelime">tutoring</span> <span class="kelime">site</span></span><span class="tur">Websites and bookings</span><span class="kisa">Lesson packages, online lesson booking, request form, admin screen</span></a></li>
+      <li><a href="/ornek/yayinevi/" data-slug="yayinevi" data-nesne="panel:ornek-yayinevi" data-nesne-dar="ekran:ornek-yayinevi" data-renk="#E5E7FF #C2C8FA #14165C" data-ac="Open the demo" data-ac-etiket="Publisher site, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Publisher</span> <span class="kelime">site</span></span><span class="tur">Websites and bookings</span><span class="kisa">Product filters, dealers, documents, admin panel</span></a></li>
+      <li><a href="/ornek/moto-kurye/" data-slug="moto-kurye" data-nesne="panel:ornek-moto-kurye" data-nesne-dar="ekran:ornek-moto-kurye" data-renk="#F8F2D0 #E1D188 #2F2700" data-ac="Open the demo" data-ac-etiket="Courier price calculator, open the demo"><span class="ad" style="--ob:0.043" translate="no"><span class="kelime">Courier</span> <span class="kelime">price</span> <span class="kelime">calculator</span></span><span class="tur">Websites and bookings</span><span class="kisa">Price by the kilometre, order sent to WhatsApp</span></a></li>
+      <li><a href="/ornek/salon-citas/" data-slug="salon-citas" data-nesne="panel:ornek-salon-citas" data-nesne-dar="ekran:ornek-salon-citas" data-renk="#F9EEED #E7C8C7 #461518" data-ac="Open the demo" data-ac-etiket="Salon booking site (Spanish), open the demo"><span class="ad" style="--ob:0.037" translate="no"><span class="kelime">Salon</span> <span class="kelime">booking</span> <span class="kelime">site</span> <span class="kelime">(Spanish)</span></span><span class="tur">Websites and bookings</span><span class="kisa">Services and prices, online booking, my appointments, salon panel</span></a></li>
+      </ul>
+    </section>
+    <section class="ornek-kume">
+      <h2>E-commerce</h2>
+      <ul class="adlar">
+      <li><a href="/ornek/cicek-siparis/" data-slug="cicek-siparis" data-nesne="panel:ornek-cicek-siparis" data-nesne-dar="ekran:ornek-cicek-siparis" data-renk="#EAF6DE #C0DC9E #1D2E01" data-ac="Open the demo" data-ac-etiket="Flower orders, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Flower</span> <span class="kelime">orders</span></span><span class="tur">E-commerce</span><span class="kisa">Same-day delivery by district and neighbourhood, card message, florist panel</span></a></li>
+      <li><a href="/ornek/ic-giyim-magazasi/" data-slug="ic-giyim-magazasi" data-nesne="panel:ornek-ic-giyim-magazasi" data-nesne-dar="ekran:ornek-ic-giyim-magazasi" data-renk="#FEECED #F9BFC3 #45141C" data-ac="Open the demo" data-ac-etiket="Lingerie store, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Lingerie</span> <span class="kelime">store</span></span><span class="tur">E-commerce</span><span class="kisa">Product import from a Trendyol Excel file, sizes and colours, card payment, e-invoice flow</span></a></li>
+      <li><a href="/ornek/canli-satis-paneli/" data-slug="canli-satis-paneli" data-nesne="panel:ornek-canli-satis-paneli" data-nesne-dar="ekran:ornek-canli-satis-paneli" data-renk="#FBF0D6 #E8CE8F #332601" data-ac="Open the demo" data-ac-etiket="Instagram live selling panel, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Instagram</span> <span class="kelime">live</span> <span class="kelime">selling</span> <span class="kelime">panel</span></span><span class="tur">E-commerce</span><span class="kisa">Orders from comments, stock reservation, barcode packing, customer accounts</span></a></li>
+      <li><a href="/ornek/canli-satis-ekip/" data-slug="canli-satis-ekip" data-nesne="panel:ornek-canli-satis-ekip" data-nesne-dar="ekran:ornek-canli-satis-ekip" data-renk="#EBF2F7 #C6D8E3 #13293A" data-ac="Open the demo" data-ac-etiket="Live selling team panel, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Live</span> <span class="kelime">selling</span> <span class="kelime">team</span> <span class="kelime">panel</span></span><span class="tur">E-commerce</span><span class="kisa">Several staff on one live stream, locked comments, the last item can’t be sold twice</span></a></li>
+      <li><a href="/ornek/pazaryeri-panel/" data-slug="pazaryeri-panel" data-nesne="panel:ornek-pazaryeri-panel" data-nesne-dar="ekran:ornek-pazaryeri-panel" data-renk="#F0EDFF #D3CBF8 #21134A" data-ac="Open the demo" data-ac-etiket="Marketplace panel, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Marketplace</span> <span class="kelime">panel</span></span><span class="tur">E-commerce</span><span class="kisa">Send products to Trendyol, Hepsiburada and N11, sync stock and prices, pull orders</span></a></li>
+      <li><a href="/ornek/urun-sayfasi/" data-slug="urun-sayfasi" data-nesne="panel:ornek-urun-sayfasi" data-nesne-dar="ekran:ornek-urun-sayfasi" data-renk="#FCECF0 #F0C2CD #441425" data-ac="Open the demo" data-ac-etiket="Cash-on-delivery product page, open the demo"><span class="ad" style="--ob:0.043" translate="no"><span class="kelime">Cash-on-delivery</span> <span class="kelime">product</span> <span class="kelime">page</span></span><span class="tur">E-commerce</span><span class="kisa">Single-product sales page, quantity-based pricing, cash-on-delivery form</span></a></li>
+      </ul>
+    </section>
+    <section class="ornek-kume">
+      <h2>Panels and apps</h2>
+      <ul class="adlar">
+      <li><a href="/en/work/portly/" data-slug="portly" data-nesne="telefon" data-nesne-dar="telefon" data-renk="#E6F1EC #C6DCD3 #0E2B26" data-ac="View project" data-ac-etiket="Portly, view project"><span class="ad" data-ucus="portly" style="--ob:0.08" translate="no"><span class="kelime">Portly</span></span><span class="tur">Panels and apps</span><span class="kisa">Stock market and portfolio tracking, BUY/HOLD/SELL signals with reasons; iOS, Android and web</span></a></li>
+      <li><a href="/ornek/site-yonetimi/" data-slug="site-yonetimi" data-nesne="panel:ornek-site-yonetimi" data-nesne-dar="ekran:ornek-site-yonetimi" data-renk="#E8F2FF #B3D3FE #0B274B" data-ac="Open the demo" data-ac-etiket="Residential complex management, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Residential</span> <span class="kelime">complex</span> <span class="kelime">management</span></span><span class="tur">Panels and apps</span><span class="kisa">Manager panel and resident app: dues, announcements, repair requests</span></a></li>
+      <li><a href="/ornek/qr-siparis/" data-slug="qr-siparis" data-nesne="panel:ornek-qr-siparis" data-nesne-dar="ekran:ornek-qr-siparis" data-renk="#E3F7E7 #A9E0B7 #013115" data-ac="Open the demo" data-ac-etiket="QR ordering and timesheets, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">QR</span> <span class="kelime">ordering</span> <span class="kelime">and</span> <span class="kelime">timesheets</span></span><span class="tur">Panels and apps</span><span class="kisa">Table ordering, kitchen panel, staff clock-in and clock-out, monthly timesheet</span></a></li>
+      <li><a href="/ornek/taksi-uygulamasi/" data-slug="taksi-uygulamasi" data-nesne="panel:ornek-taksi-uygulamasi" data-nesne-dar="ekran:ornek-taksi-uygulamasi" data-renk="#F8F2D0 #E1D188 #2F2700" data-ac="Open the demo" data-ac-etiket="Taxi app (German), open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Taxi</span> <span class="kelime">app</span> <span class="kelime">(German)</span></span><span class="tur">Panels and apps</span><span class="kisa">Customer and driver screens: location, booking, navigation</span></a></li>
+      <li><a href="/ornek/tahsilat-takip/" data-slug="tahsilat-takip" data-nesne="panel:ornek-tahsilat-takip" data-nesne-dar="ekran:ornek-tahsilat-takip" data-renk="#E5E7FF #C2C8FA #14165C" data-ac="Open the demo" data-ac-etiket="Collections tracker, open the demo"><span class="ad" style="--ob:0.043" translate="no"><span class="kelime">Collections</span> <span class="kelime">tracker</span></span><span class="tur">Panels and apps</span><span class="kisa">Overdue receivables, today’s call list, reminders</span></a></li>
+      <li><a href="/ornek/lastik-stok/" data-slug="lastik-stok" data-nesne="panel:ornek-lastik-stok" data-nesne-dar="ekran:ornek-lastik-stok" data-renk="#FAEEE8 #ECC8B6 #441900" data-ac="Open the demo" data-ac-etiket="Tyre stock and sales tracker, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Tyre</span> <span class="kelime">stock</span> <span class="kelime">and</span> <span class="kelime">sales</span> <span class="kelime">tracker</span></span><span class="tur">Panels and apps</span><span class="kisa">Daily sales, low-stock alerts, sales history</span></a></li>
+      <li><a href="/ornek/canli-skor/" data-slug="canli-skor" data-nesne="panel:ornek-canli-skor" data-nesne-dar="ekran:ornek-canli-skor" data-renk="#E9F8EE #BDE7CD #0B3320" data-ac="Open the demo" data-ac-etiket="Live scores platform, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Live</span> <span class="kelime">scores</span> <span class="kelime">platform</span></span><span class="tur">Panels and apps</span><span class="kisa">Multi-sport live list, match centre, standings, score entry panel</span></a></li>
+      <li><a href="/ornek/parsel-harita/" data-slug="parsel-harita" data-nesne="panel:ornek-parsel-harita" data-nesne-dar="ekran:ornek-parsel-harita" data-renk="#FBF0D6 #E8CE8F #332601" data-ac="Open the demo" data-ac-etiket="Land parcel and zoning map, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Land</span> <span class="kelime">parcel</span> <span class="kelime">and</span> <span class="kelime">zoning</span> <span class="kelime">map</span></span><span class="tur">Panels and apps</span><span class="kisa">Block and parcel lookup, satellite imagery, distance and area measurement</span></a></li>
+      <li><a href="/ornek/play-kapali-test/" data-slug="play-kapali-test" data-nesne="panel:ornek-play-kapali-test" data-nesne-dar="ekran:ornek-play-kapali-test" data-renk="#E0F5FF #99DBF9 #012C3C" data-ac="Open the demo" data-ac-etiket="Google Play closed test tracker, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Google</span> <span class="kelime">Play</span> <span class="kelime">closed</span> <span class="kelime">test</span> <span class="kelime">tracker</span></span><span class="tur">Panels and apps</span><span class="kisa">12 testers and a 14-day counter, rejection checklist</span></a></li>
+      <li><a href="/ornek/kullanici-portali/" data-slug="kullanici-portali" data-nesne="panel:ornek-kullanici-portali" data-nesne-dar="panel:ornek-kullanici-portali" data-renk="#F5EDFE #DCC5F5 #311C44" data-ac="Open the demo" data-ac-etiket="e-Invoice portal, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">e-Invoice</span> <span class="kelime">portal</span></span><span class="tur">Panels and apps</span><span class="kisa">Outgoing invoices, credit balance, why an invoice failed, Excel export</span></a></li>
+      <li><a href="/ornek/oyun-salonu/" data-slug="oyun-salonu" data-nesne="panel:ornek-oyun-salonu" data-nesne-dar="ekran:ornek-oyun-salonu" data-renk="#EAF1FF #BAD1FE #14254C" data-ac="Open the demo" data-ac-etiket="Kids’ play area tracker, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Kids’</span> <span class="kelime">play</span> <span class="kelime">area</span> <span class="kelime">tracker</span></span><span class="tur">Panels and apps</span><span class="kisa">Check-in and time left, café orders, receipt, end-of-day till</span></a></li>
+      <li><a href="/ornek/yardimlasma/" data-slug="yardimlasma" data-nesne="panel:ornek-yardimlasma" data-nesne-dar="ekran:ornek-yardimlasma" data-renk="#FFF3E2 #F6DABA #3F1C0C" data-ac="Open the demo" data-ac-etiket="Neighbourhood help app, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Neighbourhood</span> <span class="kelime">help</span> <span class="kelime">app</span></span><span class="tur">Panels and apps</span><span class="kisa">Help requests and offers by district, in-app messaging without phone numbers, reporting and an admin panel</span></a></li>
+      </ul>
+    </section>
+    <section class="ornek-kume">
+      <h2>Bots and automation</h2>
+      <ul class="adlar">
+      <li><a href="/whatsapp-siparis/" data-slug="whatsapp-siparis" data-nesne="panel:ornek-whatsapp-siparis" data-nesne-dar="ekran:ornek-whatsapp-siparis" data-renk="#E3F7EB #AADFC1 #01301D" data-ac="Open the demo" data-ac-etiket="WhatsApp ordering system, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">WhatsApp</span> <span class="kelime">ordering</span> <span class="kelime">system</span></span><span class="tur">Bots and automation</span><span class="kisa">Cart ordering from a menu, instant notifications to the business, automatic deletion of personal data</span></a></li>
+      <li><a href="/ornek/eposta-otomasyonu/" data-slug="eposta-otomasyonu" data-nesne="panel:ornek-eposta-otomasyonu" data-nesne-dar="ekran:ornek-eposta-otomasyonu" data-renk="#F0EDFF #D3CBF8 #21134A" data-ac="Open the demo" data-ac-etiket="Email automation, open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Email</span> <span class="kelime">automation</span></span><span class="tur">Bots and automation</span><span class="kisa">Merges incoming email with its history, classifies it, drafts a reply</span></a></li>
+      <li><a href="/docs-assistant/" data-slug="docs-assistant" data-nesne="panel:ornek-docs-assistant" data-nesne-dar="ekran:ornek-docs-assistant" data-renk="#E1F5F8 #A2DCE3 #002E33" data-ac="Open the demo" data-ac-etiket="Document Q&amp;A assistant, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Document</span> <span class="kelime">Q&amp;A</span> <span class="kelime">assistant</span></span><span class="tur">Bots and automation</span><span class="kisa">Answers from company documents and cites the page; English, German, Turkish</span></a></li>
+      <li><a href="/ornek/pedidos-whatsapp/" data-slug="pedidos-whatsapp" data-nesne="panel:ornek-pedidos-whatsapp" data-nesne-dar="ekran:ornek-pedidos-whatsapp" data-renk="#FAEEE8 #ECC8B6 #441900" data-ac="Open the demo" data-ac-etiket="WhatsApp order menu (Spanish), open the demo"><span class="ad" style="--ob:0" translate="no"><span class="kelime">WhatsApp</span> <span class="kelime">order</span> <span class="kelime">menu</span> <span class="kelime">(Spanish)</span></span><span class="tur">Bots and automation</span><span class="kisa">Cart from a restaurant menu, order sent to WhatsApp as a ready message</span></a></li>
+      <li><a href="/ornek/sms-alarm/" data-slug="sms-alarm" data-nesne="panel:ornek-sms-alarm" data-nesne-dar="ekran:ornek-sms-alarm" data-renk="#F8F2D0 #E1D188 #2F2700" data-ac="Open the demo" data-ac-etiket="SMS alarm device, open the demo"><span class="ad" style="--ob:0.037" translate="no"><span class="kelime">SMS</span> <span class="kelime">alarm</span> <span class="kelime">device</span></span><span class="tur">Bots and automation</span><span class="kisa">Motion and lid sensors, power cut alert, SMS commands; simulated in the browser</span></a></li>
+      <li><a href="https://github.com/KeremCanArslan/telegram-business-bot" data-slug="telegram-botu" target="_blank" rel="noopener" data-nesne="balon" data-nesne-dar="balon" data-renk="#E0F5FF #99DBF9 #012C3C" data-ac="View the source code" data-ac-etiket="Telegram bot for businesses, view the source code (opens in a new tab)"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Telegram</span> <span class="kelime">bot</span> <span class="kelime">for</span> <span class="kelime">businesses</span></span><span class="tur">Bots and automation</span><span class="kisa">Cart ordering, bookings that refuse taken slots, FAQ</span><span class="gizli-etiket"> (opens in a new tab)</span></a></li>
+      <li><a href="https://github.com/KeremCanArslan/excel-report-automation" data-slug="excel-rapor" target="_blank" rel="noopener" data-nesne="panel:ornek-excel-rapor" data-nesne-dar="panel:ornek-excel-rapor" data-renk="#E3F7E7 #A9E0B7 #013115" data-ac="View the source code" data-ac-etiket="Excel report automation, view the source code (opens in a new tab)"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Excel</span> <span class="kelime">report</span> <span class="kelime">automation</span></span><span class="tur">Bots and automation</span><span class="kisa">Turns a raw sales export into a formatted report with live formulas</span><span class="gizli-etiket"> (opens in a new tab)</span></a></li>
+      <li><a href="https://github.com/KeremCanArslan/email-security-check" data-slug="eposta-guvenlik" target="_blank" rel="noopener" data-nesne="mektup" data-nesne-dar="mektup" data-renk="#F5EDFE #DCC5F5 #311C44" data-ac="View the source code" data-ac-etiket="Email security scanner, view the source code (opens in a new tab)"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Email</span> <span class="kelime">security</span> <span class="kelime">scanner</span></span><span class="tur">Bots and automation</span><span class="kisa">SPF, DKIM, DMARC and blacklist checks, PDF report</span><span class="gizli-etiket"> (opens in a new tab)</span></a></li>
+      </ul>
+    </section>
+    <section class="ornek-kume">
+      <h2>Game</h2>
+      <ul class="adlar">
+      <li><a href="/ornek/platform-oyunu/" data-slug="platform-oyunu" data-nesne="panel:ornek-platform-oyunu" data-nesne-dar="panel:ornek-platform-oyunu" data-renk="#E0F5FF #99DBF9 #012C3C" data-ac="Open the demo" data-ac-etiket="Pıtır, open the demo"><span class="ad" style="--ob:0.08" translate="no"><span class="kelime">Pıtır</span></span><span class="tur">Game</span><span class="kisa">Two-level platform game with an original character and music</span></a></li>
+      </ul>
+    </section>
+    <ul class="adlar son-ad" aria-label="Contact">
+      <li><a href="/en/#contact" data-slug="sizin-isiniz" data-nesne="pano" data-nesne-dar="pano" data-renk="#E9F3EF #CFE3DA #0E2B26" data-ac="Describe your project" data-ac-etiket="Describe your project"><span class="ad" style="--ob:0" translate="no"><span class="kelime">Your</span> <span class="kelime">project</span></span><span class="kisa">Write what you need and we’ll talk on WhatsApp.</span></a></li>
+    </ul>
+    <aside class="kunye" aria-label="Current demo">
+      <p class="kunye-tur">Websites and bookings</p>
+      <p class="kunye-kisa">Website, customer app and shop panel; per-barber calendar, bills, takings</p>
+      <a href="/ornek/berber/" data-slug="berber" aria-label="Barber shop booking system, open the demo"><span>Open the demo</span></a>
+    </aside>
+  </main>
+  <div class="gizli-etiket" aria-live="polite" aria-atomic="true" id="sayfa-duyuru"></div>
+  <canvas class="dunya" aria-hidden="true" hidden></canvas>
+</body>
+</html>

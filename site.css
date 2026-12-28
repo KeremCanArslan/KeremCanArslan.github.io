@@ -298,6 +298,7 @@ p { margin: 0; max-width: 34ch; text-wrap: pretty; }
   h2 { font-size: 17vw; }
   .baslik-sol, .baslik-sag { position: static; display: block; text-align: left; }
   .baslik-sol .satir { display: inline-block; }
+  .baslik-sag:lang(en) .satir { display: inline-block; }
   .acilis-alt {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -704,6 +705,89 @@ h1[tabindex="-1"]:focus { outline: none; }
   .canli .secki .kunye { display: none; }
 }
 
+.ornek-one { touch-action: none; }
+.ornek-one .atla { visibility: hidden; }
+.ornek-one header, .ornek-one .ornekler {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+
+.ornek-donus header, .ornek-donus .ornekler {
+  transition: opacity var(--ornek-belir) ease-out;
+}
+
+.ornekler, .canli .ornekler {
+  --ornek-baslik-boy: min(4.65vw, 84px);
+  --ad-boy: min(2.9vw, 52px);
+  --ad-satir: calc(1.2 * var(--ad-boy));
+}
+.ornekler .ornek-baslik h1, .ornekler .adlar .ad {
+  font-weight: 250;
+  font-stretch: 112%;
+  letter-spacing: -.04em;
+}
+.ornekler .ornek-baslik { margin-bottom: 2.6rem; }
+.ornekler .ornek-baslik h1 {
+  margin: 0;
+  font-size: var(--ornek-baslik-boy);
+  line-height: 1.2;
+}
+.ornekler .ornek-baslik p {
+  margin-top: .9rem;
+  max-width: 36ch;
+  font-size: 1.0625rem;
+}
+.ornekler .adlar .ad { font-size: var(--ad-boy); line-height: 1.2; }
+.ornekler .ornek-kume + .ornek-kume, .ornekler .son-ad { margin-top: calc(.9 * var(--ad-satir)); }
+.ornekler .ornek-kume h2 { margin-bottom: .65rem; font-size: clamp(1.25rem, 2vw, 2rem); }
+.canli .ornekler {
+  padding-top: calc(max(17svh, 6rem) - .6 * var(--ornek-baslik-boy));
+}
+.canli .ornekler .ornek-kume h2, .ornekler .adlar .tur {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.canli .ornekler [data-kenar] {
+  opacity: var(--kenar, 1);
+  clip-path: inset(var(--ad-kirp, 0px) -.4em -.25em);
+}
+.canli:not(.hazir) .ornekler .ornek-kume + .ornek-kume li:first-child a:not(.etkin-ad, :focus-visible) { --ad-opak: initial; }
+
+@media (aspect-ratio < 4/5) {
+  .ornekler, .canli .ornekler {
+    --ornek-baslik-boy: min(35px, 9.9vw);
+    --ad-boy: min(27px, 7.4vw);
+    --ad-satir: calc(1.14 * var(--ad-boy));
+  }
+  .ornekler .ornek-baslik h1 { position: static; }
+  .ornekler .ornek-baslik p { font-size: 1rem; }
+  .ornekler .adlar .ad { line-height: 1.14; text-wrap: balance; }
+  .ornekler .adlar li + li, .canli .ornekler .adlar li + li { margin-top: 18px; }
+  .ornekler .adlar .kisa { font-size: .875rem; font-weight: 420; }
+  .canli .ornekler { padding-top: 60svh; }
+  .canli .ornekler .adlar .kisa {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    opacity: max(var(--ad-opak, .6), .74);
+    transition: opacity calc(260ms * var(--hareket)) ease;
+  }
+}
+
+@media (max-height: 30rem) and (min-aspect-ratio: 4/5) {
+  .ornekler, .canli .ornekler {
+    --ornek-baslik-boy: min(4.65vw, 84px, 11svh);
+    --ad-boy: min(2.9vw, 52px, 8svh);
+  }
+  .ornekler .ornek-baslik p { max-width: min(36ch, 42vw); }
+}
+
 .hizmet h3 {
   margin: 0 0 .32em;
   font-size: min(5.5vw, 12svh);
@@ -762,6 +846,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 }
 
 @media (max-height: 30rem) and (min-aspect-ratio: 4/5) {
+  .hizmet h3:lang(en) { font-size: min(4.6vw, 12svh); }
   .hizmet li { font-size: 1rem; font-weight: 400; line-height: 1.2; }
 }
 

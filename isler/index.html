@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#E1F5F8">
+  <meta name="theme-color" content="#E1F5F8" data-liste>
   <!-- yayın -->
   <title>İşler | Kerem Can Arslan</title>
   <meta name="description" content="Yayındaki siteler, mobil uygulamalar, yönetim panelleri ve 3D modelleme işleri.">
@@ -19,23 +19,32 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" hreflang="tr" href="https://keremcanarslan.github.io/isler/">
   <link rel="alternate" hreflang="en" href="https://keremcanarslan.github.io/en/work/">
+  <link rel="alternate" hreflang="x-default" href="https://keremcanarslan.github.io/en/work/">
   <script data-eski-baglar>{const hedef = {"#guncel":"/ornekler/#guncel","#musteriler":"/ornekler/#musteriler","#teknoloji":"/ornekler/#teknoloji","#ornekler":"/ornekler/#ornekler","#dizin":"/ornekler/#dizin","#ornek-sayi":"/ornekler/#ornek-sayi","#hizmetler":"/ornekler/#hizmetler","#nasil":"/ornekler/#nasil","#araclar":"/ornekler/#araclar","#hakkimda":"/ornekler/#hakkimda","#is-kasa":"/ornekler/#is-kasa","#is-mesaj":"/ornekler/#is-mesaj","#is-cari":"/ornekler/#is-cari","#is-lastik":"/ornekler/#is-lastik","#is-sinyal":"/ornekler/#is-sinyal","#is-heykel":"/ornekler/#is-heykel","#portly":"/is/portly/","#is-trend-airport":"/is/trend-airport/","#is-filax":"/is/filax/","#is-event":"/is/event/","#is-karavan":"/is/karavan/","#is-bifera":"/is/bifera/","#is-portly":"/is/portly/","#is-clubhali":"/is/clubhali/","#is-otobus":"/is/otobus/","#is-dogrutas":"/is/dogrutas/","#is-serifaga":"/is/serifaga/","#is-sneakerlife":"/is/sneakerlife/","#is-aura":"/is/aura/","#is-akyar":"/is/akyar/","#is-rovantis":"/is/rovantis/","#is-proline":"/is/proline/","#is-freindorf":"/is/freindorf/","#is-larviya":"/is/larviya/","#is-bursabuluyor":"/is/bursabuluyor/","#is-haviar":"/is/haviar/","#is-atalia":"/is/trend-airport/","#is-bursa":"/is/bursabuluyor/","#iletisim":"/#iletisim"}[location.hash]; if (hedef) location.replace(hedef);}</script>
   <!-- /yayın -->
   <link rel="preload" href="/yazi/mona-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/yazi/mona-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23123A31'/%3E%3Cpath d='M9 43C18 42 20 18 37 17C58 16 56 47 38 46C27 45 23 29 37 28C45 27 51 32 55 34' fill='none' stroke='%23C9F7DF' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/site.css?v=b4cace62">
+  <link rel="stylesheet" href="/site.css?v=99597cb4">
   <script>
     {
       const kok = document.documentElement;
       kok.classList.add(history.state?.webglsiz ? 'webglsiz' : 'canli');
       if (history.state?.parca?.y > 9 || location.hash) kok.classList.add('konumlu');
+      const renk = history.state?.parca?.renk;
+      if (Array.isArray(renk) && renk.length === 3 && document.querySelector('meta[data-liste]')) {
+        const adlar = ['--ust','--alt','--yazi'];
+        if (adlar.every((_,i) => typeof renk[i] === 'string' && renk[i].length === 7 && /^#[\da-f]{6}$/i.test(renk[i]))) {
+          adlar.forEach((ad,i) => kok.style.setProperty(ad,renk[i]));
+        }
+      }
       setTimeout(() => {
         if (!kok.classList.contains('hazir')) kok.classList.remove('canli');
       },8000);
     }
   </script>
-  <script type="module" src="/site.js?v=feb1d74f" onerror="document.documentElement.classList.remove('canli')"></script>
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":["/ornek/*","/whatsapp-siparis/*","/docs-assistant/*"]},"eagerness":"moderate"}]}</script>
+  <script type="module" src="/site.js?v=7d16cdac" onerror="document.documentElement.classList.remove('canli')"></script>
 </head>
 <body>
   <div class="zemin" aria-hidden="true"></div>
@@ -44,8 +53,8 @@
     <a class="imza" href="/" translate="no"><span>Kerem Can Arslan</span></a>
     <nav>
       <a href="/isler/" aria-current="page"><span>İşler</span></a>
-      <a href="https://keremcanarslan.github.io/en/" target="_blank" rel="noopener"><span lang="en">English</span><span class="gizli-etiket"> (yeni sekmede açılır)</span></a>
-      <a class="dugme" href="https://wa.me/905370564848" target="_blank" rel="noopener" translate="no">WhatsApp<span class="gizli-etiket"> (yeni sekmede açılır)</span></a>
+      <a data-dil-bagi href="/en/work/" lang="en" hreflang="en" translate="no"><span>English</span></a>
+      <a class="dugme" href="https://wa.me/905370564848" target="_blank" rel="noopener" translate="no">WhatsApp<span class="gizli-etiket" translate="yes"> (yeni sekmede açılır)</span></a>
     </nav>
   </header>
 
@@ -82,6 +91,7 @@
         <li><h3>Sinyal grubu analizi</h3><p>Veri analizi</p><p>Bir Telegram sinyal grubunun bütün alış sinyalleri dakikalık gerçek fiyatla tek tek denendi: hedefe ulaşma, süre, aradaki düşüş. Excel ve PDF rapor aynı programdan çıkıyor.</p></li>
         <li><h3>Fotoğraftan 3D baskı modeli</h3><p>3D modelleme</p><p>Bir anıt heykelinin fotoğraflarından 40 cm baskıya hazır STL modeli. Fotoğrafa girmeyen yerler tamamlandı; model, yazıcının baskı alanına sığacak şekilde pimli parçalara bölündü.</p></li>
       </ul>
+      <a href="/ornekler/"><span>Denenebilen örnekler</span></a>
     </section>
     <ul class="adlar son-ad" aria-label="İletişim">
       <li><a href="/#iletisim" data-slug="sizin-isiniz"><span class="ad" data-ucus="sizin-isiniz" style="--ob:0.037" translate="no"><span class="kelime">Sizin</span> <span class="kelime">işiniz</span></span><span class="kisa">Yapılacak işi yazın, WhatsApp’tan konuşalım.</span></a></li>

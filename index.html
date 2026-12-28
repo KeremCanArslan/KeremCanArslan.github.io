@@ -18,6 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="alternate" hreflang="tr" href="https://keremcanarslan.github.io/">
   <link rel="alternate" hreflang="en" href="https://keremcanarslan.github.io/en/">
+  <link rel="alternate" hreflang="x-default" href="https://keremcanarslan.github.io/en/">
   <script data-eski-baglar>{const hedef = {"#portly":"/is/portly/","#isler":"/isler/"}[location.hash]; if (hedef) location.replace(hedef);}</script>
   <meta name="google-site-verification" content="52bDzvqi-opNdOyIfjCfPk-YB6kOIatgyah8Edv1UOQ">
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfessionalService","name":"Kerem Can Arslan","url":"https://keremcanarslan.github.io/","image":"https://keremcanarslan.github.io/og/ana.jpg","areaServed":"TR","founder":{"@type":"Person","name":"Kerem Can Arslan","jobTitle":"Bilgisayar Mühendisi","alumniOf":{"@type":"CollegeOrUniversity","name":"Ankara Üniversitesi"},"sameAs":["https://github.com/KeremCanArslan"]},"sameAs":["https://github.com/KeremCanArslan"]}</script>
@@ -25,18 +26,26 @@
   <link rel="preload" href="/yazi/mona-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/yazi/mona-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23123A31'/%3E%3Cpath d='M9 43C18 42 20 18 37 17C58 16 56 47 38 46C27 45 23 29 37 28C45 27 51 32 55 34' fill='none' stroke='%23C9F7DF' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/site.css?v=b4cace62">
+  <link rel="stylesheet" href="/site.css?v=99597cb4">
   <script>
     {
       const kok = document.documentElement;
       kok.classList.add(history.state?.webglsiz ? 'webglsiz' : 'canli');
       if (history.state?.parca?.y > 9 || location.hash) kok.classList.add('konumlu');
+      const renk = history.state?.parca?.renk;
+      if (Array.isArray(renk) && renk.length === 3 && document.querySelector('meta[data-liste]')) {
+        const adlar = ['--ust','--alt','--yazi'];
+        if (adlar.every((_,i) => typeof renk[i] === 'string' && renk[i].length === 7 && /^#[\da-f]{6}$/i.test(renk[i]))) {
+          adlar.forEach((ad,i) => kok.style.setProperty(ad,renk[i]));
+        }
+      }
       setTimeout(() => {
         if (!kok.classList.contains('hazir')) kok.classList.remove('canli');
       },8000);
     }
   </script>
-  <script type="module" src="/site.js?v=feb1d74f" onerror="document.documentElement.classList.remove('canli')"></script>
+  <script type="speculationrules">{"prefetch":[{"where":{"href_matches":["/ornek/*","/whatsapp-siparis/*","/docs-assistant/*"]},"eagerness":"moderate"}]}</script>
+  <script type="module" src="/site.js?v=7d16cdac" onerror="document.documentElement.classList.remove('canli')"></script>
 </head>
 <body>
   <div class="zemin" aria-hidden="true"></div>
@@ -45,8 +54,8 @@
     <a class="imza" href="/" aria-current="page" translate="no"><span>Kerem Can Arslan</span></a>
     <nav>
       <a href="/isler/"><span>İşler</span></a>
-      <a href="https://keremcanarslan.github.io/en/" target="_blank" rel="noopener"><span lang="en">English</span><span class="gizli-etiket"> (yeni sekmede açılır)</span></a>
-      <a class="dugme" href="https://wa.me/905370564848" target="_blank" rel="noopener" translate="no">WhatsApp<span class="gizli-etiket"> (yeni sekmede açılır)</span></a>
+      <a data-dil-bagi href="/en/" lang="en" hreflang="en" translate="no"><span>English</span></a>
+      <a class="dugme" href="https://wa.me/905370564848" target="_blank" rel="noopener" translate="no">WhatsApp<span class="gizli-etiket" translate="yes"> (yeni sekmede açılır)</span></a>
     </nav>
   </header>
 
@@ -55,7 +64,7 @@
       <div class="kap ilk">
         <h1 aria-label="Uçtan uca yazılım geliştirme">
           <span class="baslik-sol" aria-hidden="true"><span class="satir"><span>Uçtan</span></span> <span class="satir"><span>uca</span></span></span>
-          <span class="baslik-sag" aria-hidden="true"><span class="satir"><span>yazılım</span></span><span class="satir"><span>geliştirme</span></span></span>
+          <span class="baslik-sag" aria-hidden="true"><span class="satir"><span>yazılım</span></span> <span class="satir"><span>geliştirme</span></span></span>
         </h1>
         <div class="acilis-alt">
           <div class="kopya giris">
@@ -233,6 +242,7 @@
           <p>Ankara Üniversitesi Bilgisayar Mühendisliği mezunuyum, 2021’den beri yazılım geliştiriyorum.</p>
           <div class="baglar">
             <a href="/isler/"><span>Bütün işler</span></a>
+            <a href="/ornekler/"><span>Denenebilen örnekler</span></a>
             <a href="https://github.com/KeremCanArslan" target="_blank" rel="noopener" translate="no"><span>GitHub</span></a>
           </div>
         </div>
