@@ -348,7 +348,7 @@
   var waVarsayilan = waMesaj.textContent;
 
   var waDaire = document.querySelector('.wa-daire');
-  var waEngeller = hepsi('.detay-giris .dugme, .bolge-manset .dugme');
+  var waEngeller = hepsi('.detay-giris .dugme, .bolge-manset .dugme, #mesaj-form [type="submit"]');
 
   function waDaireyiGuncelle() {
     if (!waDaire || !waEngeller.length) return;
@@ -366,6 +366,8 @@
     window.addEventListener('scroll', waDaireyiGuncelle, { passive: true });
     window.addEventListener('resize', waDaireyiGuncelle);
     if (document.fonts) document.fonts.ready.then(waDaireyiGuncelle);
+    var form = bul('mesaj-form');
+    if (form && 'ResizeObserver' in window) new ResizeObserver(waDaireyiGuncelle).observe(form);
   }
 
   function dilUygula(yeni) {
@@ -427,8 +429,7 @@
   var ilkEylem = document.querySelector('main .dugme');
   var ilkDugmeGrubu = girisDugme || (ilkEylem && (ilkEylem.closest('.hak-dugme') || ilkEylem));
   var ilkGrupYukarida = false;
-  var secimGorunur = false;
-  var gorunenDegerlemeler = new Set();
+  var cubukGizleyenler = new Set();
   var acan = null;
   var acikPencere = null;
   var pencereKaydi = false;
@@ -465,7 +466,7 @@
   }
 
   function degerlemeTazele() {
-    var acik = ilkGrupYukarida && !gorunenDegerlemeler.size && !document.querySelector('dialog[open]') && !secimGorunur;
+    var acik = ilkGrupYukarida && !cubukGizleyenler.size && !document.querySelector('dialog[open]');
     if (cubuk) {
       cubuk.classList.toggle('acik', acik);
       cubuk.inert = !acik;
@@ -778,22 +779,14 @@
         degerlemeTazele();
       }, { rootMargin: '0px 0px ' + document.documentElement.scrollHeight + 'px 0px' }).observe(ilkDugmeGrubu);
 
-      var secim = document.querySelector('.secim');
-      if (secim) {
-        new IntersectionObserver(function (k) {
-          secimGorunur = k[k.length - 1].isIntersecting;
-          degerlemeTazele();
-        }).observe(secim);
-      }
-
       var degerlemeIzle = new IntersectionObserver(function (k) {
         k.forEach(function (dugme) {
-          if (dugme.isIntersecting) gorunenDegerlemeler.add(dugme.target);
-          else gorunenDegerlemeler.delete(dugme.target);
+          if (dugme.isIntersecting) cubukGizleyenler.add(dugme.target);
+          else cubukGizleyenler.delete(dugme.target);
         });
         degerlemeTazele();
       });
-      hepsi('main [data-pencere="p-deger"]').forEach(function (dugme) { degerlemeIzle.observe(dugme); });
+      hepsi('main [data-pencere="p-deger"], .secim, #mesaj-form').forEach(function (el) { degerlemeIzle.observe(el); });
     }
 
     var izle = new IntersectionObserver(function (k) {

@@ -175,6 +175,21 @@ h1 span{display:block}
   .giris-serit strong{font-size:calc(1.435 * var(--b))}
   .giris-serit span{margin-top:calc(.42 * var(--b));font-size:calc(1.256 * var(--b))}
 }
+/* Basık pencerede Galata sağ kenara kadar büyür; kule ve soldaki geçiş yerinde kalır. */
+@supports (width:1cqh){
+  @media (min-width:1024px){
+    .giris-fotograf{container-type:size}
+    .giris-galata{
+      --galata-ilk:calc(125cqh * 16 / 9);
+      --galata-yer:calc(max(0px,50cqw - 50 * var(--b)) + 91.5 * var(--b));
+      --galata-genis:max(var(--galata-ilk),(100cqw - var(--galata-yer) + 1px) / .197);
+      --galata-maske:linear-gradient(to right,transparent calc(.803 * var(--galata-genis) - .503 * var(--galata-ilk)),rgb(0 0 0 / .28) calc(.803 * var(--galata-genis) - .303 * var(--galata-ilk)),#000 calc(.803 * var(--galata-genis) - .083 * var(--galata-ilk)));
+      top:calc(-14cqh - .33 * (.5625 * var(--galata-genis) - 125cqh));
+      width:var(--galata-genis);height:auto;
+      -webkit-mask-image:var(--galata-maske);mask-image:var(--galata-maske);
+    }
+  }
+}
 @media (min-width:768px) and (max-width:1023.98px){
   .giris-manset{min-height:clamp(360px,49vw,495px);grid-template-areas:"metin" "kariyer" "dugme";grid-template-columns:minmax(0,1fr);align-content:center;padding:1.25rem 3vw 1.25rem 42vw}
   .giris-galata{left:92%;opacity:.5}

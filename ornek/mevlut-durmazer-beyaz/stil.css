@@ -157,6 +157,21 @@ h1 span{display:block}
   .giris{--giris-pay:max(0px,50% - 50 * var(--b))}
   .giris-manset{--giris-boy:calc(100svh - var(--ust-boy) - 8.73 * var(--b));height:var(--giris-boy);grid-template-areas:"metin" "kariyer" "dugme";grid-template-columns:calc(45.15 * var(--b));align-content:center;padding-left:calc(var(--giris-pay) + 36.24 * var(--b))}
   .giris-galata{left:calc(var(--giris-pay) + 91.5 * var(--b))}
+/* Basık pencerede Galata sağ kenara kadar büyür; kule ve soldaki geçiş yerinde kalır. */
+@supports (width:1cqh){
+  @media (min-width:1024px){
+    .giris-fotograf{container-type:size}
+    .giris-galata{
+      --galata-ilk:calc(125cqh * 16 / 9);
+      --galata-yer:calc(max(0px,50cqw - 50 * var(--b)) + 91.5 * var(--b));
+      --galata-genis:max(var(--galata-ilk),(100cqw - var(--galata-yer) + 1px) / .197);
+      --galata-maske:linear-gradient(to right,transparent calc(.803 * var(--galata-genis) - .503 * var(--galata-ilk)),rgb(0 0 0 / .28) calc(.803 * var(--galata-genis) - .303 * var(--galata-ilk)),#000 calc(.803 * var(--galata-genis) - .083 * var(--galata-ilk)));
+      top:calc(-14cqh - .33 * (.5625 * var(--galata-genis) - 125cqh));
+      width:var(--galata-genis);height:auto;
+      -webkit-mask-image:var(--galata-maske);mask-image:var(--galata-maske);
+    }
+  }
+}
   .giris-portre{left:calc(var(--giris-pay) + 2.39 * var(--b));width:calc(35.89 * var(--b));height:auto}
   .giris h1{margin-top:calc(1.42 * var(--b));font-size:calc(4.79 * var(--b))}
   .giris-unvan{margin-top:calc(.6 * var(--b));font-size:calc(2.75 * var(--b))}
