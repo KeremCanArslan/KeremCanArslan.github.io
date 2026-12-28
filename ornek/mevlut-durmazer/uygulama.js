@@ -24,6 +24,7 @@
     seritYatirim: 'Investment Advice', seritAnaliz: 'Valuation and Analysis',
     girisTanitim: 'We offer property owners professional marketing and consultancy for sales and lettings, matching the right property with the right buyer or tenant.',
     secimBaslik: 'How can we help with your property transaction?',
+    secYaz: 'Tap to message me',
     s1a: 'I want to sell my property', s1b: 'Sales consultancy and valuation',
     s2a: 'I want to let my property', s2b: 'The right tenant and professional marketing',
     s3a: 'I want to transfer my business', s3b: 'Consultancy for business and commercial transfers',
@@ -58,6 +59,10 @@
     iletisimOfis: 'Century 21 Forever. Gümüşsuyu Mah. Mete Cad. Süren Apt. No:\u00a08 D:\u00a03, Beyoğlu, Istanbul',
     bantBas: 'Find out what your property is worth, free of charge',
     bantAlt: 'Send the address, the size and a few photos on WhatsApp.',
+    bolgeFoto1: 'The Bosphorus and the historic peninsula of Istanbul at sunset',
+    bolgeFoto2: 'A coastal town of stone houses at sunset',
+    bolgeFoto3: 'Kyrenia old harbour, its castle and the Five Finger Mountains at sunset',
+    bolgeFoto4: 'A Greek island of white houses at sunset',
     bantDugme: 'Request a valuation on WhatsApp',
     blogBas: 'Blog', blogNot: 'You will add the articles yourself; the three titles below are samples.',
     ornek: 'Sample post', oku: 'Read',
@@ -296,7 +301,7 @@
       metniAl(bolgeBaslik, seciliSatir.querySelector('a'));
       document.querySelector('.bolge-giris').replaceWith(bolgeIcerik.querySelector('.bolge-giris'));
       bul('bolge-isler').replaceChildren(...bolgeIcerik.querySelector('ul').children);
-      bul('bolge-gorsel').src = 'img/bolge-' + seciliBolge + '.webp';
+      document.querySelector('.bolge-gorsel').replaceWith(bolgeIcerik.querySelector('.bolge-gorsel'));
       var bolgeIlanlari = hepsi('[data-ilan-bolge]').filter(function (satir) {
         satir.hidden = satir.dataset.ilanBolge !== seciliBolge;
         return !satir.hidden;
@@ -343,7 +348,7 @@
   var waVarsayilan = waMesaj.textContent;
 
   var waDaire = document.querySelector('.wa-daire');
-  var waEngeller = hepsi('.sec-ad, .detay-giris .dugme');
+  var waEngeller = hepsi('.sec-ad, .detay-giris .dugme, .bolge-manset .dugme');
 
   function waDaireyiGuncelle() {
     if (!waDaire || !waEngeller.length) return;

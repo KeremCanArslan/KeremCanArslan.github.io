@@ -21,7 +21,7 @@
 <link rel="preload" href="fonts/newsreader-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/hanken-ext.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="stil.css?v=cdea79ad">
+<link rel="stylesheet" href="stil.css?v=37d154e4">
 </head>
 <body>
 <a class="atla" href="#icerik" data-i="atla">İçeriğe geç</a>
@@ -67,7 +67,7 @@
       <p class="bolge-giris" data-i="bolgeGiris1">Ofisim İstanbul’da. Başta Beyoğlu, Şişli, Beşiktaş ve Fatih olmak üzere İstanbul geneli tüm semtler.</p>
       <button class="dugme dugme-altin bolge-talep" id="bolge-talep" type="button" data-pencere="p-talep" data-talep="al" data-i="arayisiAnlat">Aradığınızı yazın</button>
     </div>
-    <img id="bolge-gorsel" src="img/bolge-istanbul.webp" width="680" height="720" alt="">
+    <img id="bolge-gorsel" class="bolge-gorsel" src="img/yer-istanbul.webp" width="800" height="1000" alt="Gün batımında Boğaz ve İstanbul’un tarihi yarımadası" data-i-alt="bolgeFoto1">
   </section>
 
   <section class="bolum detay-alt bolge-isler" aria-labelledby="bolge-is-bas">
@@ -113,6 +113,7 @@
   </section>
 
   <template id="bolge-turkiye">
+    <img class="bolge-gorsel" src="img/yer-turkiye.webp" width="800" height="1000" alt="Gün batımında taş evli bir sahil kasabası" data-i-alt="bolgeFoto2">
     <div class="bolge-giris"><h2 class="bolge-altbaslik" data-i="r2b">Türkiye’nin Her Bölgesinde Gayrimenkul İçin Profesyonel Çözüm Ortağınız.</h2><p data-i="bolgeGiris2">Türkiye genelinde konut, ticari gayrimenkul, arsa, arazi ve yatırım amaçlı mülklerin satış, kiralama ve devir süreçlerinde profesyonel danışmanlık hizmeti sunuyoruz. Gayrimenkulün doğru değerle konumlandırılmasından pazarlama stratejisinin oluşturulmasına, uygun alıcı ve kiracı adaylarının bulunmasından işlem süreçlerinin yönetilmesine kadar her aşamada güvenilir ve çözüm odaklı hizmet anlayışıyla yanınızdayız.</p></div>
     <ul>
       <li data-i="turkiyeKonut">Konut satışı ve kiralaması</li>
@@ -122,6 +123,7 @@
     </ul>
   </template>
   <template id="bolge-kibris">
+    <img class="bolge-gorsel" src="img/yer-kibris.webp" width="800" height="1000" alt="Gün batımında Girne eski limanı, kalesi ve Beşparmak Dağları" data-i-alt="bolgeFoto3">
     <div class="bolge-giris">
       <h2 class="bolge-altbaslik" data-i="r3b">Kuzey Kıbrıs’ta Gayrimenkul ve Yatırım Fırsatları</h2>
       <p data-i="bolgeGiris3">Kuzey Kıbrıs’ta satılık konut, villa, rezidans ve ticari gayrimenkul seçeneklerini keşfedin. Yaşam ve yatırım hedeflerinize uygun gayrimenkul alternatiflerini değerlendirmeniz için profesyonel danışmanlık desteği sunuyoruz.</p>
@@ -133,6 +135,7 @@
     </ul>
   </template>
   <template id="bolge-yunanistan">
+    <img class="bolge-gorsel" src="img/yer-yunanistan.webp" width="800" height="1000" alt="Gün batımında beyaz evli bir Yunan adası" data-i-alt="bolgeFoto4">
     <div class="bolge-giris">
       <h2 class="bolge-altbaslik" data-i="r4b">Yunanistan’da Gayrimenkul Yatırımı ve Golden Visa</h2>
       <p data-i="bolgeGiris4">Yunanistan’da satılık konut, ticari gayrimenkul ve yatırım amaçlı mülk seçeneklerini keşfedin. Gayrimenkul yatırımı yoluyla Avrupa’da oturum izni sağlayan Golden Visa programı kapsamında uygun yatırım alternatiflerini değerlendirin. Mülk seçimi ve yatırım sürecinde profesyonel danışmanlık desteğiyle yanınızdayız.</p>
@@ -273,7 +276,7 @@
       </label>
       <blockquote id="talep-onizleme" aria-live="polite" aria-atomic="true"></blockquote>
       <div class="talep-dugmeler">
-        <button class="dugme dugme-altin" type="submit" data-i="waGonder">WhatsApp’tan gönder</button>
+        <button class="dugme dugme-wa" type="submit" data-i="waGonder">WhatsApp’tan gönder</button>
         <button class="dugme dugme-cizgi" type="button" data-kapat data-i="kapat">Kapat</button>
       </div>
       <p id="talep-durum" role="status"></p>
@@ -302,6 +305,6 @@
   </div>
 </dialog>
 
-<script src="uygulama.js?v=e2aa8bda"></script>
+<script src="uygulama.js?v=311efe96"></script>
 </body>
 </html>
