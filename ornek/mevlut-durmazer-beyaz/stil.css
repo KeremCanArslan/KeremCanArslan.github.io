@@ -806,7 +806,7 @@ main > .acik{
 #hizmetler.acik,.acik + #bolgeler,.yurtdisi.acik,#hakkimda.acik,
 .acik + .sorular,.iletisim.acik{padding-top:var(--ara)}
 .kim-oduller.acik,.acik + .kim-belgeler,.kim-egitim.acik,
-.detay-alt.acik,.acik + .detay-alt{padding-top:clamp(3rem,6vw,5.5rem)}
+.detay-alt.acik,.acik + .detay-alt,.acik + [hidden] + .detay-alt{padding-top:clamp(3rem,6vw,5.5rem)}
 .detay-giris,.yazi-metin{padding-bottom:clamp(3rem,6vw,5.5rem)}
 .bolge-sayfa + .alt,.yazi-sayfa + .alt{border-top:0}
 main:has(> .iletisim) + .alt{border-top:0}
