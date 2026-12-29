@@ -260,11 +260,18 @@
     const { alanlar, hatalar } = yerel.form;
     if (Object.hasOwn(alanlar, name)) {
       alanlar[name] = value;
-      if (hatalar?.[name] && !urunDogrula(alanlar).hatalar[name]) {
-        delete hatalar[name];
-        kontrol.removeAttribute('aria-invalid');
-        kontrol.removeAttribute('aria-describedby');
-        eleman.querySelector('#hata-' + name)?.remove();
+      if (hatalar?.[name]) {
+        const hata = urunDogrula(alanlar).hatalar[name];
+        if (!hata) {
+          delete hatalar[name];
+          kontrol.removeAttribute('aria-invalid');
+          kontrol.removeAttribute('aria-describedby');
+          eleman.querySelector('#hata-' + name)?.remove();
+        } else if (hata !== hatalar[name]) {
+          hatalar[name] = hata;
+          const yazi = eleman.querySelector('#hata-' + name);
+          if (yazi) yazi.textContent = hata;
+        }
       }
     }
     cikisUyarisiGuncelle();

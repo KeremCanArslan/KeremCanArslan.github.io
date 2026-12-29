@@ -287,26 +287,29 @@
     { x: 785, y: 630, noktalar: [[543, 645], [645, 580], [668, 570], [703, 608], [775, 697], [835, 768], [925, 590], [1025, 487]] }
   ];
   const bayiPozlari = { kadikoy: [768, 528], uskudar: [834, 400], atasehir: [1025, 487], besiktas: [1135, 605] };
+  const haritaKonumu = (x, y) => '--x:' + x / 14 + '%;--y:' + y / 10.5 + '%';
 
   function harita({ secilen, rota, islem = 'teslim-bayisi-sec' } = {}) {
     const satici = rota != null ? rotaPozlari[rota % 2] : null;
-    const k = satici ? 0.5 : 0.6;
     const [x, y] = satici ? [satici.x, satici.y] : [915, 490];
     const [basX, basY] = satici?.noktalar[0] ?? [703, 608];
-    const nokta = '<circle class="harita-baslangic" cx="' + basX + '" cy="' + basY + '" r="11"/>';
-    const igne = (ix, iy) => '<use href="#simge-konum-dolu" x="' + (ix - 22) + '" y="' + (iy - 40) + '" width="44" height="44" class="harita-hedef"/>';
-    const cizgi = satici ? '<polyline class="harita-halka" points="' + satici.noktalar.join(' ') + '"/>' +
-      '<polyline class="harita-rota" points="' + satici.noktalar.join(' ') + '"/>' + igne(...satici.noktalar.at(-1)) : '';
+    const nokta = '<svg class="harita-baslangic" style="' + haritaKonumu(basX, basY) +
+      '" viewBox="-14 -14 28 28" aria-hidden="true"><circle r="11"/></svg>';
+    const cizgi = satici ? '<svg class="harita-cizim" viewBox="0 0 1400 1050" preserveAspectRatio="none" aria-hidden="true">' +
+      '<polyline class="harita-halka" points="' + satici.noktalar.join(' ') + '"/>' +
+      '<polyline class="harita-rota" points="' + satici.noktalar.join(' ') + '"/></svg>' +
+      '<svg class="harita-hedef" style="' + haritaKonumu(...satici.noktalar.at(-1)) +
+      '" viewBox="0 0 24 24" aria-hidden="true"><use href="#simge-konum-dolu"/></svg>' : '';
     const dugmeler = satici ? '' : globalThis.BayiVeri.bayiler.filter(bayi => Object.hasOwn(bayiPozlari, bayi.id)).map(bayi => {
       const [bx, by] = bayiPozlari[bayi.id];
-      return '<button class="harita-igne" type="button" data-odak="harita-igne" style="--x:' + bx * k + 'px;--y:' + by * k +
-        'px" aria-label="' + kacir(bayi.ad) + '" aria-pressed="' + (bayi.id === secilen) + '" data-islem="' + kacir(islem) +
+      return '<button class="harita-igne" type="button" data-odak="harita-igne" style="' + haritaKonumu(bx, by) +
+        '" aria-label="' + kacir(bayi.ad) + '" aria-pressed="' + (bayi.id === secilen) + '" data-islem="' + kacir(islem) +
         '" data-deger="' + kacir(bayi.id) + '">' + simge('konum-dolu') + '</button>';
     }).join('');
     return '<div class="harita' + (satici ? ' harita-satici' : '') + '" role="group" aria-label="' +
-      (satici ? 'Bayiye giden örnek rota' : 'Teslim noktaları haritası') + '"><div class="harita-katman" style="--genislik:' + 1400 * k +
-      'px;--yukseklik:' + 1050 * k + 'px;--odak-x:' + x * k + 'px;--odak-y:' + y * k + 'px"><svg viewBox="0 0 1400 1050" aria-hidden="true">' +
-      cizgi + nokta + '</svg>' + dugmeler + '</div></div>';
+      (satici ? 'Bayiye giden örnek rota' : 'Teslim noktaları haritası') + '"><div class="harita-katman" style="--odak-x:' +
+      x / 1400 + ';--odak-y:' + y +
+      'px">' + cizgi + nokta + dugmeler + '</div></div>';
   }
 
   function bayiSecimi(bayiler, { secilen, islem = 'teslim-bayisi-sec' } = {}) {

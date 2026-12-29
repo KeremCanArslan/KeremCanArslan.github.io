@@ -237,19 +237,49 @@ a, button, input, select, textarea { outline-offset: 2px; }
 .harita { position: relative; block-size: 160px; overflow: hidden; background: var(--fotograf); }
 .harita-satici { block-size: 216px; }
 .harita-katman {
+  --olcek: 0.6;
+  --katman-eni: max(100%, 1400px * var(--olcek));
   position: absolute;
-  top: calc(50% - var(--odak-y));
-  left: calc(50% - var(--odak-x));
-  inline-size: var(--genislik);
-  block-size: var(--yukseklik);
+  top: calc(50% - var(--odak-y) * var(--olcek));
+  left: clamp(100% - var(--katman-eni), 50% - var(--odak-x) * var(--katman-eni), 0px);
+  inline-size: var(--katman-eni);
+  block-size: calc(1050px * var(--olcek));
   background: url("../img/harita.webp") center / 100% 100% no-repeat;
 }
-.harita-katman > svg { inline-size: 100%; block-size: 100%; }
-.harita-rota, .harita-halka { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.harita-rota { stroke: var(--kobalt); stroke-width: 8; }
-.harita-halka { stroke: var(--beyaz); stroke-width: 14; }
-.harita-hedef { color: var(--kobalt); }
-.harita-baslangic { fill: var(--murekkep); stroke: var(--beyaz); stroke-width: 5; }
+.harita-satici .harita-katman { --olcek: 0.5; }
+.harita-cizim {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.harita-rota, .harita-halka {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.harita-rota { stroke: var(--kobalt); stroke-width: calc(8px * var(--olcek)); }
+.harita-halka { stroke: var(--beyaz); stroke-width: calc(14px * var(--olcek)); }
+.harita-baslangic, .harita-hedef {
+  position: absolute;
+  left: var(--x);
+}
+.harita-baslangic {
+  top: var(--y);
+  inline-size: calc(28px * var(--olcek));
+  block-size: calc(28px * var(--olcek));
+  transform: translate(-50%, -50%);
+  fill: var(--murekkep);
+  stroke: var(--beyaz);
+  stroke-width: 5;
+}
+.harita-hedef {
+  top: calc(var(--y) - 40px * var(--olcek));
+  inline-size: calc(44px * var(--olcek));
+  block-size: calc(44px * var(--olcek));
+  transform: translateX(-50%);
+  color: var(--kobalt);
+}
 .harita-igne {
   position: absolute;
   left: calc(var(--x) - 22px);

@@ -443,6 +443,7 @@
   text-align: center;
 }
 .dekont-alani { position: relative; }
+#dekont-hatasi { scroll-margin-block: 0 8px; }
 .dekont-secim, .foto-bos label {
   display: grid;
   justify-items: center;
@@ -594,7 +595,7 @@
 
 @media (height < 720px) {
   .satici-detay .harita-satici { block-size: 148px; }
-  .harita-satici .harita-katman { transform: scale(0.75); transform-origin: var(--odak-x) var(--odak-y); }
+  .harita-satici .harita-katman { --olcek: 0.375; }
   .satici-detay:has(.harita-satici) .urun-satiri { grid-template-columns: 72px minmax(0, 1fr); padding-block: 12px; }
 }
 

@@ -299,15 +299,16 @@
   function dekontGuncelle(form, yerel, odakla = false) {
     if (!form.isConnected) return;
     const dosya = form.querySelector('#dekont-dosya');
-    form.querySelector('.dekont-secim').innerHTML = dosyaEtiketi(yerel.dekont, yerel.hazirlaniyor);
-    form.querySelector('#dekont-hatasi').textContent = yerel.hata ?? '';
+    const etiket = dosya.labels[0];
+    const hata = form.querySelector('#dekont-hatasi');
+    etiket.innerHTML = dosyaEtiketi(yerel.dekont, yerel.hazirlaniyor);
+    hata.textContent = yerel.hata ?? '';
     form.querySelector('[data-islem="ornek-dekont"]').hidden = Boolean(yerel.dekont?.ornek);
     if (yerel.hata) dosya.setAttribute('aria-invalid', 'true');
     else dosya.removeAttribute('aria-invalid');
-    if (odakla) {
-      dosya.focus({ preventScroll: true });
-      dosya.labels[0].scrollIntoView({ block: 'nearest' });
-    }
+    if (odakla) dosya.focus({ preventScroll: true });
+    if (odakla || yerel.hata) etiket.scrollIntoView({ block: 'nearest' });
+    if (yerel.hata) hata.scrollIntoView({ block: 'nearest' });
   }
 
   async function dekontSec(_, alan, p, q, yerel) {
