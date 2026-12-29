@@ -117,7 +117,7 @@
   }
 
   function bayiIsHesabi(siparis) {
-    if (siparis?.durum === 'saticida' || siparis?.durum === 'satici-bayisinde') return siparis.saticiBayisiId;
+    if (['saticida', 'incelemede', 'satici-bayisinde'].includes(siparis?.durum)) return siparis.saticiBayisiId;
     if (siparis?.durum === 'yolda' || siparis?.durum === 'alici-bayisinde') return siparis.aliciBayisiId;
     return null;
   }
@@ -168,7 +168,8 @@
     if (sira.eylem === 'para') return { ...sira, aciklama: 'satıcı parasını bayiden alacak',
       yol: saticiSiparisYolu(siparis.kod, sira.hesapId) };
     const bayi = kaynak.bayi(sira.hesapId);
-    const eylem = sira.eylem === 'teslim-aldi' ? 'ürünü teslim alacak' :
+    const eylem = sira.eylem === 'incelendi' ? 'inceleyip paketleyecek' :
+      sira.eylem === 'teslim-aldi' ? 'ürünü teslim alacak' :
       siparis.durum === 'alici-bayisinde' ? 'alıcıya teslim edecek' : 'ürünü yola çıkaracak';
     return { ...sira, aciklama: bayi.ad + ' ' + eylem, yol: bayiIsYolu(bayi.id, siparis.kod) };
   }
@@ -212,7 +213,7 @@
       '<div class="masa-notlari"><p>' + adNotu + '</p><p>' + demoNotu + '</p></div>');
     let sag = '<h2>Demo siparişi</h2><p>Alıcı olarak bir sipariş verin, adımları buradan izleyin.</p>';
     if (siparis) {
-      const liste = adimlar(siparis, motor);
+      const liste = adimlar(siparis, motor, { aliciBakisi: rol === 'alici' });
       const adim = liste.find(adim => adim.sirada);
       if (adim && sira) {
         if (sira.eylem === 'para') adim.sirada = false;
@@ -565,18 +566,19 @@
 
   function ustBildirim() {
     const { acik, bantKodu } = ortam;
-    if (bantKodu && (!bantIzinli(acik, bantKodu) || motor.siparis(bantKodu)?.durum !== 'alici-bayisinde')) bandiKapat();
+    if (bantKodu && (!bantIzinli(acik, bantKodu) || !['alici-bayisinde', 'iade'].includes(motor.siparis(bantKodu)?.durum))) bandiKapat();
     if (!bantIzinli(acik, null) || ortam.bolgeler.bant.firstChild) return;
     const bantAnahtari = oge => oge.id + '/' + oge.zaman;
     const bildirim = motor.bildirimler().find(oge => !oge.okundu && !ortam.gorulenBantlar.has(bantAnahtari(oge)) &&
-      bantIzinli(acik, oge.kod) && motor.siparis(oge.kod)?.durum === 'alici-bayisinde');
+      bantIzinli(acik, oge.kod) && ['alici-bayisinde', 'iade'].includes(motor.siparis(oge.kod)?.durum));
     if (!bildirim) return;
     const siparis = motor.siparis(bildirim.kod);
     const bayi = motor.bayi(siparis.aliciBayisiId);
     ortam.gorulenBantlar.add(bantAnahtari(bildirim));
+    const iade = bildirim.tur === 'iade';
     bantGoster('<a href="#' + kacir(aliciSiparisYolu(siparis.kod)) +
-      '" data-islem="bant-ac">' + simge('zil') + '<span><strong>Ürününüz bayide</strong><small>' +
-      kacir(siparis.urunAd + ', ' + bayi.ad) + '</small></span>' + simge('ileri') + '</a>', 6000, siparis.kod);
+      '" data-islem="bant-ac">' + simge('zil') + '<span><strong>' + (iade ? 'Paranız iade edildi' : 'Ürününüz bayide') + '</strong><small>' +
+      kacir(siparis.urunAd + ', ' + (iade ? 'ürün satıcıya geri verildi' : bayi.ad)) + '</small></span>' + simge('ileri') + '</a>', 6000, siparis.kod);
   }
 
   function menuAc() {
@@ -721,7 +723,7 @@
     window.addEventListener('hashchange', adresiAc);
     window.addEventListener('storage', olay => {
       if (olay.key === sifirlamaAnahtari && olay.newValue) acilisaDon(motor.disaridanYenile);
-      else motor.disaridanYenile();
+      else if (olay.key === globalThis.BayiMotor.DEPO_ANAHTARI || olay.key === null) motor.disaridanYenile();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') motor.disaridanYenile();

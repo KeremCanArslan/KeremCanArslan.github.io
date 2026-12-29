@@ -343,26 +343,34 @@
     return '<time class="sayisal" datetime="' + new Date(zaman).toISOString() + '">' + metin + '</time>';
   }
 
-  function adimlar(siparis, motor, { bayiBakisi = false } = {}) {
+  function adimlar(siparis, motor, { bayiBakisi = false, aliciBakisi = !bayiBakisi } = {}) {
     const bayi = motor.bayi(siparis.aliciBayisiId)?.ad ?? 'Teslim Bayisi';
     const saticiBayisi = siparis.saticiBayisiId;
     const saticiBayiAdi = motor.bayi(saticiBayisi)?.ad;
     const ayniBayi = saticiBayisi === siparis.aliciBayisiId;
     const teslimBayisi = bayiEki(bayi, 'yonelme');
     const birakilacakBayi = saticiBayiAdi ? bayiEki(saticiBayiAdi, 'yonelme') : 'bayiye';
+    const inceleyen = saticiBayiAdi ?? 'Bayi';
     const liste = [
       ['Sipariş verildi', 'siparis-olusturuldu'],
       ['Dekont yüklendi', 'dekont-yuklendi', undefined, 'Dekont yüklenecek'],
       ['Satıcı ' + birakilacakBayi + ' bıraktı', 'teslim-aldi', saticiBayisi, 'Satıcı ' + birakilacakBayi + ' bırakacak'],
+      ...(siparis.durum === 'iade' ? [['Bayi ürünü satıcıya geri verdi', 'uygun-degil', saticiBayisi]] : [
+        [inceleyen + ' inceleyip paketledi', 'incelendi', saticiBayisi, inceleyen + ' inceleyip paketleyecek']
+      ]),
       ...(ayniBayi ? [] : [[teslimBayisi + ' yola çıktı', 'teslim-etti', saticiBayisi, teslimBayisi + ' yola çıkacak']]),
-      ...(ayniBayi && bayiBakisi ? [] : [[teslimBayisi + ' ulaştı', 'teslim-aldi', siparis.aliciBayisiId, teslimBayisi + ' ulaşacak']]),
-      bayiBakisi ? [bayiEki(bayi, 'bulunma') + ' alıcıya teslim edildi', 'teslim-etti', siparis.aliciBayisiId,
+      ...(ayniBayi && bayiBakisi ? [] : [[teslimBayisi + ' ulaştı', ayniBayi ? 'incelendi' : 'teslim-aldi', siparis.aliciBayisiId, teslimBayisi + ' ulaşacak']]),
+      !aliciBakisi ? [bayiEki(bayi, 'bulunma') + ' alıcıya teslim edildi', 'teslim-etti', siparis.aliciBayisiId,
         bayiEki(bayi, 'bulunma') + ' alıcıya teslim edilecek'] :
         ['Teslim aldınız', 'teslim-etti', siparis.aliciBayisiId, 'Teslim alacaksınız']
-    ].map(([metin, tur, bayiId, gelecek = metin]) => {
+    ].slice(0, siparis.durum === 'iade' ? 4 : undefined).map(([metin, tur, bayiId, gelecek = metin]) => {
       const zaman = siparis.olaylar.find(olay => olay.olay === tur && olay.bayiId === bayiId)?.zaman;
       return { metin: zaman == null ? gelecek : metin, zaman };
     });
+    if (siparis.durum === 'iade') {
+      liste.push({ metin: (aliciBakisi ? '' : 'Alıcıya ') + para(siparis.tutar) + ' iade edildi',
+        zaman: liste.at(-1).zaman });
+    }
     const sonraki = liste.find(adim => adim.zaman == null);
     if (sonraki) sonraki.sirada = true;
     return liste;
@@ -373,7 +381,9 @@
     return {
       'dekont-bekleniyor': 'Dekont bekleniyor',
       saticida: 'Satıcı ürünü bayiye bırakacak',
-      'satici-bayisinde': 'Ürün satıcının bayisinde',
+      incelemede: 'Ürün bayide inceleniyor',
+      iade: 'Paranız iade edildi',
+      'satici-bayisinde': 'Ürün paketlendi, yola çıkacak',
       yolda: bayiEki(bayi, 'yonelme') + ' yolda',
       'alici-bayisinde': 'Ürününüz bayide',
       'teslim-edildi': 'Teslim aldınız'

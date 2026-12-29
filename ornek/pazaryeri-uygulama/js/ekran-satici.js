@@ -6,7 +6,7 @@
     alan, urunSatiri, urunleriAyir, fotograf, urunBaglantisi, harita, dosyaDogrula, dosyaHazirla, bayiHatasi,
     siparisUrunAdi, saticiSiparisYolu: siparisYolu } = globalThis.BayiOrtak;
   const { kalemler, saticilar } = globalThis.BayiVeri;
-  const { fiyatOku } = globalThis.BayiMotor;
+  const { fiyatOku, paraAlinabilir } = globalThis.BayiMotor;
   const rol = 'satici';
   const siparislerYolu = '/satici';
   const urunlerYolu = '/satici/urunler';
@@ -41,7 +41,8 @@
   }
 
   const teslimDurumlari = {
-    'satici-bayisinde': 'Bayi teslim aldı', yolda: 'Yolda',
+    incelemede: 'Bayi ürünü inceliyor', iade: 'Ürün geri verildi',
+    'satici-bayisinde': 'İncelendi, paketlendi', yolda: 'Yolda',
     'alici-bayisinde': 'Alıcının bayisinde', 'teslim-edildi': 'Teslim edildi'
   };
   const bayiyeTeslimEdildi = siparis => Object.hasOwn(teslimDurumlari, siparis.durum);
@@ -57,8 +58,14 @@
   function siparisGorunumu(siparis) {
     if (siparis.durum === 'dekont-bekleniyor') return { baslik: 'Dekont bekleniyor' };
     if (siparis.durum === 'saticida') return { baslik: 'Bu bayiye bırakın', rota: true };
+    if (siparis.durum === 'incelemede') return {
+      baslik: 'Bayi ürünü inceliyor', aciklama: 'İnceleme bitince paranızı bayiden alırsınız.'
+    };
+    if (siparis.durum === 'iade') return {
+      baslik: 'Ürün geri verildi', aciklama: 'Bayi ürünü uygun bulmadı, bu sipariş için ödeme yapılmaz.'
+    };
     if (siparis.paraAlindi != null) return { baslik: 'Ödeme alındı', kayit: true };
-    return { baslik: 'Bayi teslim aldı', eylem: 'Paramı aldım' };
+    return { baslik: 'Ürün incelendi', eylem: 'Paramı aldım' };
   }
 
   function siparisListesi() {
@@ -90,7 +97,8 @@
       ad: siparisUrunAdi(siparis),
       alt: '', vurgu: siparis.kod, oncelik: true
     });
-    const tutar = gorunum.kayit ? tutarSatiri('Alındı', siparis.tutar, siparis.paraAlindi) :
+    const tutar = gorunum.aciklama ? '<p>' + kacir(gorunum.aciklama) + '</p>' :
+      gorunum.kayit ? tutarSatiri('Alındı', siparis.tutar, siparis.paraAlindi) :
       siparis.saticiBayisiId ? tutarSatiri('Bayiden alacağınız', siparis.tutar) : '';
     return '<div class="satici-detay">' + ustBaslik(gorunum.baslik, siparislerYolu) +
       (gorunum.rota ? harita({ rota: Math.max(0, rota) }) : '') +
@@ -137,7 +145,7 @@
   }
 
   function odemeleriAyir(liste) {
-    const alacaklar = liste.filter(siparis => siparis.paraAlindi == null && bayiyeTeslimEdildi(siparis)).sort(yeniSiparisOnce);
+    const alacaklar = liste.filter(paraAlinabilir).sort(yeniSiparisOnce);
     const alinanlar = liste.filter(siparis => siparis.paraAlindi != null).sort((sol, sag) => sag.paraAlindi - sol.paraAlindi);
     const toplam = alinanlar.reduce((kurus, siparis) => kurus + Math.round(siparis.tutar * 100), 0) / 100;
     return { alacaklar, alinanlar, toplam };

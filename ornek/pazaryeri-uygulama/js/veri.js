@@ -106,7 +106,10 @@
         { olay: 'teslim-etti', bayiId: aliciBayisiId },
       ].slice(0, zamanlar.length).map((olay, sira) => ({ ...olay, zaman: yerelZaman(zamanlar[sira]) }));
       const paraAlindi = odeme ? yerelZaman(odeme) : null;
-      if (odeme) olaylar.splice(3, 0, { olay: 'para-alindi', zaman: paraAlindi });
+      if (odeme) {
+        olaylar.splice(3, 0, { olay: 'incelendi', bayiId: secilen, zaman: olaylar[2].zaman + 2 * 60_000 },
+          { olay: 'para-alindi', zaman: paraAlindi });
+      }
 
       return {
         kod, aliciId, urunId, saticiId, urunAd, kalem, miktar, gorsel, fiyat, adet, tutar: fiyat * adet,

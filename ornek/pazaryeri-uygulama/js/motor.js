@@ -1,10 +1,11 @@
 (function () {
   'use strict';
 
-  const DEPO_ANAHTARI = 'bayi-demo-v1';
-  const DURUMLAR = ['dekont-bekleniyor', 'saticida', 'satici-bayisinde', 'yolda', 'alici-bayisinde', 'teslim-edildi'];
+  const DEPO_ANAHTARI = 'bayi-demo-v2';
+  const DURUMLAR = ['dekont-bekleniyor', 'saticida', 'incelemede', 'satici-bayisinde', 'yolda', 'alici-bayisinde', 'teslim-edildi'];
   const TESLIM_SIRASI = {
     saticida: { bayi: 'saticiBayisiId', eylem: 'teslim-aldi' },
+    incelemede: { bayi: 'saticiBayisiId', eylem: 'incelendi' },
     'satici-bayisinde': { bayi: 'saticiBayisiId', eylem: 'teslim-etti' },
     yolda: { bayi: 'aliciBayisiId', eylem: 'teslim-aldi' },
     'alici-bayisinde': { bayi: 'aliciBayisiId', eylem: 'teslim-etti' },
@@ -86,6 +87,7 @@
 
   function siradaki(siparis) {
     const { durum, aliciId, saticiId, paraAlindi } = siparis;
+    if (durum === 'iade') return { bitti: true };
     if (durum === 'dekont-bekleniyor') return { rol: 'alici', hesapId: aliciId, eylem: 'dekont', bitti: false };
     if (durum === 'teslim-edildi' || paraAlinabilir(siparis)) {
       return { rol: 'satici', hesapId: saticiId, eylem: 'para', bitti: durum === 'teslim-edildi' && paraAlindi !== null };
@@ -94,7 +96,7 @@
   }
 
   function paraAlinabilir(siparis) {
-    return siparis.paraAlindi === null && DURUMLAR.indexOf(siparis.durum) >= 2;
+    return siparis.paraAlindi === null && DURUMLAR.indexOf(siparis.durum) >= DURUMLAR.indexOf('satici-bayisinde');
   }
 
   function tutarHesapla(fiyat, adet) {
@@ -119,7 +121,7 @@
 
     function ilkDurum() {
       return {
-        surum: 1,
+        surum: 2,
         urunler: kopyala(ilkUrunler),
         siparisler: kopyala(veri.ornekSiparisler?.(simdi()) ?? []),
         bildirimler: [],
@@ -168,9 +170,9 @@
           siparis.tutar !== tutarHesapla(siparis.fiyat, siparis.adet) || !Array.isArray(siparis.olaylar)) return false;
 
       const { durum, atama, saticiBayisiId, aliciBayisiId, paraAlindi, dekont, olaylar } = siparis;
-      const adim = DURUMLAR.indexOf(durum);
+      const adim = durum === 'iade' ? DURUMLAR.indexOf('satici-bayisinde') : DURUMLAR.indexOf(durum);
       const ayniBayi = saticiBayisiId === aliciBayisiId;
-      if (adim < 0 || (ayniBayi && (adim === 2 || adim === 3))) return false;
+      if (adim < 0 || (ayniBayi && ['satici-bayisinde', 'yolda'].includes(durum))) return false;
       if (adim === 0) {
         if (saticiBayisiId !== null || atama !== null || dekont !== null) return false;
       } else if (!bayiVar(saticiBayisiId) || atama?.secilen !== saticiBayisiId || !Array.isArray(atama.adaylar) ||
@@ -180,8 +182,9 @@
           !metin(dekont?.ad) || !onizlemeGecerli(dekont.onizleme)) return false;
 
       const adimlar = [ ['siparis-olusturuldu'], ['dekont-yuklendi'], ['teslim-aldi', saticiBayisiId],
-        ['teslim-etti', saticiBayisiId], ['teslim-aldi', aliciBayisiId], ['teslim-etti', aliciBayisiId] ].slice(0, adim + 1);
-      if (ayniBayi) adimlar.splice(2, 2);
+        [durum === 'iade' ? 'uygun-degil' : 'incelendi', saticiBayisiId], ['teslim-etti', saticiBayisiId],
+        ['teslim-aldi', aliciBayisiId], ['teslim-etti', aliciBayisiId] ].slice(0, adim + 1);
+      if (ayniBayi) adimlar.splice(4, 2);
       if (!olaylar.every((olay, sira) => olay && Number.isFinite(olay.zaman) &&
           (sira === 0 || olaylar[sira - 1].zaman <= olay.zaman))) return false;
 
@@ -191,14 +194,24 @@
 
       if (paraAlindi === null) return olaylar.length === adimlar.length;
       const paraSirasi = olaylar.findIndex(olay => olay.olay === 'para-alindi');
-      return olaylar.length === adimlar.length + 1 && paraSirasi >= 3 && olaylar[paraSirasi].zaman === paraAlindi;
+      return olaylar.length === adimlar.length + 1 && paraSirasi >= 4 && olaylar[3].olay === 'incelendi' && olaylar[paraSirasi].zaman === paraAlindi;
+    }
+
+    function incelemeEkle(siparis) {
+      if (!DURUMLAR.includes(siparis.durum) || siparis.durum === 'incelemede' ||
+          siparis.olaylar.some(olay => ['incelendi', 'uygun-degil'].includes(olay.olay))) return false;
+      const teslim = siparis.olaylar[2];
+      if (teslim?.olay === 'teslim-aldi') {
+        siparis.olaylar.splice(3, 0, { ...teslim, olay: 'incelendi' });
+      }
+      return true;
     }
 
     function kayitOku(ham) {
       if (ham == null) return ilkDurum();
       try {
         const kayit = JSON.parse(ham);
-        if (kayit?.surum === 1 && Array.isArray(kayit.urunler) && Array.isArray(kayit.siparisler) && Array.isArray(kayit.bildirimler) &&
+        if ([1, 2].includes(kayit?.surum) && Array.isArray(kayit.urunler) && Array.isArray(kayit.siparisler) && Array.isArray(kayit.bildirimler) &&
             (kayit.teslimBayisiId === null ? !katalog.bayiler.some(bayi => aliciBayisi(bayi.id)) : aliciBayisi(kayit.teslimBayisiId)) &&
             (kayit.saticiId === null ? !katalog.saticilar.length : saticiVar(kayit.saticiId)) &&
             (kayit.bayiId === null ? !katalog.bayiler.length : bayiVar(kayit.bayiId))) {
@@ -207,6 +220,7 @@
           if (urunIdleri.size === kayit.urunler.length && siparisKodlari.size === kayit.siparisler.length &&
               kayit.urunler.every(urun => typeof urun.id === 'string' && urun.id && Number.isFinite(urun.fiyat) &&
                 Number.isInteger(urun.stok) && urunDogrula(urun)) &&
+              (kayit.surum === 2 || kayit.siparisler.every(incelemeEkle)) &&
               kayit.siparisler.every(siparis => siparisGecerli(siparis, kayit.urunler)) &&
               kayit.bildirimler.every(bildirim => bildirimGecerli(bildirim, kayit.siparisler)) &&
               new Set(kayit.bildirimler.map(bildirim => bildirim.id)).size === kayit.bildirimler.length) {
@@ -223,16 +237,18 @@
     }
 
     function bildirimGecerli(bildirim, siparisler) {
-      if (!bildirim || bildirim.tur !== 'bayide' || typeof bildirim.okundu !== 'boolean') return false;
-      const { id, kod, zaman } = bildirim;
+      if (!bildirim || !['bayide', 'iade'].includes(bildirim.tur) || typeof bildirim.okundu !== 'boolean') return false;
+      const { id, kod, zaman, tur } = bildirim;
       const siparis = siparisler.find(siparis => siparis.kod === kod);
-      return id === `${kod}-bayide` && siparis && siparis.aliciId === ben.id &&
-        siparis.olaylar.some(olay => olay.olay === 'teslim-aldi' && olay.bayiId === siparis.aliciBayisiId && olay.zaman === zaman);
+      if (id !== `${kod}-${tur}` || !siparis || siparis.aliciId !== ben.id) return false;
+      if (tur === 'iade') return siparis.durum === 'iade' && siparis.olaylar.at(-1).zaman === zaman;
+      const varis = siparis.saticiBayisiId === siparis.aliciBayisiId ? 'incelendi' : 'teslim-aldi';
+      return siparis.olaylar.some(olay => olay.olay === varis && olay.bayiId === siparis.aliciBayisiId && olay.zaman === zaman);
     }
 
-    function depoOku() {
+    function depoOku(anahtar = DEPO_ANAHTARI) {
       try {
-        return depo?.getItem(DEPO_ANAHTARI);
+        return depo?.getItem(anahtar);
       } catch {
         // Erişim engellendiğinde son bellek durumu korunur.
         return undefined;
@@ -268,7 +284,18 @@
 
     const aboneler = new Set();
     let sonKayit = depoOku();
-    let kayit = kayitOku(sonKayit);
+    const eskiKayit = sonKayit === null ? depoOku('bayi-demo-v1') : null;
+    let kayit = kaydiYukle(eskiKayit ?? sonKayit, eskiKayit != null);
+
+    function kaydiYukle(ham, eskiAnahtardan = false) {
+      sonKayit = ham;
+      const okunan = kayitOku(ham);
+      if (okunan.surum === 1 || eskiAnahtardan) {
+        okunan.surum = 2;
+        depoYaz(okunan);
+      }
+      return okunan;
+    }
 
     function duyur() {
       if (!aboneler.size) return;
@@ -287,6 +314,7 @@
       const guncel = ham !== undefined && ham !== sonKayit ? kayitOku(ham) : kayit;
       const sonuc = islem(guncel);
       kayit = guncel;
+      kayit.surum = 2;
       if (ham !== undefined) sonKayit = ham;
       depoYaz(kayit);
       const gorunum = sonuc === undefined ? undefined : anlik(sonuc);
@@ -331,19 +359,21 @@
         const siparis = siparisBul(kayit, kod);
         bayiDogrula(bayiId);
         const sira = bayiAdimi(siparis);
-        if (sira?.hesapId !== bayiId || sira.eylem !== eylem) {
+        const iade = eylem === 'uygun-degil';
+        if (sira?.hesapId !== bayiId || sira.eylem !== (iade ? 'incelendi' : eylem)) {
           if (siparis.olaylar.some(olay => olay.olay === eylem && olay.bayiId === bayiId)) {
             throw new BayiHata('ZATEN_YAPILDI', 'Bu teslim adımı zaten kaydedildi.');
           }
           throw new BayiHata('SIRA_DEGIL', 'Bu teslim adımının sırası gelmedi.');
         }
 
-        const aliciyaGeldi = eylem === 'teslim-aldi' && bayiId === siparis.aliciBayisiId;
+        const aliciyaGeldi = siparis.durum === 'yolda' || (eylem === 'incelendi' && bayiId === siparis.aliciBayisiId);
         const adim = DURUMLAR.indexOf(siparis.durum);
         const zaman = olayEkle(siparis, eylem, bayiId);
-        siparis.durum = aliciyaGeldi ? 'alici-bayisinde' : DURUMLAR[adim + 1];
-        if (aliciyaGeldi && siparis.aliciId === ben.id) {
-          kayit.bildirimler.push({ id: `${kod}-bayide`, tur: 'bayide', kod, zaman, okundu: false });
+        siparis.durum = iade ? 'iade' : aliciyaGeldi ? 'alici-bayisinde' : DURUMLAR[adim + 1];
+        if ((aliciyaGeldi || iade) && siparis.aliciId === ben.id) {
+          const tur = iade ? 'iade' : 'bayide';
+          kayit.bildirimler.push({ id: `${kod}-${tur}`, tur, kod, zaman, okundu: false });
         }
         return siparis;
       });
@@ -369,8 +399,7 @@
       disaridanYenile() {
         const ham = depoOku();
         if (ham !== undefined && ham !== sonKayit) {
-          kayit = kayitOku(ham);
-          sonKayit = ham;
+          kayit = kaydiYukle(ham);
         }
         duyur();
       },
@@ -441,12 +470,14 @@
         });
       },
       teslimAldi: (kod, bayiId) => teslim(kod, bayiId, 'teslim-aldi'),
+      inceledi: (kod, bayiId) => teslim(kod, bayiId, 'incelendi'),
+      uygunDegil: (kod, bayiId) => teslim(kod, bayiId, 'uygun-degil'),
       teslimEtti: (kod, bayiId) => teslim(kod, bayiId, 'teslim-etti'),
       paramiAldim(kod) {
         return yaz(kayit => {
           const siparis = siparisBul(kayit, kod);
           if (siparis.paraAlindi !== null) throw new BayiHata('ZATEN_YAPILDI', 'Ödeme zaten kaydedildi.');
-          if (!paraAlinabilir(siparis)) throw new BayiHata('SIRA_DEGIL', 'Önce bayi ürünü teslim almalı.');
+          if (!paraAlinabilir(siparis)) throw new BayiHata('SIRA_DEGIL', 'Bayi inceleyip paketledikten sonra ödeme alabilirsiniz.');
           siparis.paraAlindi = olayEkle(siparis, 'para-alindi');
           return siparis;
         });
@@ -482,8 +513,8 @@
           if (sira?.hesapId !== bayiId) continue;
           const { durum, saticiId, saticiBayisiId, aliciId, aliciBayisiId } = siparis;
           const bayi = { tur: 'bayi', id: bayiId };
-          if (sira.eylem === 'teslim-aldi') {
-            const kimden = durum === 'saticida' ? { tur: 'satici', id: saticiId } : { tur: 'bayi', id: saticiBayisiId };
+          if (sira.eylem === 'teslim-aldi' || sira.eylem === 'incelendi') {
+            const kimden = durum !== 'yolda' ? { tur: 'satici', id: saticiId } : { tur: 'bayi', id: saticiBayisiId };
             gelecek.push({ siparis, kimden, kime: bayi });
           } else {
             const kime = durum === 'alici-bayisinde' ? { tur: 'alici', id: aliciId } : { tur: 'bayi', id: aliciBayisiId };
@@ -495,7 +526,7 @@
       bayiGecmisi(bayiId) {
         bayiDogrula(bayiId);
         const olaylar = yeniSirada(kayit.siparisler).flatMap(siparis => yeniSirada(siparis.olaylar)
-          .filter(olay => olay.bayiId === bayiId && ['teslim-aldi', 'teslim-etti'].includes(olay.olay))
+          .filter(olay => olay.bayiId === bayiId && ['teslim-aldi', 'incelendi', 'uygun-degil', 'teslim-etti'].includes(olay.olay))
           .map(olay => ({ ...olay, kod: siparis.kod })));
         return anlik(olaylar.sort((sol, sag) => sag.zaman - sol.zaman));
       },
@@ -519,5 +550,5 @@
     };
   }
 
-  globalThis.BayiMotor = { olustur, bayiAta, fiyatOku, BayiHata };
+  globalThis.BayiMotor = { DEPO_ANAHTARI, olustur, bayiAta, fiyatOku, paraAlinabilir, BayiHata };
 })();

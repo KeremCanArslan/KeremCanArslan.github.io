@@ -138,6 +138,7 @@
 .alt-pencere p { color: var(--ikinci); font-size: var(--yazi-yardimci); margin-block-start: 8px; }
 .menu-secenekleri .dugme { justify-content: flex-start; inline-size: 100%; }
 .menu-secenekleri .dugme + .dugme { border-block-start: 1px solid var(--cizgi); border-radius: 0; }
+[data-islem="uygun-degil-sor"] { inline-size: 100%; }
 .pencere-dugmeleri { display: grid; gap: 8px; margin-block-start: 16px; }
 
 @keyframes pencere-giris { from { transform: translateY(100%); opacity: 0; } }
@@ -529,6 +530,7 @@
 }
 .satici-bayi-bilgisi .dugme-metin { justify-content: start; font-size: var(--yazi-yardimci); }
 .satici-detay-icerik .urun-satiri { grid-template-columns: min(34%, 120px) minmax(0, 1fr); }
+.satici-detay-icerik > p { margin-block-start: 12px; }
 .satici-detay-icerik > .dugme-birincil { margin-block-start: 8px; }
 .atama-listesi, .satici-odemeler ul { list-style: none; }
 
@@ -579,6 +581,9 @@
 .bayi-hesap-grubu + .bayi-hesap-grubu { margin-block-start: 20px; }
 .bayi-hesap-grubu h3 { margin: 0; font-size: var(--yazi-yardimci); }
 .bayi-yolculuk .adim-cizgisi { margin-block-start: 16px; }
+.bayi-yolculuk .siparis-toplami { flex-wrap: wrap; }
+.bayi-yolculuk .siparis-toplami > span { flex: 1 1 112px; }
+.bayi-yolculuk .siparis-toplami > strong { max-inline-size: 100%; white-space: normal; overflow-wrap: anywhere; }
 
 @media (hover: hover) and (pointer: fine) {
   .secim-dugmesi:hover, .satici-sayfa a.urun-satiri:hover > div > strong { color: var(--kobalt); }

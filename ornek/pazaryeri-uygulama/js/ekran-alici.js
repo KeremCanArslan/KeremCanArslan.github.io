@@ -18,6 +18,7 @@
   const seciliBayi = () => motor.bayi(motor.durum().teslimBayisiId);
   const aliciSiparisi = kod => motor.aliciSiparisleri().find(siparis => siparis.kod === kod);
   const dekontBekleniyor = siparis => siparis.durum === 'dekont-bekleniyor';
+  const bitti = siparis => ['teslim-edildi', 'iade'].includes(siparis.durum);
   const bayide = siparis => siparis.durum === 'alici-bayisinde';
   const dosyaHarfleri = new Intl.Segmenter('tr');
   const siralamalar = [
@@ -59,7 +60,7 @@
   }
 
   function anaSiparis() {
-    const siparis = motor.aliciSiparisleri().find(siparis => siparis.durum !== 'teslim-edildi');
+    const siparis = motor.aliciSiparisleri().find(siparis => !bitti(siparis));
     if (!siparis) return '';
     const yol = dekontBekleniyor(siparis) ? odemeYolu(siparis) : siparisYolu(siparis);
     return '<a class="ana-siparis' + (bayide(siparis) ? ' bayide' : '') + '" href="#' + yol + '">' +
@@ -368,8 +369,8 @@
     if (!liste.length) return '<div class="sayfa">' + baslik('Siparişlerim') +
       '<div class="bos-ekran"><p>Henüz siparişiniz yok.</p>' + dugme('Ürünleri gör', { yol: urunlerYolu, tur: 'ikincil' }) + '</div></div>';
     const gruplar = [
-      ['Süren siparişler', liste.filter(siparis => siparis.durum !== 'teslim-edildi')],
-      ['Biten siparişler', liste.filter(siparis => siparis.durum === 'teslim-edildi')]
+      ['Süren siparişler', liste.filter(siparis => !bitti(siparis))],
+      ['Biten siparişler', liste.filter(bitti)]
     ];
     return '<div class="sayfa siparisler-sayfasi">' + baslik('Siparişlerim') + gruplar.map(([ad, siparisler]) => siparisler.length ?
       '<section><h2>' + ad + '</h2>' + siparisler.map(siparis => siparisSatiri(siparis, {
@@ -386,6 +387,7 @@
     const onizleme = dekont && dekontGorseli(dekont);
     const adimListesi = adimlar(siparis, motor);
     let teslimBilgisi = 'Teslim noktanız: ' + kacir(bayi.ad);
+    if (siparis.durum === 'iade') teslimBilgisi = 'Bayi ürünü uygun bulmadı, satıcıya geri verdi. ' + para(siparis.tutar) + ' iade edildi.';
     if (hazir) teslimBilgisi = kacir(bayi.ad + ', ' + bayi.saat);
     if (siparis.durum === 'teslim-edildi') {
       teslimBilgisi = kacir(bayi.ad) + ', ' + zamanEtiketi(adimListesi.at(-1).zaman, { tarihli: true });
@@ -417,7 +419,8 @@
         const siparis = motor.siparis(bildirim.kod);
         const bayi = motor.bayi(siparis.aliciBayisiId);
         return '<li>' + siparisSatiri(siparis, {
-          yol: siparisYolu(siparis), durum: 'Ürününüz ' + bayiEki(bayi.ad, 'bulunma'), zaman: bildirim.zaman
+          yol: siparisYolu(siparis), durum: bildirim.tur === 'iade' ? siparisDurumu(siparis, motor) : 'Ürününüz ' + bayiEki(bayi.ad, 'bulunma'),
+          zaman: bildirim.zaman
         }) + '</li>';
       }).join('') + '</ul>' : '<div class="bos-ekran">' + simge('zil') + '<p>Ürününüz bayiye ulaşınca burada haber veririz.</p></div>') + '</div>';
   }

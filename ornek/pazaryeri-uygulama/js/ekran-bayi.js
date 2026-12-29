@@ -4,7 +4,7 @@
   const { ekran, motor, hesapId, hesapSec, gec, pencereAc, pencereKapat, kisaBildirim } = globalThis.BayiArayuz;
   const { kacir, baslik, ustBaslik, secimDugmesi, secimSatiri, dugme, onayDugmeleri, alan, para, gun,
     urunSatiri, siparisUrunAdi, siparisSatiri, adimlar, adimCizgisi, bayiHatasi, bayiEki,
-    bayiIsYolu } = globalThis.BayiOrtak;
+    bayiIsYolu, saticiSiparisYolu } = globalThis.BayiOrtak;
   const { bayiler } = globalThis.BayiVeri;
   const rol = 'bayi';
   const bugunYolu = '/bayi';
@@ -48,6 +48,10 @@
 
   function teslimGorunumu(is) {
     const { kimden, kime, siparis } = is;
+    if (siparis.durum === 'incelemede') return {
+      eylem: 'incelendi', dugme: 'İnceledim, paketledim', soru: 'Ürünü inceleyip paketlediniz mi?',
+      taraf: kimden, etiket: 'Getiren', tur: 'birincil', tutar: siparis.tutar, hazir: false
+    };
     const alma = siparis.durum === 'saticida' || siparis.durum === 'yolda';
     return {
       eylem: alma ? 'teslim-aldi' : 'teslim-etti',
@@ -56,7 +60,7 @@
       taraf: alma ? kimden : kime,
       etiket: alma ? 'Getiren' : 'Alacak',
       tur: alma ? 'birincil' : 'murekkep',
-      tutar: alma && kimden.tur === 'satici' ? siparis.tutar : null,
+      tutar: null,
       hazir: siparis.durum === 'alici-bayisinde'
     };
   }
@@ -72,7 +76,9 @@
 
   function bugun() {
     const { gelecek, teslimEdilecek } = motor.bayiGunu(bayiId());
-    const gruplar = [['Gelecek ürünler', gelecek], ['Teslim edilecek ürünler', teslimEdilecek]];
+    const inceleme = is => is.siparis.durum === 'incelemede';
+    const gruplar = [['İncelenecek ürünler', gelecek.filter(inceleme)],
+      ['Gelecek ürünler', gelecek.filter(is => !inceleme(is))], ['Teslim edilecek ürünler', teslimEdilecek]];
     const icerik = gruplar.filter(([, liste]) => liste.length).map(([ad, liste]) =>
       '<section><h2>' + kacir(ad) + '</h2><ul>' + liste.map(isSatiri).join('') + '</ul></section>').join('');
     return '<div class="sayfa bayi-sayfa bayi-bugun">' + hesapDugmesi() + baslik('Bugün') +
@@ -85,11 +91,26 @@
         metin: aliciBayisi.ad + '’ni aç', yol: bayiIsYolu(aliciBayisi.id, siparis.kod)
       } };
     }
-    if (eylem === 'teslim-aldi' && siparis.durum === 'alici-bayisinde' && bildirimVar) {
+    if (['alici-bayisinde', 'iade'].includes(siparis.durum) && bildirimVar) {
       return { metin: 'Alıcıya bildirim gitti', baglanti: {
         metin: 'Alıcı ekranında gör', yol: '/alici'
       } };
     }
+    if (eylem === 'incelendi') return { metin: 'İncelendi, paketlendi', baglanti: {
+      metin: 'Satıcıya geç', yol: saticiSiparisYolu(siparis.kod, siparis.saticiId)
+    } };
+    if (eylem === 'teslim-etti' && siparis.durum === 'teslim-edildi') {
+      const tutar = para(siparis.tutar);
+      if (siparis.saticiBayisiId === siparis.aliciBayisiId) {
+        return { metin: 'Teslim edildi, ' + tutar + ' hesabınıza geçti' };
+      }
+      const bayi = motor.bayi(siparis.saticiBayisiId);
+      return { metin: tutar + ' ' + bayiEki(bayi.ad, 'yonelme') + ' geçti', baglanti: {
+        metin: bayi.ad + '’ni aç',
+        yol: '/bayi/yolculuk/' + encodeURIComponent(siparis.kod) + '?' + new URLSearchParams({ hesap: bayi.id })
+      } };
+    }
+    if (eylem === 'uygun-degil') return { metin: 'Ürün satıcıya geri verildi' };
     return { metin: eylem === 'teslim-aldi' ? 'Teslim alındı' : 'Teslim edildi' };
   }
 
@@ -99,33 +120,54 @@
     const is = [...gelecek, ...teslimEdilecek].find(is => is.siparis.kod === eleman.dataset.deger);
     if (!is) return;
     const { siparis } = is;
-    const gorunum = teslimGorunumu(is);
-    const eylem = gorunum.eylem === 'teslim-aldi' ? motor.teslimAldi : motor.teslimEtti;
+    onayAc(siparis, hesap, teslimGorunumu(is));
+  }
+
+  function onayAc(siparis, hesap, gorunum) {
+    const eylem = {
+      'teslim-aldi': motor.teslimAldi, 'teslim-etti': motor.teslimEtti,
+      incelendi: motor.inceledi, 'uygun-degil': motor.uygunDegil
+    }[gorunum.eylem];
+    const inceleme = gorunum.eylem === 'incelendi';
+    const iade = gorunum.eylem === 'uygun-degil';
     pencereAc({
       baslik: gorunum.soru,
       icerik: urunSatiri(siparis, {
         ad: siparisUrunAdi(siparis), alt: '', vurgu: siparis.kod,
         durum: gorunum.etiket + ': ' + kisiAdi(gorunum.taraf)
       }) + (gorunum.tutar == null ? '' : '<p class="sayisal">Satıcıya ödenecek <strong>' + para(gorunum.tutar) + '</strong></p>') +
-        onayDugmeleri(gorunum.dugme, 'bayi-teslim-kaydet', gorunum.tur),
-      olaylar: { click: { 'bayi-teslim-kaydet': (_, dugme) => {
-        dugme.disabled = true;
-        try {
-          const yeni = eylem(siparis.kod, hesap);
-          const bildirim = teslimBildirimi(yeni, gorunum.eylem, motor.bayi(yeni.aliciBayisiId),
-            motor.bildirimler().some(oge => oge.kod === yeni.kod));
-          kisaBildirim(bildirim.metin, bildirim.baglanti);
-        } catch (hata) {
-          const metin = bayiHatasi(hata);
-          motor.disaridanYenile();
-          kisaBildirim(metin);
+        (iade ? '<p>Satıcıya ödeme yapılmaz, alıcının parası iade edilir.</p>' : '') +
+        onayDugmeleri(gorunum.dugme, 'bayi-teslim-kaydet', gorunum.tur) +
+        (inceleme ? dugme('Ürün uygun değil', { islem: 'uygun-degil-sor', tur: 'metin' }) : ''),
+      olaylar: { click: {
+        ...(inceleme ? { 'uygun-degil-sor': () => onayAc(siparis, hesap, {
+          ...gorunum, eylem: 'uygun-degil', soru: 'Ürünü satıcıya geri mi veriyorsunuz?',
+          dugme: 'Satıcıya geri verdim', tur: 'murekkep', tutar: null
+        }) } : {}),
+        'bayi-teslim-kaydet': (_, dugme) => {
+          dugme.disabled = true;
+          try {
+            const yeni = eylem(siparis.kod, hesap);
+            const bildirim = teslimBildirimi(yeni, gorunum.eylem, motor.bayi(yeni.aliciBayisiId),
+              motor.bildirimler().some(oge => oge.kod === yeni.kod));
+            kisaBildirim(bildirim.metin, bildirim.baglanti);
+          } catch (hata) {
+            const metin = bayiHatasi(hata);
+            motor.disaridanYenile();
+            kisaBildirim(metin);
+          }
+          pencereKapat();
         }
-        pencereKapat();
-      } } }
+      } }
     });
   }
 
   function gecmisMetni(olay, siparis, kaynak) {
+    if (olay.olay === 'incelendi') {
+      const tutar = hesapTutariMetni(siparis, olay.bayiId);
+      return 'İncelendi, paketlendi' + (tutar ? ' · ' + tutar : '');
+    }
+    if (olay.olay === 'uygun-degil') return 'Ürün satıcıya geri verildi';
     if (olay.olay === 'teslim-aldi') {
       const getiren = olay.bayiId === siparis.saticiBayisiId ?
         kaynak.satici(siparis.saticiId) : kaynak.bayi(siparis.saticiBayisiId);
@@ -193,9 +235,22 @@
         '<div class="sayfa bos-ekran">' + dugme('Geçmişe dön', { yol: gecmisYolu, tur: 'ikincil' }) + '</div>';
     }
     const gosterilecekAdimlar = adimlar(siparis, motor, { bayiBakisi: true });
+    const hesapTutari = bayiHesapTutari(siparis, bayiId());
     return ustBaslik('Siparişin yolculuğu', gecmisYolu) +
       '<div class="sayfa durum-icerik bayi-yolculuk">' + urunSatiri(siparis, { ad: siparisUrunAdi(siparis), alt: '', vurgu: siparis.kod }) +
-      adimCizgisi(gosterilecekAdimlar) + '</div>';
+      hesapTutari + adimCizgisi(gosterilecekAdimlar) + '</div>';
+  }
+
+  function hesapTutariMetni(siparis, hesap) {
+    if (siparis.saticiBayisiId !== hesap || !siparis.olaylar.some(olay => olay.olay === 'incelendi')) return '';
+    return para(siparis.tutar) + (siparis.durum === 'teslim-edildi' ?
+      ' hesabınıza geçti' : ', alıcı teslim alınca hesabınıza geçecek');
+  }
+
+  function bayiHesapTutari(siparis, hesap) {
+    if (siparis.durum === 'iade') return '<p class="siparis-toplami">Satıcıya ödeme yapılmadı.</p>';
+    const metin = hesapTutariMetni(siparis, hesap);
+    return metin ? '<p class="siparis-toplami">' + kacir(metin) + '</p>' : '';
   }
 
   const hesapOlaylari = { 'bayi-hesaplari': hesaplariAc };
@@ -220,5 +275,5 @@
   });
   ekran('/bayi/yolculuk/:kod', { rol, geri: gecmisYolu, baslik: 'Siparişin yolculuğu', ciz: yolculuk });
 
-  globalThis.BayiEkrani = { hesaplariGrupla, teslimGorunumu, teslimBildirimi, gecmisMetni, gecmisiGrupla };
+  globalThis.BayiEkrani = { bayiHesapTutari, hesaplariGrupla, teslimGorunumu, teslimBildirimi, gecmisMetni, gecmisiGrupla };
 })();
