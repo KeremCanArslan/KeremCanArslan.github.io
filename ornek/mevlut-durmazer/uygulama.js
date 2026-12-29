@@ -543,12 +543,19 @@
 
   hepsi('dialog').forEach(function (d) {
     var basilan = null;
+    /* İkinci hızlı basış açılan pencerenin içindeki kutuya ya da düğmeye geçmez */
+    ['touchend', 'mousedown', 'click'].forEach(function (olay) {
+      d.addEventListener(olay, function (e) {
+        if (!yeniAcildi()) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      }, true);
+    });
     d.addEventListener('pointerdown', function (e) { basilan = e.target; });
     d.addEventListener('click', function (e) {
       var disari = e.target === d && basilan === d && d.id !== 'menu';
       var secilen = e.target.closest('[data-kapat], .menu a');
       if (!disari && !secilen) return;
-      if (yeniAcildi()) { e.preventDefault(); return; }
       /* Menüden bölüme gidilirken odak menü düğmesine dönmez, bölüme geçer */
       var yol = secilen && secilen.getAttribute('href');
       var ayniSekme = yol && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey &&
