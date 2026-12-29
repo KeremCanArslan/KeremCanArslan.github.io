@@ -11,13 +11,13 @@
     telefon: 'Phone',
     telefonMetin: 'On the live site this button will call you directly. The number above is a placeholder for now.',
     iletisim: 'Contact',
-    magaza: 'My sahibinden store',
+    magaza: 'Our sahibinden store',
     anaBaslik: 'Mevlüt Durmazer | Real Estate Consultant, Istanbul',
     kimBaslik: 'About me | Mevlüt Durmazer',
     aciklama: 'Mevlüt Durmazer, residential and commercial property specialist. Property for sale, for rent and business transfers.',
     girisEtiket: 'RESIDENTIAL AND COMMERCIAL REAL ESTATE CONSULTANT',
     girisUnvan1: 'Residential and Commercial', girisUnvan2: 'Real Estate Consultant',
-    girisTecrube1: 'Our office has been open since 2007,', girisTecrube2: 'and I joined it in 2022.', girisOfis: 'Our office',
+    girisOfis: 'Our office',
     girisYil: '2015 – Present', girisPortfoy: 'View My Listings', girisIletisim: 'Get in Touch',
     seritKonut: 'Residential', seritSatis: 'Sales and Lettings', seritTicari: 'Commercial Property',
     seritOfis: 'Offices and Towers', seritDanismanlik: 'Consultancy',
@@ -34,14 +34,14 @@
     s7a: 'I want to invest from abroad', s7b: 'Buying and consultancy in Türkiye',
     arayisiAnlat: 'Tell me what you need',
     deger: 'Free valuation',
-    ilanBas: 'Featured listings', ilanNot: 'All my listings are in the sahibinden store.',
+    ilanBas: 'Featured listings', ilanNot: 'All of our office’s listings are in the sahibinden store.',
     t1: 'Mansion for sale', t2: 'Building for sale', t3: 'Apartment for sale', t4: 'Apartment for sale', t5: 'Land for sale',
     f1: 'TRY 25,000,000', b1: 'Historic building in Fatih: 225 m² usable area, garden, 3 shops', y1: 'Fatih, Istanbul',
     f2: 'TRY 21,000,000', b2: 'Entire corner building for sale in Fatih: basement and 3 floors', y2: 'Fatih, Istanbul',
     f3: 'TRY 13,000,000', b3: '3+1 apartment for sale in a 119-unit development in Piyalepaşa, Beyoğlu', y3: 'Beyoğlu, Istanbul',
     f4: 'TRY 6,950,000', b4: 'Corner 3+1 apartment for sale, open on three sides, full view', y4: 'Fatih, Istanbul',
     f5: 'TRY 6,500,000', b5: '16,068 m² field for sale in a prime location in Hayrabolu, Tekirdağ', y5: 'Hayrabolu, Tekirdağ',
-    gor: 'View on sahibinden', tumIlan: 'All my listings on sahibinden',
+    gor: 'View on sahibinden', tumIlan: 'All our office listings on sahibinden',
     h1a: 'Residential', h1b: 'Sale and rental of apartments, residences and villas.',
     h2b: 'Stores, shops, offices, office towers, hotels and warehouses.',
     h3b: 'Handover of running businesses and commercial premises.',
@@ -447,6 +447,8 @@
   var cubukGizleyenler = new Set();
   var acan = null;
   var acikPencere = null;
+  var acilisZamani = 0;
+  function yeniAcildi() { return Date.now() - acilisZamani < 400; }
   var pencereKaydi = false;
   var geriAliniyor = false;
   var tekrarKaydir = null;
@@ -497,6 +499,7 @@
       pencere.setAttribute('open', '');
     }
     acikPencere = pencere;
+    acilisZamani = Date.now();
     try {
       history.pushState({ pencere: pencere.id }, '');
       pencereKaydi = true;
@@ -545,6 +548,7 @@
       var disari = e.target === d && basilan === d && d.id !== 'menu';
       var secilen = e.target.closest('[data-kapat], .menu a');
       if (!disari && !secilen) return;
+      if (yeniAcildi()) { e.preventDefault(); return; }
       /* Menüden bölüme gidilirken odak menü düğmesine dönmez, bölüme geçer */
       var yol = secilen && secilen.getAttribute('href');
       var ayniSekme = yol && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey &&
@@ -581,7 +585,7 @@
     if (!d || d !== acikPencere || d.contains(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    kapat(d);
+    if (!yeniAcildi()) kapat(d);
   }, true);
 
   hepsi('[data-pencere]').forEach(function (b) {
