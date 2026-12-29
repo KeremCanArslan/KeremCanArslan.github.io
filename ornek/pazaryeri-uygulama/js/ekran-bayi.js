@@ -3,12 +3,13 @@
 
   const { ekran, motor, hesapId, hesapSec, gec, pencereAc, pencereKapat, kisaBildirim } = globalThis.BayiArayuz;
   const { kacir, baslik, ustBaslik, secimDugmesi, secimSatiri, dugme, onayDugmeleri, alan, para, gun,
-    urunSatiri, siparisUrunAdi, siparisSatiri, adimlar, adimCizgisi, bayiHatasi, bayiEki,
+    urunSatiri, tutarSatiri, siparisUrunAdi, siparisSatiri, adimlar, adimCizgisi, bayiHatasi, bayiEki,
     bayiIsYolu, saticiSiparisYolu } = globalThis.BayiOrtak;
   const { bayiler } = globalThis.BayiVeri;
   const rol = 'bayi';
   const bugunYolu = '/bayi';
   const gecmisYolu = '/bayi/gecmis';
+  const odemelerYolu = '/bayi/odemeler';
   const bayiId = () => hesapId(rol);
   const kisiAdi = kisi => motor[kisi.tur](kisi.id).ad;
 
@@ -241,10 +242,53 @@
       hesapTutari + adimCizgisi(gosterilecekAdimlar) + '</div>';
   }
 
+  function hesapHareketi(siparis, hesap) {
+    if (siparis.saticiBayisiId !== hesap || siparis.durum === 'iade') return null;
+    const inceleme = siparis.olaylar.find(olay => olay.olay === 'incelendi');
+    if (!inceleme) return null;
+    const gecti = siparis.durum === 'teslim-edildi';
+    const zaman = gecti ? siparis.olaylar.findLast(olay => olay.olay === 'teslim-etti')?.zaman : inceleme.zaman;
+    return { siparis, gecti, zaman, incelemeZamani: inceleme.zaman };
+  }
+
   function hesapTutariMetni(siparis, hesap) {
-    if (siparis.saticiBayisiId !== hesap || !siparis.olaylar.some(olay => olay.olay === 'incelendi')) return '';
-    return para(siparis.tutar) + (siparis.durum === 'teslim-edildi' ?
+    const hareket = hesapHareketi(siparis, hesap);
+    if (!hareket) return '';
+    return para(siparis.tutar) + (hareket.gecti ?
       ' hesabınıza geçti' : ', alıcı teslim alınca hesabınıza geçecek');
+  }
+
+  function odemeBolumu(baslik, satirlar, bosMetin) {
+    return '<section><h2>' + baslik + '</h2>' + (satirlar.length ?
+      '<ul>' + satirlar.join('') + '</ul>' : '<p>' + bosMetin + '</p>') + '</section>';
+  }
+
+  function odemeler() {
+    const hesap = bayiId();
+    const hareketler = motor.bayiGecmisi(hesap).filter(olay => olay.olay === 'incelendi')
+      .map(olay => hesapHareketi(motor.siparis(olay.kod), hesap)).filter(Boolean);
+    const gecenler = hareketler.filter(h => h.gecti).sort((sol, sag) => sag.zaman - sol.zaman);
+    const gececekler = hareketler.filter(h => !h.gecti);
+    const odenecekler = hareketler.filter(h => h.siparis.paraAlindi == null);
+    const odenenler = hareketler.filter(h => h.siparis.paraAlindi != null)
+      .sort((sol, sag) => sag.siparis.paraAlindi - sol.siparis.paraAlindi);
+    const toplam = liste => liste.reduce((kurus, h) => kurus + Math.round(h.siparis.tutar * 100), 0) / 100;
+    const satir = (siparis, durum, durumZamani) => '<li class="satici-odeme-satiri">' + urunSatiri(siparis, {
+      yol: '/bayi/yolculuk/' + encodeURIComponent(siparis.kod) + '?' + new URLSearchParams({ hesap }),
+      alt: siparis.kod, durum, durumZamani
+    }) + '</li>';
+    return '<div class="sayfa bayi-sayfa satici-odemeler">' + hesapDugmesi() + baslik('Ödemeler') +
+      tutarSatiri('Hesabınıza geçen', toplam(gecenler)) +
+      tutarSatiri('Geçecek', toplam(gececekler)) +
+      tutarSatiri('Satıcılara ödediğiniz', toplam(odenenler)) +
+      odemeBolumu('Alıcı teslim alınca geçecekler', gececekler.map(h => satir(h.siparis, 'İncelendi', h.zaman)),
+        'Bekleyen ödemeniz yok.') +
+      odemeBolumu('Hesabınıza geçenler', gecenler.map(h => satir(h.siparis, 'Teslim edildi', h.zaman)),
+        'Henüz hesabınıza ödeme geçmedi.') +
+      odemeBolumu('Satıcılara ödedikleriniz', [
+        ...odenecekler.map(h => satir(h.siparis, 'Ödenecek', h.incelemeZamani)),
+        ...odenenler.map(h => satir(h.siparis, 'Ödendi', h.siparis.paraAlindi))
+      ], 'Satıcılara ödemeniz yok.') + '</div>';
   }
 
   function bayiHesapTutari(siparis, hesap) {
@@ -272,6 +316,9 @@
       input: { 'gecmis-ara': aramaYaz },
       submit: { 'gecmis-ara-gonder': (_, form) => form.querySelector('input').blur() }
     }
+  });
+  ekran(odemelerYolu, {
+    rol, sekme: odemelerYolu, baslik: 'Ödemeler', ciz: odemeler, olaylar: { click: hesapOlaylari }
   });
   ekran('/bayi/yolculuk/:kod', { rol, geri: gecmisYolu, baslik: 'Siparişin yolculuğu', ciz: yolculuk });
 
