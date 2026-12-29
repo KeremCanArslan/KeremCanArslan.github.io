@@ -141,7 +141,7 @@
     baslik: 'Uygulamanızı üç taraftan gezin',
     ciz: () => '<div class="acilis-gorsel"><img src="img/acilis.webp" alt="" width="1100" height="1467" fetchpriority="high">' +
       '<div class="acilis-baslik"><strong translate="no">BırakAl</strong>' + baslik('Uygulamanızı üç taraftan gezin') + '</div></div>' +
-      '<div class="acilis-icerik">' + rolSatirlari(null, rolYollari(motor.sonSiparisim())) +
+      '<div class="acilis-icerik">' + rolSatirlari(null, rolYollari(izlenenSiparis().siparis)) +
       '<p>Alıcı olarak sipariş verin, aynı siparişi satıcı ve bayi ekranlarında izleyin.</p>' +
       '<p>' + adNotu + ' ' + demoNotu + '</p></div>'
   });
@@ -150,8 +150,21 @@
     return '<span class="sira-noktasi"><span class="gizli-metin">Sırada</span></span>';
   }
 
+  function izlenenSiparis() {
+    let izlenen;
+    for (const siparis of motor.aliciSiparisleri()) {
+      if (siparis.ornek) continue;
+      const sira = siradaki(siparis, motor, ortam.gorulenSaticiSiparisleri.has(siparis.kod));
+      if (!sira) continue;
+      if (izlenen) return { ...izlenen, coklu: true };
+      izlenen = { siparis, sira };
+    }
+    return izlenen ?? { siparis: motor.sonSiparisim() };
+  }
+
   function rolYollari(siparis) {
-    const bayiIsi = motor.aliciSiparisleri().find(oge => !oge.ornek && bayiIsHesabi(oge));
+    const bayiIsi = bayiIsHesabi(siparis) ? siparis :
+      motor.aliciSiparisleri().find(s => !s.ornek && bayiIsHesabi(s));
     return Object.fromEntries(roller.map(({ id }) => [id, rolYolu(id, ortam?.kullaniciHesaplari.get(id), siparis, bayiIsi)]));
   }
 
@@ -183,8 +196,9 @@
   function kabukCiz() {
     const { bolgeler, acik } = ortam;
     const { rol, sekme } = acik.tanim;
-    const siparis = motor.sonSiparisim();
-    const sira = siradaki(siparis, motor, ortam.gorulenSaticiSiparisleri.has(siparis?.kod));
+    const { siparis, sira, coklu } = izlenenSiparis();
+    const urunAd = coklu ? siparis.urunAd : '';
+    const baslik = coklu ? 'Sırada, ' + kacir(urunAd.length > 24 ? urunAd.slice(0, 23) + '…' : urunAd) : 'Sırada';
     const yollar = rolYollari(siparis);
     const okunmamis = motor.bildirimler().filter(bildirim => !bildirim.okundu).length;
     const adimBurada = sira && acik.adres.split('?')[0] === sira.yol.split('?')[0] &&
@@ -196,7 +210,7 @@
       '<a href="#' + kacir(yollar[oge.id]) + '"' + (rol === oge.id ? ' aria-current="true"' : '') + '>' + oge.ad +
       (sira?.rol === oge.id ? siraNoktasi() : '') + '</a>').join('') +
       '<button type="button" class="simge-dugme" data-islem="demo-menu" aria-label="Demo menüsü">' + simge('menu') + '</button></nav>' : '');
-    html(bolgeler.sira, rol && sira && !adimBurada && !bildirim ? '<div class="akis-satiri siradaki-satir"><span>Sırada: ' + kacir(sira.aciklama) +
+    html(bolgeler.sira, rol && sira && !adimBurada && !bildirim ? '<div class="akis-satiri siradaki-satir"><span>' + baslik + ': ' + kacir(sira.aciklama) +
       '</span><a href="#' + kacir(sira.yol) + '">Geç</a></div>' : '');
     html(bolgeler.kisa, bildirim ? '<span>' + kacir(bildirim.metin) + '</span>' +
       (bildirim.baglanti ? '<a href="#' + kacir(bildirim.baglanti.yol) + '">' + kacir(bildirim.baglanti.metin) + '</a>' : '') : '');
