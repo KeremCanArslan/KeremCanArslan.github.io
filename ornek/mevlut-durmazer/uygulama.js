@@ -9,7 +9,7 @@
     mHizmetler: 'Services', mBolgeler: 'Regions', mBlog: 'Blog', mBen: 'About me',
     mAna: 'Home', mHakkimda: 'About', mPortfoy: 'Listings', basarilar: 'Achievements', basariBas: 'My achievements in recent years',
     telefon: 'Phone',
-    telefonMetin: 'This is a sample number. Your own number will go here when the site is set up, and one tap will call it.',
+    telefonMetin: 'On the live site this button will call you directly. The number above is a placeholder for now.',
     iletisim: 'Contact',
     magaza: 'My sahibinden store',
     anaBaslik: 'Mevlüt Durmazer | Real Estate Consultant, Istanbul',
@@ -17,7 +17,7 @@
     aciklama: 'Mevlüt Durmazer, residential and commercial property specialist. Property for sale, for rent and business transfers.',
     girisEtiket: 'RESIDENTIAL AND COMMERCIAL REAL ESTATE CONSULTANT',
     girisUnvan1: 'Residential and Commercial', girisUnvan2: 'Real Estate Consultant',
-    girisTecrube1: 'Trust and experience in', girisTecrube2: 'real estate since 2007.',
+    girisTecrube1: 'Our office has been open since 2007,', girisTecrube2: 'and I joined it in 2022.', girisOfis: 'Our office',
     girisYil: '2015 – Present', girisPortfoy: 'View My Listings', girisIletisim: 'Get in Touch',
     seritKonut: 'Residential', seritSatis: 'Sales and Lettings', seritTicari: 'Commercial Property',
     seritOfis: 'Offices and Towers', seritDanismanlik: 'Consultancy',
@@ -75,8 +75,10 @@
     hakMetin: 'I handle sales, rentals and transfers of residential and commercial property. My office is in Istanbul. I also work across Türkiye, in Northern Cyprus and in Greece.',
     k1a: 'Specialism', k1b: 'Residential and commercial property', k2a: 'Office', ofisKisa: 'Century 21 Forever, Gümüşsuyu, Istanbul', k3a: 'I work in', k3b: 'Türkiye, Northern Cyprus, Greece', basari: 'Award',
     belgelerBag: 'About and credentials',
-    kimBaslangic: 'Started in real estate',
-    ornekEtiket: 'Sample', kimHikaye: 'I have a degree in business administration. I started my working life running a PTT (Turkish Post) agency and spent many years in trade. I started in real estate at RE/MAX in 2007 and have been with CENTURY 21 since 2015.',
+    kimBaslangic: 'Year our office opened', kimOfisAdi: 'Our office as', kimKatilma: 'Year I joined the office',
+    ornekEtiket: 'Sample', kimHikaye: 'I hold a bachelor’s degree in business administration and an associate degree in justice. I started my working life running a PTT (Turkish Post) agency and spent many years in trade. I joined the CENTURY 21 Forever office in 2022. Our office has been serving clients since 2007, as RE/MAX until 2015 and as CENTURY 21 since then.',
+    isletme: 'Business Administration', lisans: 'Bachelor’s degree',
+    adalet: 'Justice', onLisans: 'Associate degree',
     odullerim: 'My awards',
     odulIslem: 'Second in number of transactions', odulCiro: 'Second in turnover',
     odulFoto2025: 'Award for second place in number of transactions, 2025, Mevlüt Durmazer',
@@ -84,7 +86,20 @@
     belgeler: 'My certificates',
     belgelerNot: 'The three frames below are samples. Once you send your certificates, yours will appear here.',
     belgeYetki: 'Licence', belgeMeslek: 'Professional qualification', belgeEgitim: 'Training certificate',
-    egitimler: 'Training and events',
+    sertifikalar: 'Training and professional certificates',
+    powerStart: 'Real estate consultancy and professional sales training',
+    degerlemeEgitim: 'Property Valuation Training',
+    degerlemeAciklama: 'Property price analysis and valuation',
+    acpEgitim: 'Accredited commercial real estate professional training',
+    saatEgitim: '120-Hour Real Estate Training',
+    saatAciklama: 'Vocational training in real estate consultancy',
+    mykSeviye: 'MYK Level 5',
+    mykEgitim: 'Responsible Real Estate Consultant vocational qualification training and certificate',
+    sertifikaNot: 'I hold certificates for all of the training listed above.',
+    uyelikler: 'Professional memberships and representation',
+    tugemUyelik: 'Member of Tüm Girişimci Emlak Müşavirleri Derneği, an association of real estate consultants',
+    networkTemsil: 'Beyoğlu Representative',
+    egitimler: 'Events I have attended',
     etkinlikAgustos: 'Golden Day, August', etkinlikCeyrek: 'Golden Day, third quarter',
     etkinlikFon: 'Fund launch for real estate professionals, Istanbul', etkinlikFonTarih: '27 May 2025',
     demo: 'Demo design',
@@ -348,7 +363,7 @@
   var waVarsayilan = waMesaj.textContent;
 
   var waDaire = document.querySelector('.wa-daire');
-  var waEngeller = hepsi('.detay-giris .dugme, .bolge-manset .dugme, #mesaj-form [type="submit"]');
+  var waEngeller = hepsi('.giris-sonrasi .dugme, .detay-giris .dugme, .bolge-manset .dugme, #mesaj-form [type="submit"]');
 
   function waDaireyiGuncelle() {
     if (!waDaire || !waEngeller.length) return;

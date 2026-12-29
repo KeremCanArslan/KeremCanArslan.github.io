@@ -117,16 +117,17 @@ h1 span{display:block}
 .giris h1{max-width:none;font-family:inherit;font-weight:800;line-height:1.08;letter-spacing:-.012em;white-space:nowrap}
 .giris-unvan{color:var(--altin);font-weight:700;line-height:1.025}
 .giris-tecrube{line-height:1.12}
-.giris-kariyer{grid-area:kariyer;display:grid;grid-template-columns:minmax(0,48fr) minmax(0,52fr);align-items:center;border:1.5px solid var(--altin);background:rgb(0 0 0 / .7);text-align:center}
+.giris-ofis{position:absolute;left:48%;top:0;transform:translate(-50%,-50%);padding-inline:.7em;color:var(--altin);background:var(--siyah);font-size:.8125rem;font-weight:600;line-height:1.1;white-space:nowrap}
+.giris-kariyer{position:relative;grid-area:kariyer;display:grid;grid-template-columns:minmax(0,48fr) minmax(0,52fr);align-items:center;border:1.5px solid var(--altin);background:rgb(0 0 0 / .7);text-align:center}
 .giris-marka{position:relative;display:flex;min-width:0;align-items:center;justify-content:center}
 .giris-marka>div{min-width:0;line-height:1.1}
 .giris-marka-yazi{max-width:100%;height:1.25rem;object-fit:contain;margin-inline:auto}
-.giris-c21::before{content:"";position:absolute;left:0;top:9%;height:82%;border-left:1px solid var(--altin)}
+.giris-c21::before{content:"";position:absolute;left:0;top:18%;height:66%;border-left:1px solid var(--altin)}
 .giris-dugme{grid-area:dugme;display:grid}
 .giris-dugme .dugme{min-width:0;min-height:44px;padding:0 .5em;gap:.48em;border-radius:.64em;font-weight:700}
 .giris-dugme .dugme-cizgi{border-width:1.5px;color:#fff;background:rgb(0 0 0 / .6)}
 .giris-dugme svg{width:1.35em;height:1.35em;flex:none}
-.giris-dugme a svg,.giris-serit svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.giris-dugme svg,.giris-serit svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .giris-dugme a svg:last-child{width:1.1em}
 @media (hover:hover){
   .giris-dugme .dugme-cizgi:hover{color:var(--siyah);background:var(--altin)}
@@ -157,6 +158,7 @@ h1 span{display:block}
   .giris h1{margin-top:calc(1.42 * var(--b));font-size:calc(4.79 * var(--b))}
   .giris-unvan{margin-top:calc(.6 * var(--b));font-size:calc(2.75 * var(--b))}
   .giris-tecrube{margin-top:calc(.97 * var(--b));font-size:calc(2.034 * var(--b))}
+  .giris-ofis{font-size:max(13px,calc(1.2 * var(--b)))}
   .giris-kariyer{height:calc(7 * var(--b));margin-top:calc(1.45 * var(--b));border-radius:calc(.96 * var(--b));font-size:calc(1.555 * var(--b))}
   .giris-marka{gap:calc(1.07 * var(--b))}
   .giris-remax .giris-amblem{height:calc(6.5 * var(--b));width:auto}
@@ -242,7 +244,7 @@ h1 span{display:block}
   .giris-dugme{gap:8px;margin:12px calc(var(--sabit-kenar) + env(safe-area-inset-right)) calc(var(--sabit-kenar) + env(safe-area-inset-bottom)) calc(var(--sabit-kenar) + env(safe-area-inset-left))}
   .giris-dugme a{height:52px}
   .giris-dugme button{height:var(--sabit-boy);margin-left:calc(var(--sabit-boy) + var(--sabit-bosluk))}
-  .giris-dugme button svg{display:none}
+  .giris-tecrube span{display:inline-block}
   .giris-kariyer{align-self:center;height:76px;margin-inline:var(--giris-kenar)}
   .giris-serit span{font-size:clamp(.875rem,2.6vw,1.0625rem)}
 }
@@ -392,6 +394,11 @@ h1 span{display:block}
 .belge p{display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem .75rem;margin-top:.85rem}
 .egitimler{margin-top:clamp(2rem,3.5vw,3.25rem);border-top:1px solid var(--cizgi)}
 .egitimler li{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.5fr) 8rem;gap:.25rem 1rem;align-items:baseline;padding-block:1rem;border-bottom:1px solid var(--cizgi)}
+.egitimler-iki li{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+.egitimler-iki li>span:last-child{color:var(--ikincil)}
+.egitim-not{margin-top:1.25rem}
+.kim-uyelik{margin-top:clamp(2.5rem,5vw,4rem)}
+.kim-uyelik .egitimler{margin-top:1.25rem}
 
 /* Alt bilgi */
 .alt{border-top:1px solid var(--cizgi)}
@@ -412,6 +419,7 @@ dialog:not([open]){display:none}
 .pencere-ic{padding:clamp(1.5rem,5vw,3rem)}
 .pencere h2{font-size:clamp(2rem,4vw,2.75rem);line-height:1.08}
 .pencere p{margin-top:1rem}
+.pencere .tel-ornek{color:var(--altin);font-size:1.5rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums}
 .pencere .ornek{margin:0 0 .75rem}
 .pencere blockquote{margin-top:1.25rem;padding:1.125rem 1.25rem;border:1px solid var(--cizgi);border-radius:2px;background:#17140f;font-size:1.125rem}
 .pencere .dugme{margin-top:2rem;min-width:8.5rem}
@@ -547,6 +555,7 @@ dialog:not([open]){display:none}
   .harita-cerceve{min-height:22rem}
   .belgeler{grid-template-columns:minmax(0,1fr)}
   .egitimler li{grid-template-columns:minmax(0,1fr) auto}
+  .egitimler-iki li{grid-template-columns:minmax(0,1fr)}
   .egitimler li>span:first-child{grid-column:1/-1}
   .oduller li{grid-template-columns:3rem minmax(0,1fr)}
   .oduller li>span:last-child{grid-column:2}
@@ -711,7 +720,7 @@ dialog:not([open]){display:none}
 .sorular details[open] summary::after{content:"−"}
 .sorular details p{max-width:42rem;padding-bottom:1.25rem;color:var(--ikincil)}
 .mesaj{max-width:56rem;margin-top:clamp(2.5rem,6vw,5rem);padding-top:clamp(1.5rem,3vw,2.5rem);border-top:1px solid var(--cizgi)}
-.mesaj h3,.belge-dogrula h3{font:300 clamp(1.75rem,3vw,2.5rem)/1.15 var(--serif)}
+.mesaj h3,.belge-dogrula h3,.kim-uyelik h3{font:300 clamp(1.75rem,3vw,2.5rem)/1.15 var(--serif)}
 .mesaj-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem 1.5rem;margin-top:1.25rem}
 .mesaj-genis{grid-column:1/-1}
 .mesaj-form label{display:block;margin-bottom:.25rem}
