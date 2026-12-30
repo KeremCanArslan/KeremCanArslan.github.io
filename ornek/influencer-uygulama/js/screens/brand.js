@@ -1,0 +1,821 @@
+import { TYPES } from '../config.js';
+import { day, followers, money, pick, t, tn } from '../i18n.js';
+import * as store from '../store.js';
+import * as validate from '../validate.js';
+import { icon } from '../icons.js';
+import {
+  avatarEl, el, isExpired, mailtoHref, metaListEl, orderedFollowerPairs, photoEl, setFieldError,
+} from '../ui.js';
+
+const applicantFilterByAnn = new Map();
+const unseenSnapshotByAnn = new Map();
+let brandEditState = null;
+let planChoice = { brandId: null, key: 'monthly' };
+
+export function clearBrandUiState() {
+  applicantFilterByAnn.clear();
+  unseenSnapshotByAnn.clear();
+  brandEditState = null;
+  planChoice = { brandId: null, key: 'monthly' };
+}
+
+export function renderBrandJoin(ctx, { edit = false } = {}) {
+  const existing = edit ? store.getBrand() : null;
+  if (brandEditState?.id !== existing?.id) brandEditState = null; // typed for another account
+  // Back from the membership step: the own brand is already saved, so the form goes on with that record.
+  const open = store.getBrand();
+  const unfinished = !edit && open && !open.plan && open.id === store.getOwnBrand()?.id ? open : null;
+  const draftKey = unfinished ? `brandJoin:${unfinished.id}` : 'brandJoin';
+  const source = existing || unfinished;
+  const saved = {
+    name: source?.name || '',
+    sector: source?.sector || '',
+    city: source?.city || '',
+    email: source?.email || '',
+  };
+  const draft = edit
+    ? (brandEditState || { id: existing?.id, ...saved })
+    : (store.getDraft(draftKey) || saved);
+
+  if (edit) brandEditState = { ...draft };
+
+  const saveLocal = () => {
+    if (edit) brandEditState = { ...draft };
+    else ctx.writeDraft(draftKey, draft);
+  };
+
+  const nameErr = el('p', { id: 'bj-name-err', class: 'field__err', role: 'alert' });
+  const nameInput = el('input', {
+    id: 'bj-name',
+    name: 'organization',
+    type: 'text',
+    class: 'input',
+    autocomplete: 'organization',
+    enterkeyhint: 'next',
+    placeholder: t('brandJoin.namePh'),
+    value: draft.name || '',
+    onInput: (e) => {
+      draft.name = e.target.value;
+      saveLocal();
+      if (nameErr.textContent && !validate.name(draft.name)) setFieldError(nameInput, nameErr, null);
+    },
+  });
+
+  const sectorErr = el('p', { id: 'bj-sector-err', class: 'field__err', role: 'alert' });
+  const sectorBtns = [];
+  const sectorWrap = el('div', {
+    class: 'chip-wrap',
+    role: 'group',
+    'aria-labelledby': 'bj-sector-label',
+    'aria-describedby': 'bj-sector-err',
+  });
+  for (const type of TYPES) {
+    const btn = el('button', {
+      type: 'button',
+      class: 'chip',
+      'aria-pressed': String(draft.sector === type),
+      text: t(`type.${type}`),
+      onClick: () => {
+        draft.sector = type;
+        saveLocal();
+        for (const item of sectorBtns) item.el.setAttribute('aria-pressed', String(item.type === type));
+        sectorErr.textContent = '';
+      },
+    });
+    sectorBtns.push({ el: btn, type });
+    sectorWrap.appendChild(btn);
+  }
+
+  const cityErr = el('p', { id: 'bj-city-err', class: 'field__err', role: 'alert' });
+  const cityInput = el('input', {
+    id: 'bj-city',
+    name: 'city',
+    type: 'text',
+    class: 'input',
+    autocomplete: 'address-level2',
+    enterkeyhint: 'next',
+    value: draft.city || '',
+    onInput: (e) => {
+      draft.city = e.target.value;
+      saveLocal();
+      if (cityErr.textContent && !validate.city(draft.city)) setFieldError(cityInput, cityErr, null);
+    },
+  });
+
+  const emailHelpId = 'bj-email-help';
+  const emailErr = el('p', { id: 'bj-email-err', class: 'field__err', role: 'alert' });
+  const emailInput = el('input', {
+    id: 'bj-email',
+    name: 'email',
+    type: 'email',
+    inputmode: 'email',
+    class: 'input',
+    autocomplete: 'email',
+    spellcheck: 'false',
+    autocapitalize: 'none',
+    enterkeyhint: 'done',
+    'aria-describedby': emailHelpId,
+    dataset: { helpId: emailHelpId },
+    value: draft.email || '',
+    onInput: (e) => {
+      draft.email = e.target.value;
+      saveLocal();
+      if (emailErr.textContent && !validate.email(draft.email)) setFieldError(emailInput, emailErr, null);
+    },
+  });
+
+  let submitting = false;
+  const formId = 'brand-join-form';
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const eName = validate.name(draft.name);
+    const eSector = TYPES.includes(draft.sector) ? null : 'err.choose';
+    const eCity = validate.city(draft.city);
+    const eEmail = validate.email(draft.email);
+
+    setFieldError(nameInput, nameErr, eName, { max: 60 });
+    sectorErr.textContent = eSector ? t(eSector) : '';
+    setFieldError(cityInput, cityErr, eCity, { max: 60 });
+    setFieldError(emailInput, emailErr, eEmail);
+
+    if (eName) { nameInput.focus(); return; }
+    if (eSector) { sectorBtns[0].el.focus(); return; }
+    if (eCity) { cityInput.focus(); return; }
+    if (eEmail) { emailInput.focus(); return; }
+
+    submitting = true;
+    const details = {
+      name: draft.name.trim(),
+      sector: draft.sector,
+      city: draft.city.trim(),
+      email: draft.email.trim(),
+    };
+    if (edit) {
+      store.updateBrand(details);
+      brandEditState = null;
+      ctx.showToast(t('account.saved'), { persistNextNav: true });
+      ctx.returnTo('/brand/account');
+    } else {
+      if (unfinished) store.updateBrand(details);
+      else store.createBrand(details);
+      ctx.clearDraftSilent(draftKey);
+      ctx.navigate('/brand/join/plan');
+    }
+  };
+
+  const fields = [
+    !edit ? el('button', {
+      type: 'button',
+      class: 'shortcut-card',
+      onClick: () => {
+        store.useSampleBrand();
+        ctx.clearDraftSilent(draftKey);
+        ctx.navigate('/brand/mine');
+      },
+    }, [
+      el('div', {}, [
+        el('div', { class: 'shortcut-card__title', text: t('brandJoin.sample') }),
+        el('div', { class: 'shortcut-card__sub', text: t('brandJoin.sampleSub') }),
+      ]),
+      icon('chevronRight', 20),
+    ]) : null,
+    el('div', { class: 'field' }, [
+      el('label', { class: 'field__label', for: 'bj-name', text: t('brandJoin.name') }),
+      nameInput,
+      nameErr,
+    ]),
+    el('div', { class: 'field' }, [
+      el('span', { id: 'bj-sector-label', class: 'field__label', text: t('brandJoin.sector') }),
+      sectorWrap,
+      sectorErr,
+    ]),
+    el('div', { class: 'field' }, [
+      el('label', { class: 'field__label', for: 'bj-city', text: t('brandJoin.city') }),
+      cityInput,
+      cityErr,
+    ]),
+    el('div', { class: 'field' }, [
+      el('label', { class: 'field__label', for: 'bj-email', text: t('brandJoin.email') }),
+      emailInput,
+      emailErr,
+      el('p', { id: emailHelpId, class: 'field__hint', text: t('brandJoin.emailHelp') }),
+    ]),
+  ];
+
+  const content = el('div', {}, [
+    el('div', { class: 'top-nav' }, [
+      el('button', {
+        type: 'button',
+        class: 'icon-btn',
+        'aria-label': t('common.back'),
+        onClick: () => ctx.goBack(edit ? '/brand/account' : '/'),
+      }, icon('back', 20)),
+    ]),
+    el('div', { class: 'page-head' }, [
+      el('h1', { class: 'page-title', tabindex: '-1', text: edit ? t('account.edit') : t('brandJoin.title') }),
+    ]),
+    el('form', { id: formId, class: 'form-body', novalidate: true, onSubmit: handleSubmit }, fields),
+  ]);
+
+  const dock = el('div', { class: 'dock' },
+    el('div', { class: 'dock__inner' }, [
+      el('button', {
+        type: 'submit',
+        form: formId,
+        class: 'btn btn--primary',
+        text: edit ? t('common.save') : t('common.continue'),
+      }),
+    ]));
+
+  return {
+    title: edit ? t('account.edit') : t('brandJoin.title'),
+    isForm: true,
+    showDemoBar: true,
+    tabs: null,
+    content,
+    dock,
+  };
+}
+
+export function renderBrandPlan(ctx, { isFreshVisit = false } = {}) {
+  const brand = store.getBrand();
+  const isChange = store.hasMembership();
+  // A redraw, for example in another language, keeps what is picked on the screen.
+  if (isFreshVisit || planChoice.brandId !== brand.id) {
+    planChoice = { brandId: brand.id, key: brand.plan || 'monthly' };
+  }
+
+  const cards = [];
+  const planList = el('div', { class: 'plan-list', role: 'radiogroup', 'aria-label': t('plan.title') });
+  for (const key of ['monthly', 'yearly']) {
+    const card = el('button', {
+      type: 'button',
+      class: 'plan-card',
+      role: 'radio',
+      'aria-checked': String(planChoice.key === key),
+      onClick: () => {
+        planChoice.key = key;
+        for (const item of cards) item.el.setAttribute('aria-checked', String(item.key === key));
+      },
+    }, [
+      el('span', { class: 'plan-card__name', text: t(`plan.${key}`) }),
+      el('span', { class: 'plan-card__price', text: t('plan.price') }),
+    ]);
+    cards.push({ el: card, key });
+    planList.appendChild(card);
+  }
+
+  let busy = false;
+  const submit = () => {
+    if (busy) return;
+    busy = true;
+    store.setPlan(planChoice.key);
+    if (isChange) {
+      ctx.showToast(t('account.changed'), { persistNextNav: true });
+      ctx.returnTo('/brand/account');
+    } else {
+      ctx.showToast(t('plan.welcome'), { persistNextNav: true });
+      ctx.navigate('/brand/mine', null, { replace: true });
+    }
+  };
+
+  const content = el('div', {}, [
+    el('div', { class: 'top-nav' }, [
+      el('button', {
+        type: 'button',
+        class: 'icon-btn',
+        'aria-label': t('common.back'),
+        onClick: () => ctx.goBack(isChange ? '/brand/account' : '/brand/join'),
+      }, icon('back', 20)),
+    ]),
+    el('div', { class: 'page-head' }, [
+      el('div', {}, [
+        el('h1', { class: 'page-title', tabindex: '-1', text: t('plan.title') }),
+        el('p', { class: 'page-sub', text: t('plan.text') }),
+      ]),
+    ]),
+    el('div', { class: 'form-body' }, [
+      planList,
+      el('ul', { class: 'check-list' }, ['plan.f1', 'plan.f2', 'plan.f3'].map(k =>
+        el('li', { class: 'check-list__item' }, [icon('check', 18), el('span', { text: t(k) })]))),
+      el('p', { class: 'muted-copy', text: t('plan.note') }),
+    ]),
+  ]);
+
+  const dock = el('div', { class: 'dock' },
+    el('div', { class: 'dock__inner' }, [
+      el('button', {
+        type: 'button',
+        class: 'btn btn--primary',
+        text: isChange ? t('common.save') : t('plan.start'),
+        onClick: submit,
+      }),
+    ]));
+
+  return {
+    title: t('plan.title'),
+    isForm: true,
+    showDemoBar: true,
+    tabs: null,
+    content,
+    dock,
+  };
+}
+
+export function renderBrandMine(ctx) {
+  const list = store.myAnnouncements();
+
+  const header = el('div', { class: `page-head ${list.length ? 'page-head--stack' : ''}`.trim() }, [
+    el('h1', { class: 'page-title', tabindex: '-1', text: t('mine.title') }),
+    list.length ? el('button', {
+      type: 'button',
+      class: 'btn btn--primary btn--inline',
+      text: t('mine.post'),
+      onClick: () => {
+        ctx.clearJustPosted();
+        ctx.navigate('/brand/new/1');
+      },
+    }) : null,
+  ]);
+
+  let body;
+  if (!list.length) {
+    body = el('div', { class: 'empty-box' }, [
+      el('h2', { class: 'empty-box__title', text: t('mine.emptyTitle') }),
+      el('p', { class: 'muted-copy', text: t('mine.emptyText') }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn--primary',
+        text: t('mine.post'),
+        onClick: () => {
+          ctx.clearJustPosted();
+          ctx.navigate('/brand/new/1');
+        },
+      }),
+    ]);
+  } else {
+    body = el('div', { class: 'ann-list' }, list.map((ann, idx) => {
+      const counts = ann.counts;
+      const pills = [
+        el('span', { class: 'muted-copy num', text: tn('mine.count', counts.total) }),
+      ];
+      if (counts.unseen > 0) {
+        pills.push(el('span', { class: 'pill pill--pink', text: tn('mine.new', counts.unseen) }));
+      }
+      if (!ann.open) {
+        pills.push(el('span', { class: 'pill pill--stone', text: t('mine.closed') }));
+      }
+
+      return el('article', { class: 'ann-item' }, [
+        el('a', {
+          class: 'ann-item__link',
+          href: `#/brand/a/${ann.id}`,
+          onClick: (e) => {
+            e.preventDefault();
+            ctx.navigate(`/brand/a/${ann.id}`);
+          },
+        }, [
+          el('div', { class: 'ann-photo' }, photoEl(ann.photo, { eager: idx < 2 })),
+          el('div', { class: 'ann-body' }, [
+            el('h2', { class: 'ann-title', text: pick(ann.title) }),
+            metaListEl([
+              t('find.budgetShort', { x: money(ann.budget) }),
+              t('find.minShort', { x: followers(ann.min) }),
+              t(`platform.${ann.platform}`),
+              t('find.byShort', { x: day(ann.deadline) }),
+            ]),
+          ]),
+          el('div', { class: 'mine-meta' }, pills),
+        ]),
+      ]);
+    }));
+  }
+
+  return {
+    title: t('mine.title'),
+    showDemoBar: true,
+    tabs: 'brand',
+    activeTab: 'mine',
+    content: el('div', {}, [header, body]),
+  };
+}
+
+export function renderBrandPosted(ctx, annId) {
+  const ann = store.announcement(annId);
+  if (!ann) return null;
+
+  const actions = [];
+  if (!ctx.lockedRole) {
+    actions.push(el('button', {
+      type: 'button',
+      class: 'btn btn--primary',
+      text: t('post.seeAsInfluencer'),
+      onClick: () => {
+        if (!store.getInfluencer()) store.useSampleInfluencer();
+        ctx.navigate(`/influencer/a/${ann.id}`);
+      },
+    }));
+  }
+  actions.push(el('button', {
+    type: 'button',
+    class: ctx.lockedRole ? 'btn btn--primary' : 'btn btn--secondary',
+    text: t('post.seeIt'),
+    onClick: () => ctx.navigate(`/brand/a/${ann.id}`),
+  }));
+
+  const preview = el('div', { class: 'preview-box' }, [
+    el('div', { class: 'ann-photo' }, photoEl(ann.photo, { eager: true })),
+    el('div', { class: 'ann-body' }, [
+      el('div', { class: 'ann-brand', text: ann.brand.name }),
+      el('div', { class: 'ann-title', text: pick(ann.title) }),
+      metaListEl([
+        t('find.budgetShort', { x: money(ann.budget) }),
+        t('find.minShort', { x: followers(ann.min) }),
+        t(`platform.${ann.platform}`),
+        t('find.byShort', { x: day(ann.deadline) }),
+      ]),
+    ]),
+  ]);
+
+  const content = el('div', { class: 'state-screen state-screen--posted' }, [
+    el('span', { class: 'state-badge', 'aria-hidden': 'true' }, icon('check', 24)),
+    el('h1', { class: 'page-title', tabindex: '-1', text: t('post.published') }),
+    el('p', { class: 'muted-copy', text: t('post.publishedText') }),
+    preview,
+    el('div', { class: 'stack-actions' }, actions),
+  ]);
+
+  return {
+    title: t('post.published'),
+    showDemoBar: true,
+    tabs: 'brand',
+    activeTab: 'mine',
+    content,
+  };
+}
+
+let changingDecisionAppId = null;
+
+export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
+  const ann = store.announcement(annId);
+  if (!ann || !ann.own) return null;
+
+  const apps = store.applicationsFor(ann.id);
+  if (isFreshVisit) {
+    changingDecisionAppId = null;
+    unseenSnapshotByAnn.delete(ann.id);
+  }
+  // Rows stay marked as new until the screen is left, also those that arrive while it is open.
+  const unseenIds = unseenSnapshotByAnn.get(ann.id) || new Set();
+  unseenSnapshotByAnn.set(ann.id, unseenIds);
+  const arrived = apps.filter(a => !a.seenByBrand);
+  if (arrived.length) {
+    for (const app of arrived) unseenIds.add(app.id);
+    ctx.silentStore(() => store.markBrandSeen(ann.id));
+  }
+
+  const counts = {
+    all: apps.length,
+    pending: apps.filter(a => a.status === 'pending').length,
+    accepted: apps.filter(a => a.status === 'accepted').length,
+    declined: apps.filter(a => a.status === 'declined').length,
+  };
+  const currentFilter = applicantFilterByAnn.get(ann.id) || 'all';
+  const filteredApps = currentFilter === 'all' ? apps : apps.filter(a => a.status === currentFilter);
+
+  const filterChips = [
+    { key: 'all', label: t('find.all'), count: counts.all },
+    { key: 'pending', label: t('detail.waiting'), count: counts.pending },
+    { key: 'accepted', label: t('detail.accepted'), count: counts.accepted },
+    { key: 'declined', label: t('detail.declined'), count: counts.declined },
+  ];
+
+  const decide = (app, status) => {
+    ctx.holdTaps();
+    const prev = app.status;
+    changingDecisionAppId = null;
+    if (!store.setStatus(app.id, status)) {
+      ctx.rerenderCurrent(); // same decision again: only the buttons close
+      return;
+    }
+    const toastKey = status === 'accepted' ? 'app.acceptedToast' : 'app.declinedToast';
+    ctx.showToast(t(toastKey, { name: app.influencer.name }), {
+      actionLabel: t('common.undo'),
+      onAction: () => {
+        store.setStatus(app.id, prev, status);
+        ctx.rerenderCurrent();
+      },
+    });
+  };
+
+  const renderApplicantRow = (app) => {
+    const inf = app.influencer;
+    const noteText = pick(app.note).trim();
+    const isUnseen = unseenIds.has(app.id);
+    const isEditing = changingDecisionAppId === app.id;
+    const followerPairs = orderedFollowerPairs(inf.followers, ann.platform);
+
+    const rows = [
+      el('div', { class: 'applicant-top' }, [
+        avatarEl(inf, { pink: true }),
+        el('div', { class: 'applicant-info' }, [
+          el('div', { class: 'applicant-name-row' }, [
+            el('span', { class: 'applicant-name', text: inf.name }),
+            isUnseen ? el('span', { class: 'pill pill--pink', text: t('common.new') }) : null,
+          ]),
+          metaListEl([inf.city, t(`type.${inf.type}`)]),
+        ]),
+      ]),
+      el('div', { class: 'applicant-followers' }, followerPairs.map(pair => el('span', {
+        class: pair.primary ? 'applicant-followers__primary' : '',
+        text: t('app.followersOn', {
+          n: followers(pair.count),
+          platform: t(`platform.${pair.platform}`),
+        }),
+      }))),
+      el('p', {
+        class: noteText ? 'body-copy' : 'muted-copy',
+        text: noteText || t('app.noNote'),
+      }),
+    ];
+
+    if (app.status === 'pending' || isEditing) {
+      rows.push(el('div', { class: 'btn-row' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn--secondary btn--inline',
+          text: t('app.decline'),
+          onClick: () => decide(app, 'declined'),
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn--primary btn--inline',
+          text: t('app.accept'),
+          onClick: () => decide(app, 'accepted'),
+        }),
+      ]));
+      if (isEditing) {
+        rows.push(el('button', {
+          type: 'button',
+          class: 'btn-link',
+          text: t('common.cancel'),
+          onClick: () => {
+            changingDecisionAppId = null;
+            ctx.rerenderCurrent();
+          },
+        }));
+      }
+    } else if (app.status === 'accepted') {
+      rows.push(el('div', { class: 'contact-box contact-box--pink' }, [
+        el('span', { class: 'contact-box__label', text: t('app.acceptedBy', { name: inf.name }) }),
+        el('span', { class: 'contact-box__label', text: t('app.contact') }),
+        el('a', {
+          class: 'contact-box__mail',
+          href: mailtoHref(inf.email),
+          text: inf.email,
+        }),
+      ]));
+      rows.push(el('div', { class: 'inline-actions' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn-link',
+          text: t('app.change'),
+          onClick: () => {
+            changingDecisionAppId = app.id;
+            ctx.rerenderCurrent();
+          },
+        }),
+        !ctx.lockedRole ? el('button', {
+          type: 'button',
+          class: 'btn-link',
+          text: t('app.seeAsInfluencer'),
+          onClick: () => {
+            store.useInfluencerForDemo(inf.id);
+            ctx.navigate(`/influencer/a/${ann.id}`);
+          },
+        }) : null,
+      ]));
+    } else if (app.status === 'declined') {
+      rows.push(el('div', { class: 'contact-box' }, [
+        el('span', { class: 'contact-box__label', text: t('app.declinedBy', { name: inf.name }) }),
+      ]));
+      rows.push(el('div', { class: 'inline-actions' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn-link',
+          text: t('app.change'),
+          onClick: () => {
+            changingDecisionAppId = app.id;
+            ctx.rerenderCurrent();
+          },
+        }),
+        !ctx.lockedRole ? el('button', {
+          type: 'button',
+          class: 'btn-link',
+          text: t('app.seeAsInfluencer'),
+          onClick: () => {
+            store.useInfluencerForDemo(inf.id);
+            ctx.navigate(`/influencer/a/${ann.id}`);
+          },
+        }) : null,
+      ]));
+    }
+
+    return el('article', { class: 'applicant-row' }, rows);
+  };
+
+  let applicantsBody;
+  if (!apps.length) {
+    applicantsBody = el('div', { class: 'empty-box' }, [
+      el('h3', { class: 'empty-box__title', text: t('detail.noApps') }),
+      el('p', { class: 'muted-copy', text: t('detail.noAppsText') }),
+      !ctx.lockedRole && ann.open ? el('button', {
+        type: 'button',
+        class: 'btn btn--secondary',
+        text: t('detail.applyAsInfluencer'),
+        onClick: () => {
+          if (!store.getInfluencer()) store.useSampleInfluencer();
+          ctx.navigate(`/influencer/a/${ann.id}`);
+        },
+      }) : null,
+    ]);
+  } else if (!filteredApps.length) {
+    applicantsBody = el('div', { class: 'empty-box' }, [
+      el('p', { class: 'muted-copy', text: t('detail.noneHere') }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn--secondary btn--compact',
+        text: t('common.showAll'),
+        onClick: () => {
+          applicantFilterByAnn.set(ann.id, 'all');
+          ctx.rerenderCurrent();
+        },
+      }),
+    ]);
+  } else {
+    applicantsBody = el('div', { class: 'applicant-list' }, filteredApps.map(renderApplicantRow));
+  }
+
+  const expired = isExpired(ann.deadline);
+  const manageActions = [];
+  if (ann.open) {
+    manageActions.push(el('button', {
+      type: 'button',
+      class: 'btn btn--secondary',
+      text: t('detail.closeAnn'),
+      onClick: () => {
+        ctx.holdTaps();
+        if (store.closeAnnouncement(ann.id)) ctx.showToast(t('detail.closedToast'));
+      },
+    }));
+  } else if (!expired) {
+    manageActions.push(el('button', {
+      type: 'button',
+      class: 'btn btn--secondary',
+      text: t('detail.reopenAnn'),
+      onClick: () => {
+        ctx.holdTaps();
+        if (store.reopenAnnouncement(ann.id)) ctx.showToast(t('detail.reopenedToast'));
+      },
+    }));
+  }
+
+  const content = el('div', {}, [
+    el('div', { class: 'top-nav top-nav--lined' }, [
+      el('button', {
+        type: 'button',
+        class: 'icon-btn',
+        'aria-label': t('common.back'),
+        onClick: () => ctx.goBack('/brand/mine'),
+      }, icon('back', 20)),
+      el('div', { class: 'top-nav__text' }, [
+        el('h1', { class: 'top-nav__title', tabindex: '-1', text: pick(ann.title) }),
+        el('p', { class: 'top-nav__sub num', text: tn('mine.count', apps.length) }),
+      ]),
+    ]),
+    el('div', { class: 'brand-detail-photo' }, photoEl(ann.photo, { eager: true })),
+    !ann.open ? el('div', { class: 'fit-strip fit-strip--neutral', text: t('detail.closedInfo') }) : null,
+    el('div', { class: 'brand-detail-facts' }, [
+      metaListEl([
+        t('find.budgetShort', { x: money(ann.budget) }),
+        t('find.minShort', { x: followers(ann.min) }),
+        t(`platform.${ann.platform}`),
+        t('find.byShort', { x: day(ann.deadline) }),
+      ]),
+    ]),
+    el('section', {}, [
+      el('div', { class: 'applicants-head' }, [
+        el('h2', { class: 'applicants-title', text: t('detail.applicants') }),
+      ]),
+      apps.length ? el('div', {
+        class: 'chip-scroller',
+        role: 'group',
+        'aria-label': t('detail.applicants'),
+        dataset: { scrollerKey: `brand-apps-${ann.id}` },
+      },
+        filterChips.map(chip => el('button', {
+          id: `brand-app-chip-${chip.key}`,
+          type: 'button',
+          class: 'chip',
+          'aria-pressed': String(currentFilter === chip.key),
+          onClick: () => {
+            applicantFilterByAnn.set(ann.id, chip.key);
+            ctx.rerenderCurrent();
+          },
+        }, [
+          el('span', { text: chip.label }),
+          el('span', { class: 'chip-count', text: String(chip.count) }),
+        ]))) : null,
+      applicantsBody,
+      apps.length ? el('p', { class: 'applicants-note', text: t('app.statement') }) : null,
+    ]),
+    el('div', { class: 'form-body brand-detail-manage' }, [
+      el('section', {}, [
+        el('h2', { class: 'section-label', text: t('post.desc') }),
+        el('p', { class: 'muted-copy', text: pick(ann.desc) }),
+      ]),
+      ...manageActions,
+    ]),
+  ]);
+
+  return {
+    title: pick(ann.title),
+    showDemoBar: true,
+    tabs: 'brand',
+    activeTab: 'mine',
+    content,
+  };
+}
+
+export function renderBrandAccount(ctx) {
+  const brand = store.getBrand();
+  if (!brand) return null;
+
+  const content = el('div', {}, [
+    el('div', { class: 'page-head' }, [
+      el('h1', { class: 'page-title', tabindex: '-1', text: t('account.title') }),
+    ]),
+    el('div', { class: 'profile-head' }, [
+      avatarEl(brand, { large: true, pink: true }),
+      el('div', { class: 'applicant-info' }, [
+        el('div', { class: 'ann-title', text: brand.name }),
+        metaListEl([t(`type.${brand.sector}`), brand.city]),
+      ]),
+    ]),
+    el('section', { class: 'profile-section' }, [
+      el('h2', { class: 'section-label', text: t('account.membership') }),
+      el('div', { class: 'kv-list' }, [
+        el('div', { class: 'kv-row' }, [
+          el('span', { class: 'kv-row__k', text: t(`plan.${brand.plan || 'monthly'}`) }),
+          el('span', { class: 'pill pill--pink', text: t('account.active') }),
+        ]),
+      ]),
+      el('button', {
+        type: 'button',
+        class: 'btn btn--secondary',
+        text: t('account.change'),
+        onClick: () => ctx.navigate('/brand/join/plan'),
+      }),
+    ]),
+    el('section', { class: 'profile-section' }, [
+      el('h2', { class: 'section-label', text: t('account.details') }),
+      el('dl', { class: 'kv-list' }, [
+        el('div', { class: 'kv-row' }, [
+          el('dt', { class: 'kv-row__k', text: t('brandJoin.name') }),
+          el('dd', { class: 'kv-row__v', text: brand.name }),
+        ]),
+        el('div', { class: 'kv-row' }, [
+          el('dt', { class: 'kv-row__k', text: t('brandJoin.sector') }),
+          el('dd', { class: 'kv-row__v', text: t(`type.${brand.sector}`) }),
+        ]),
+        el('div', { class: 'kv-row' }, [
+          el('dt', { class: 'kv-row__k', text: t('brandJoin.city') }),
+          el('dd', { class: 'kv-row__v', text: brand.city }),
+        ]),
+        el('div', { class: 'kv-row' }, [
+          el('dt', { class: 'kv-row__k', text: t('brandJoin.email') }),
+          el('dd', { class: 'kv-row__v', text: brand.email }),
+        ]),
+      ]),
+      el('button', {
+        type: 'button',
+        class: 'btn btn--secondary',
+        text: t('account.edit'),
+        onClick: () => {
+          brandEditState = null;
+          ctx.navigate('/brand/account/edit');
+        },
+      }),
+    ]),
+  ]);
+
+  return {
+    title: t('account.title'),
+    showDemoBar: true,
+    tabs: 'brand',
+    activeTab: 'account',
+    content,
+  };
+}

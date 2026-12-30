@@ -1,0 +1,249 @@
+/* Computer presentation stage (>= 600px) */
+.stage {
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  background: var(--stage-bg);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 28px;
+  overflow: hidden;
+}
+
+.stage__inner {
+  width: 100%;
+  max-width: 1360px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+}
+
+.stage__info {
+  flex: 1 1 280px;
+  max-width: 360px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stage__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stage__app {
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+.stage__logo-note {
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.stage__title {
+  font-size: clamp(1.75rem, 2.8vw, 2.75rem);
+  line-height: 1.08;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  white-space: pre-line;
+}
+
+.stage__text {
+  font-size: 1rem;
+  line-height: 1.48;
+  color: var(--ink-2);
+}
+
+.stage__controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.stage__lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 2px;
+}
+
+.stage__lang .lang-pill {
+  min-height: 40px;
+}
+
+.stage__restart {
+  width: auto;
+  min-height: 44px;
+  padding: 10px 18px;
+  font-size: 0.9375rem;
+}
+
+.stage__notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.stage__phones {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.phone-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.phone-col__caption {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-2);
+}
+
+.phone-frame {
+  width: 410px;
+  height: min(820px, calc(100dvh - 40px));
+  padding: 10px;
+  border-radius: 44px;
+  background: var(--ink);
+  display: flex;
+}
+
+.stage--dual .phone-frame {
+  height: min(820px, calc(100dvh - 56px));
+}
+
+.phone-frame__screen {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 34px;
+  background: var(--paper);
+  display: block;
+}
+
+/* Tablet / medium desktop (700px..899px): side-by-side, fits viewport without page scroll */
+@media (min-width: 700px) and (max-width: 899px) {
+  .stage {
+    padding: 16px 20px;
+  }
+  .stage__inner {
+    gap: 20px;
+  }
+  .stage__info {
+    flex: 1 1 220px;
+    max-width: 320px;
+    gap: 14px;
+  }
+  .stage__title {
+    font-size: clamp(1.375rem, 2.6vw, 1.875rem);
+  }
+  .phone-frame {
+    width: min(410px, 55vw);
+    height: min(820px, calc(100dvh - 36px));
+  }
+}
+
+/* Narrow stage (600px..699px): stack cleanly above single phone */
+@media (max-width: 699px) {
+  .stage {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: 20px 20px 28px;
+    align-items: flex-start;
+  }
+  .stage__inner {
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .stage__info {
+    flex: 0 0 auto;
+    max-width: 460px;
+    width: 100%;
+    gap: 12px;
+  }
+  .stage__title {
+    font-size: 1.875rem;
+  }
+  .stage__controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .phone-frame {
+    height: min(760px, calc(100dvh - 220px));
+    min-height: 560px;
+  }
+}
+
+/* Tight dual-phone desktop (1240px..1340px, e.g. 1240x700) */
+@media (min-width: 1240px) and (max-width: 1340px) {
+  .stage {
+    padding: 12px 20px;
+  }
+  .stage__inner {
+    gap: 20px;
+  }
+  .stage__phones {
+    gap: 16px;
+  }
+  .stage__info {
+    gap: 14px;
+  }
+  .stage__title {
+    font-size: 2rem;
+  }
+}
+
+@media (min-width: 1240px) and (max-height: 760px) {
+  .stage {
+    padding: 10px 20px;
+  }
+  .stage__info {
+    gap: 12px;
+  }
+  .stage__title {
+    font-size: 1.9375rem;
+  }
+  .phone-col {
+    gap: 6px;
+  }
+  .stage--dual .phone-frame {
+    height: min(820px, calc(100dvh - 46px));
+  }
+}
+
+.stage-toast {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.stage-toast .toast {
+  width: auto;
+}

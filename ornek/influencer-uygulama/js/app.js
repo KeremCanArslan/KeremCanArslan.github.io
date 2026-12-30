@@ -1,0 +1,1174 @@
+import { APP_NAME } from './config.js';
+import { t, tn } from './i18n.js';
+import * as store from './store.js';
+import { icon } from './icons.js';
+import { el } from './ui.js';
+import { renderSheetContent } from './sheets.js';
+import { mountStage } from './stage.js';
+import { renderNotFound, renderWelcome } from './screens/welcome.js';
+import {
+  clearBrandUiState, renderBrandAccount, renderBrandDetail, renderBrandJoin, renderBrandMine,
+  renderBrandPlan, renderBrandPosted,
+} from './screens/brand.js';
+import { isPostStep1Valid, isPostStep2Valid, postDraftKey, renderPostStep } from './screens/post.js';
+import {
+  clearInfluencerUiState, isInfJoinStep1Valid, renderInfApplications, renderInfDetail,
+  renderInfFind, renderInfJoinStep1, renderInfJoinStep2, renderInfProfile, renderInfProfileEdit,
+  renderInfSent,
+} from './screens/influencer.js';
+
+store.init();
+
+const root = document.getElementById('root');
+const params = new URLSearchParams(location.search);
+const viewParam = params.get('view'); // 'app' | 'brand' | 'influencer' | null
+
+const TAB_ROOTS = new Set([
+  '/brand/mine',
+  '/brand/account',
+  '/influencer/find',
+  '/influencer/applications',
+  '/influencer/profile',
+]);
+
+function flatText(str) {
+  return String(str || '').replace(/\s*\n+\s*/g, ' ').trim();
+}
+
+function parseHash(rawHash, defaultPath) {
+  const clean = (rawHash || '').replace(/^#/, '');
+  if (!clean) return { path: defaultPath, query: new URLSearchParams() };
+  const qIndex = clean.indexOf('?');
+  const path = (qIndex === -1 ? clean : clean.slice(0, qIndex)) || defaultPath;
+  const query = new URLSearchParams(qIndex === -1 ? '' : clean.slice(qIndex + 1));
+  return { path, query };
+}
+
+function buildHash(path, query) {
+  const qs = query ? query.toString() : '';
+  return `#${path}${qs ? `?${qs}` : ''}`;
+}
+
+// prev: hash of the entry right before this one, null when unknown
+function makeHistoryState(idx, sheet, prev) {
+  return { briefinaIdx: idx, briefinaSheet: Boolean(sheet), briefinaPrev: prev ?? null };
+}
+
+// Returns null for an address that cannot be decoded.
+function safeDecode(text) {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return null;
+  }
+}
+
+function mountPhoneApp(container, lockedRole) {
+  const isLocked = Boolean(lockedRole);
+  const defaultPath = lockedRole === 'brand'
+    ? '/brand/mine'
+    : lockedRole === 'influencer'
+      ? '/influencer/find'
+      : '/';
+
+  // Locked phones always need an account. Returns true when one had to be opened.
+  const ensureLockedAccount = () => {
+    if (lockedRole === 'brand' && !store.getBrand()) return store.useSampleBrand();
+    if (lockedRole === 'influencer' && !store.getInfluencer()) return store.useSampleInfluencer();
+    return false;
+  };
+  ensureLockedAccount();
+
+  let filters = {};
+  let currentPath = null;
+  let currentQuery = new URLSearchParams();
+  let currentScreen = null;
+  let currentSheet = null;
+  let sheetTrigger = null;
+  let suppressStoreEvents = 0;
+  let missedExternalChange = false;
+  let renderedAccount = null;
+  let lastLang = store.getSettings().lang;
+  let justPosted = false;
+
+  // Navigation state: internal stack for locked phones, history.state seq for unlocked
+  const internalStack = [];
+  const scrollByTabRoot = new Map();
+  const scrollByIdx = new Map();
+  let histIdx = 0;
+
+  if (!isLocked) {
+    const initParsed = parseHash(location.hash, defaultPath);
+    if (typeof history.state?.briefinaIdx === 'number') {
+      histIdx = history.state.briefinaIdx;
+    } else {
+      histIdx = 0;
+      history.replaceState(makeHistoryState(0, initParsed.query.get('sheet')), '', location.href);
+    }
+  }
+
+  // Pausable toast state
+  let toastTimer = null;
+  let toastRemaining = 0;
+  let toastStartedAt = 0;
+  let toastPaused = false;
+  let keepToastOnNextNav = false;
+
+  const demoBarEl = el('div', { class: 'demo-bar' });
+  const accountStripEl = el('div', { class: 'account-strip', hidden: true });
+  const scrollEl = el('main', { class: 'app-scroll', id: 'main-content' });
+  const dockSlot = el('div');
+  const tabBarSlot = el('div');
+  const toastHost = el('div', {
+    class: 'toast-host',
+    role: 'status',
+    'aria-live': 'polite',
+    'aria-atomic': 'true',
+  });
+  const dialogEl = el('dialog', { class: 'sheet' });
+
+  const shell = el('div', { class: 'app-shell' }, [
+    demoBarEl,
+    accountStripEl,
+    scrollEl,
+    dockSlot,
+    tabBarSlot,
+    toastHost,
+    dialogEl,
+  ]);
+  container.replaceChildren(shell);
+
+  const setThemeColor = (hex) => {
+    const meta = document.getElementById('theme-color-meta');
+    if (meta) meta.setAttribute('content', hex);
+  };
+
+  const clearToast = () => {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    toastRemaining = 0;
+    toastPaused = false;
+    keepToastOnNextNav = false;
+    toastHost.replaceChildren();
+  };
+
+  const startToastTimer = () => {
+    if (toastPaused || toastRemaining <= 0) return;
+    clearTimeout(toastTimer);
+    toastStartedAt = Date.now();
+    toastTimer = setTimeout(() => {
+      clearToast();
+    }, toastRemaining);
+  };
+
+  const pauseToastTimer = () => {
+    if (toastPaused || !toastTimer) return;
+    toastPaused = true;
+    clearTimeout(toastTimer);
+    toastTimer = null;
+    toastRemaining = Math.max(0, toastRemaining - (Date.now() - toastStartedAt));
+  };
+
+  const resumeToastTimer = () => {
+    if (!toastPaused) return;
+    toastPaused = false;
+    if (toastRemaining <= 0) clearToast();
+    else startToastTimer();
+  };
+
+  const showToast = (message, { actionLabel = null, onAction = null, persistNextNav = false } = {}) => {
+    clearToast();
+    keepToastOnNextNav = Boolean(persistNextNav);
+
+    const actions = [];
+    if (actionLabel && onAction) {
+      actions.push(el('button', {
+        type: 'button',
+        class: 'toast__btn',
+        text: actionLabel,
+        onClick: () => {
+          holdTaps();
+          clearToast();
+          onAction();
+        },
+      }));
+      actions.push(el('button', {
+        type: 'button',
+        class: 'toast__close',
+        'aria-label': t('common.close'),
+        onClick: () => {
+          holdTaps();
+          clearToast();
+        },
+      }, icon('close', 16)));
+    }
+
+    const toastEl = el('div', { class: 'toast' }, [
+      el('span', { text: message }),
+      actions.length ? el('div', { class: 'toast__actions' }, actions) : null,
+    ]);
+
+    let hovered = false;
+    let touched = false;
+    let focused = false;
+    const syncPause = () => {
+      if (hovered || touched || focused) pauseToastTimer();
+      else resumeToastTimer();
+    };
+
+    toastEl.addEventListener('mouseenter', () => { hovered = true; syncPause(); });
+    toastEl.addEventListener('mouseleave', () => { hovered = false; syncPause(); });
+    toastEl.addEventListener('touchstart', () => { touched = true; syncPause(); }, { passive: true });
+    toastEl.addEventListener('touchend', () => { touched = false; syncPause(); }, { passive: true });
+    toastEl.addEventListener('touchcancel', () => { touched = false; syncPause(); }, { passive: true });
+    toastEl.addEventListener('focusin', () => { focused = true; syncPause(); });
+    toastEl.addEventListener('focusout', (e) => {
+      focused = Boolean(e.relatedTarget && toastEl.contains(e.relatedTarget));
+      syncPause();
+    });
+
+    toastHost.replaceChildren(toastEl);
+    toastRemaining = actionLabel ? 8000 : 3500;
+    startToastTimer();
+  };
+
+  const silentStore = (fn) => {
+    suppressStoreEvents++;
+    try {
+      return fn();
+    } finally {
+      suppressStoreEvents--;
+      // A silent write also reads the newest record: what another window added still has to be drawn.
+      if (suppressStoreEvents === 0 && missedExternalChange) {
+        missedExternalChange = false;
+        queueMicrotask(() => onStoreChange(true));
+      }
+    }
+  };
+
+  const saveCurrentScroll = () => {
+    if (!currentPath) return;
+    if (TAB_ROOTS.has(currentPath)) {
+      scrollByTabRoot.set(currentPath, scrollEl.scrollTop);
+    }
+    if (!isLocked) {
+      scrollByIdx.set(histIdx, scrollEl.scrollTop);
+    }
+  };
+
+  const replaceEntry = (target, sheet) => {
+    const entry = isLocked ? null : makeHistoryState(histIdx, sheet, history.state?.briefinaPrev);
+    history.replaceState(entry, '', target);
+  };
+
+  const pushEntry = (target, sheet) => {
+    const prev = buildHash(currentPath || defaultPath, currentQuery);
+    histIdx += 1;
+    history.pushState(makeHistoryState(histIdx, sheet, prev), '', target);
+  };
+
+  const previousHash = () => {
+    if (!isLocked) return histIdx > 0 ? history.state?.briefinaPrev ?? null : null;
+    const prev = internalStack[internalStack.length - 1];
+    return prev ? buildHash(prev.path, new URLSearchParams(prev.queryStr)) : null;
+  };
+
+  const navigate = (path, queryObj = null, { replace = false, force = false, focusHeading = true } = {}) => {
+    saveCurrentScroll();
+    const q = new URLSearchParams();
+    if (queryObj) {
+      for (const [k, v] of Object.entries(queryObj)) {
+        if (v != null && v !== '') q.set(k, String(v));
+      }
+    }
+    const target = buildHash(path, q);
+    const currentTarget = currentPath ? buildHash(currentPath, currentQuery) : null;
+
+    if (isLocked) {
+      if (!replace && currentPath && target !== currentTarget) {
+        internalStack.push({
+          path: currentPath,
+          queryStr: currentQuery.toString(),
+          scrollTop: scrollEl.scrollTop,
+        });
+      }
+      replaceEntry(target);
+      handleRoute({ direction: replace ? 'replace' : 'forward', force, focusHeading });
+      return;
+    }
+
+    if (replace || location.hash === target) {
+      replaceEntry(target, q.get('sheet'));
+      handleRoute({ direction: 'replace', force, focusHeading });
+    } else {
+      pushEntry(target, q.get('sheet'));
+      handleRoute({ direction: 'forward' });
+    }
+  };
+
+  const goBack = (fallbackPath) => {
+    if (isLocked) {
+      if (internalStack.length > 0) {
+        saveCurrentScroll();
+        const prev = internalStack.pop();
+        replaceEntry(buildHash(prev.path, new URLSearchParams(prev.queryStr)));
+        handleRoute({ direction: 'back', restoreScroll: prev.scrollTop });
+      } else {
+        navigate(fallbackPath, null, { replace: true });
+      }
+      return;
+    }
+
+    if (histIdx > 0) {
+      history.back();
+    } else {
+      navigate(fallbackPath, null, { replace: true });
+    }
+  };
+
+  // Leaves a finished form for the screen it was opened from, without listing that screen twice.
+  const returnTo = (path) => {
+    if (previousHash() === buildHash(path, null)) goBack(path);
+    else navigate(path, null, { replace: true });
+  };
+
+  const openSheet = (name, extra = {}) => {
+    sheetTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const basePath = currentPath || defaultPath;
+    const q = new URLSearchParams(currentQuery);
+    q.set('sheet', name);
+    q.delete('id');
+    for (const [k, v] of Object.entries(extra)) {
+      if (v != null) q.set(k, String(v));
+    }
+    const target = buildHash(basePath, q);
+
+    if (isLocked) {
+      internalStack.push({
+        path: basePath,
+        queryStr: currentQuery.toString(),
+        scrollTop: scrollEl.scrollTop,
+      });
+      replaceEntry(target);
+      handleRoute({ direction: 'forward' });
+      return;
+    }
+
+    saveCurrentScroll();
+    pushEntry(target, true);
+    handleRoute({ direction: 'forward' });
+  };
+
+  const replaceSheet = (name, extra = {}) => {
+    const basePath = currentPath || defaultPath;
+    const q = new URLSearchParams(currentQuery);
+    q.set('sheet', name);
+    q.delete('id');
+    for (const [k, v] of Object.entries(extra)) {
+      if (v != null) q.set(k, String(v));
+    }
+    replaceEntry(buildHash(basePath, q), true);
+    handleRoute({ direction: 'replace' });
+  };
+
+  const closeSheet = () => {
+    if (!currentSheet) return;
+    holdTaps();
+    if (isLocked) {
+      if (internalStack.length > 0) {
+        const prev = internalStack.pop();
+        replaceEntry(buildHash(prev.path, new URLSearchParams(prev.queryStr)));
+        handleRoute({ direction: 'back', restoreScroll: prev.scrollTop });
+      } else {
+        const q = new URLSearchParams(currentQuery);
+        q.delete('sheet');
+        q.delete('id');
+        replaceEntry(buildHash(currentPath || defaultPath, q));
+        handleRoute({ direction: 'replace' });
+      }
+      return;
+    }
+
+    if (history.state?.briefinaSheet === true && histIdx > 0) {
+      history.back();
+    } else {
+      const q = new URLSearchParams(currentQuery);
+      q.delete('sheet');
+      q.delete('id');
+      replaceEntry(buildHash(currentPath || defaultPath, q), false);
+      handleRoute({ direction: 'replace' });
+    }
+  };
+
+  const closeSheetAndGo = (path) => {
+    if (dialogEl.open) dialogEl.close();
+    currentSheet = null;
+    navigate(path, null, { replace: true });
+  };
+
+  const finishApply = (annId) => {
+    if (dialogEl.open) dialogEl.close();
+    currentSheet = null;
+    navigate(`/influencer/sent/${annId}`, null, { replace: true });
+  };
+
+  // Everything this phone remembers outside the store, then a fresh first screen.
+  const resetToStart = ({ focusHeading }) => {
+    if (dialogEl.open) dialogEl.close();
+    currentSheet = null;
+    sheetTrigger = null;
+    clearToast();
+    filters = {};
+    justPosted = false;
+    internalStack.length = 0;
+    clearBrandUiState();
+    clearInfluencerUiState();
+    scrollByTabRoot.clear();
+    scrollByIdx.clear();
+    silentStore(ensureLockedAccount);
+    navigate(defaultPath, null, { replace: true, force: true, focusHeading });
+  };
+
+  const performRestart = () => {
+    silentStore(() => store.restart());
+    resetToStart({ focusHeading: true });
+    if (window.parent !== window) {
+      window.parent.postMessage({ type: 'briefina:restarted' }, location.origin);
+    }
+    showToast(t('demo.restarted'));
+  };
+
+  dialogEl.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeSheet();
+  });
+
+  dialogEl.addEventListener('click', (e) => {
+    if (e.target === dialogEl) closeSheet();
+  });
+
+  // A redraw can put another control under the finger. Keyboard clicks still work.
+  let tapsHeldUntil = 0;
+  const holdTaps = () => { tapsHeldUntil = performance.now() + 400; };
+  const onHeldClick = (e) => {
+    if (!e.detail || e.timeStamp >= tapsHeldUntil) return;
+    if (!shell.contains(e.target) && !toastHost.contains(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  document.addEventListener('click', onHeldClick, true);
+
+  // iPhone Safari lays the keyboard over the page: an open sheet sits in the part that stays visible.
+  // Compared with clientHeight: innerHeight loses what Safari scrolled the page up for the keyboard.
+  const viewport = window.visualViewport;
+  const syncVisibleArea = () => {
+    const covered = viewport && dialogEl.open && Math.abs(viewport.scale - 1) < 0.01
+      && viewport.height < document.documentElement.clientHeight - 1;
+    if (!covered) {
+      dialogEl.style.removeProperty('--visible-top');
+      dialogEl.style.removeProperty('--visible-height');
+      return;
+    }
+    const height = `${viewport.height}px`;
+    const resized = dialogEl.style.getPropertyValue('--visible-height') !== height;
+    dialogEl.style.setProperty('--visible-top', `${viewport.offsetTop}px`);
+    dialogEl.style.setProperty('--visible-height', height);
+    // Only when the keyboard changes the size, so that a finger scroll is not pulled back.
+    if (resized) dialogEl.querySelector('.field__err:not(:empty)')?.scrollIntoView({ block: 'nearest' });
+  };
+  viewport?.addEventListener('resize', syncVisibleArea);
+  viewport?.addEventListener('scroll', syncVisibleArea);
+  window.addEventListener('resize', syncVisibleArea);
+  window.addEventListener('pageshow', syncVisibleArea);
+  document.addEventListener('visibilitychange', syncVisibleArea);
+  dialogEl.addEventListener('close', syncVisibleArea);
+
+  // A tap on an empty spot puts the keyboard away. Pointer events, because iPhone Safari
+  // sends no click from elements that are not clickable.
+  let tapStart = null;
+  const onTouchPointer = (e) => {
+    if (e.pointerType !== 'touch') return;
+    if (e.type === 'pointerdown') {
+      tapStart = e.isPrimary ? { x: e.clientX, y: e.clientY } : null; // a second finger is no tap
+      return;
+    }
+    const start = tapStart;
+    tapStart = null;
+    if (e.type !== 'pointerup' || !start) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10) return;
+    // The backdrop closes the sheet by its own click.
+    if (e.target === dialogEl || e.target.closest('a, button, input, textarea, select, label, summary')) return;
+    const focused = document.activeElement;
+    if (focused?.matches('textarea, input:not([type="checkbox"])')) focused.blur();
+  };
+  const tapEvents = ['pointerdown', 'pointerup', 'pointercancel'];
+  for (const type of tapEvents) document.addEventListener(type, onTouchPointer);
+
+  const ctx = {
+    lockedRole,
+    navigate,
+    goBack,
+    returnTo,
+    openSheet,
+    replaceSheet,
+    closeSheet,
+    closeSheetAndGo,
+    finishApply,
+    performRestart,
+    showToast,
+    holdTaps,
+    silentStore,
+    writeDraft(name, obj) {
+      silentStore(() => store.setDraft(name, obj));
+    },
+    clearDraftSilent(name) {
+      silentStore(() => store.clearDraft(name));
+    },
+    changeLang(code) {
+      if (code !== store.getSettings().lang) holdTaps();
+      store.setLang(code);
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'briefina:lang', lang: code }, location.origin);
+      }
+    },
+    enterRole,
+    getFilters() {
+      return filters;
+    },
+    setFilters(next) {
+      holdTaps();
+      filters = { ...next };
+      scrollByTabRoot.delete('/influencer/find');
+      if (!isLocked) scrollByIdx.set(histIdx, 0);
+      if (currentPath === '/influencer/find') {
+        renderScreen(currentPath, currentQuery, { staticRender: true, scrollMode: 'top', focusHeading: false });
+      }
+    },
+    currentRouteAnnId() {
+      const m = /^\/influencer\/a\/([^/]+)$/.exec(currentPath || '');
+      return m ? safeDecode(m[1]) : null;
+    },
+    markJustPosted() {
+      justPosted = true;
+    },
+    clearJustPosted() {
+      justPosted = false;
+    },
+    rerenderCurrent() {
+      holdTaps();
+      renderScreen(currentPath, currentQuery, { staticRender: true, scrollMode: 'keep', focusHeading: false });
+    },
+  };
+
+  const activeRoleForPath = (path) => {
+    if (lockedRole) return lockedRole;
+    if (path.startsWith('/brand')) return 'brand';
+    if (path.startsWith('/influencer')) return 'influencer';
+    return null;
+  };
+
+  const accountKey = () => {
+    const role = activeRoleForPath(currentPath || '');
+    if (role === 'brand') return store.getBrand()?.id ?? null;
+    if (role === 'influencer') return store.getInfluencer()?.id ?? null;
+    return null;
+  };
+
+  // Entering a role always opens the own account, wherever a demo shortcut led before.
+  function enterRole(role) {
+    if (role === 'brand') {
+      silentStore(() => store.returnToOwnBrand());
+      if (!store.getBrand()) navigate('/brand/join');
+      else if (!store.hasMembership()) navigate('/brand/join/plan');
+      else navigate('/brand/mine');
+    } else {
+      silentStore(() => store.returnToOwnInfluencer());
+      if (!store.getInfluencer()) navigate('/influencer/join');
+      else navigate('/influencer/find');
+    }
+  }
+
+  const switchRole = (targetRole) => {
+    if (lockedRole || activeRoleForPath(currentPath || '') === targetRole) return;
+    clearToast();
+    enterRole(targetRole);
+  };
+
+  const renderAccountStrip = () => {
+    const role = activeRoleForPath(currentPath || '');
+    const isBrand = role === 'brand';
+    const shown = isBrand ? store.getBrand() : store.getInfluencer();
+    const own = isBrand ? store.getOwnBrand() : store.getOwnInfluencer();
+    accountStripEl.hidden = !(role && currentScreen?.showDemoBar && shown && own && shown.id !== own.id);
+    if (accountStripEl.hidden) {
+      accountStripEl.replaceChildren();
+      return;
+    }
+    accountStripEl.replaceChildren(
+      el('p', { class: 'account-strip__text', text: t('demo.lookingAs', { name: shown.name }) }),
+      el('button', {
+        type: 'button',
+        class: 'account-strip__btn',
+        onClick: () => {
+          holdTaps();
+          if (isBrand) store.returnToOwnBrand();
+          else store.returnToOwnInfluencer();
+          scrollEl.querySelector('h1')?.focus({ preventScroll: true });
+        },
+      }, el('span', { class: 'account-strip__label', text: t('demo.backToOwn', { own: own.name }) })),
+    );
+  };
+
+  const renderDemoBar = () => {
+    if (!currentScreen?.showDemoBar) {
+      demoBarEl.hidden = true;
+      setThemeColor('#FFFFFF');
+      return;
+    }
+    demoBarEl.hidden = false;
+    setThemeColor('#12382B');
+
+    const role = activeRoleForPath(currentPath || '');
+    const langCode = store.getSettings().lang.toUpperCase();
+    // The buttons open the own account, so their counts belong to it.
+    const unseenB = store.unseenForBrand(store.getOwnBrand()?.id);
+    const unseenI = store.unseenForInfluencer(store.getOwnInfluencer()?.id);
+
+    let leftNode;
+    if (lockedRole) {
+      leftNode = el('span', {
+        class: 'demo-bar__title',
+        text: lockedRole === 'brand' ? t('demo.brand') : t('demo.influencer'),
+      });
+    } else {
+      leftNode = el('div', { class: 'demo-seg', role: 'group', 'aria-label': t('demo.viewAs') }, [
+        el('button', {
+          type: 'button',
+          class: 'demo-seg__btn',
+          'aria-pressed': String(role === 'brand'),
+          onClick: () => switchRole('brand'),
+        }, [
+          el('span', { text: t('demo.brand') }),
+          role !== 'brand' && unseenB > 0
+            ? el('span', { class: 'demo-badge', text: String(unseenB), 'aria-label': tn('hint.newApp', unseenB) })
+            : null,
+        ]),
+        el('button', {
+          type: 'button',
+          class: 'demo-seg__btn',
+          'aria-pressed': String(role === 'influencer'),
+          onClick: () => switchRole('influencer'),
+        }, [
+          el('span', { text: t('demo.influencer') }),
+          role !== 'influencer' && unseenI > 0
+            ? el('span', { class: 'demo-badge', text: String(unseenI), 'aria-label': tn('hint.newAnswer', unseenI) })
+            : null,
+        ]),
+      ]);
+    }
+
+    const menuBtn = el('button', {
+      id: 'demo-menu-btn',
+      type: 'button',
+      class: 'demo-menu-btn',
+      'aria-label': `${t('demo.menu')} (${langCode})`,
+      onClick: () => openSheet('menu'),
+    }, [
+      el('span', { text: langCode, translate: 'no' }),
+      icon('menu', 18),
+    ]);
+
+    demoBarEl.replaceChildren(el('div', { class: 'demo-bar__inner' }, [leftNode, menuBtn]));
+  };
+
+  const renderTabBar = () => {
+    const mode = currentScreen?.tabs;
+    if (!mode) {
+      tabBarSlot.replaceChildren();
+      return;
+    }
+
+    const unseenB = store.unseenForBrand();
+    const unseenI = store.unseenForInfluencer();
+    const items = mode === 'brand'
+      ? [
+        { key: 'mine', path: '/brand/mine', label: t('tab.mine'), iconName: 'announcements', badge: unseenB, badgeLabel: tn('hint.newApp', unseenB) },
+        { key: 'post', path: '/brand/new/1', label: t('tab.post'), iconName: 'post', badge: 0, badgeLabel: null },
+        { key: 'account', path: '/brand/account', label: t('tab.account'), iconName: 'user', badge: 0, badgeLabel: null },
+      ]
+      : [
+        { key: 'find', path: '/influencer/find', label: t('tab.announcements'), iconName: 'announcements', badge: 0, badgeLabel: null },
+        { key: 'applications', path: '/influencer/applications', label: t('tab.applications'), iconName: 'applications', badge: unseenI, badgeLabel: tn('hint.newAnswer', unseenI) },
+        { key: 'profile', path: '/influencer/profile', label: t('tab.profile'), iconName: 'user', badge: 0, badgeLabel: null },
+      ];
+
+    const nav = el('nav', { class: 'tab-bar', 'aria-label': APP_NAME }, items.map(item => {
+      const isCurrent = currentScreen.activeTab === item.key;
+      return el('a', {
+        class: 'tab',
+        href: `#${item.path}`,
+        'aria-current': isCurrent ? 'page' : null,
+        onClick: (e) => {
+          e.preventDefault();
+          if (item.key === 'post') justPosted = false;
+          navigate(item.path);
+        },
+      }, [
+        el('span', { class: 'tab__bar', 'aria-hidden': 'true' }),
+        el('span', { class: 'tab__icon' }, [
+          icon(item.iconName, 20),
+          item.badge > 0
+            ? el('span', { class: 'tab__badge', text: String(item.badge), 'aria-label': item.badgeLabel })
+            : null,
+        ]),
+        el('span', { class: 'tab__label', text: item.label }),
+      ]);
+    }));
+
+    tabBarSlot.replaceChildren(nav);
+  };
+
+  const renderBars = () => {
+    renderDemoBar();
+    renderAccountStrip();
+    renderTabBar();
+  };
+
+  const applyGuards = (path) => {
+    ensureLockedAccount();
+    if (lockedRole === 'brand' && !path.startsWith('/brand')) return '/brand/mine';
+    if (lockedRole === 'influencer' && !path.startsWith('/influencer')) return '/influencer/find';
+    if (safeDecode(path) === null) return null; // shown as "not found"
+
+    if (path === '/brand/join/plan') {
+      if (!store.getBrand()) return '/brand/join';
+    } else if (path.startsWith('/brand/') && path !== '/brand/join') {
+      if (!store.getBrand()) return '/brand/join';
+      if (!store.hasMembership()) return '/brand/join/plan';
+    }
+
+    if (path === '/brand/new/1' || path === '/brand/new/2' || path === '/brand/new/3') {
+      const draft = store.getDraft(postDraftKey());
+      if (justPosted && !draft) {
+        justPosted = false;
+        return '/brand/mine';
+      }
+      if (path === '/brand/new/2' && !isPostStep1Valid(draft)) return '/brand/new/1';
+      if (path === '/brand/new/3') {
+        if (!isPostStep1Valid(draft)) return '/brand/new/1';
+        if (!isPostStep2Valid(draft)) return '/brand/new/2';
+      }
+    }
+
+    if (path === '/influencer/join/2') {
+      if (!isInfJoinStep1Valid(store.getDraft('infJoin'))) return '/influencer/join';
+    } else if (path.startsWith('/influencer/') && path !== '/influencer/join') {
+      if (!store.getInfluencer()) return '/influencer/join';
+    }
+
+    let m = /^\/brand\/(?:a|posted)\/([^/]+)$/.exec(path);
+    if (m && store.announcement(safeDecode(m[1]))?.own === false) return '/brand/mine';
+
+    m = /^\/influencer\/sent\/([^/]+)$/.exec(path);
+    if (m) {
+      const annId = safeDecode(m[1]);
+      const hasApplied = store.myApplications().some(app => app.announcement.id === annId);
+      if (store.announcement(annId) && !hasApplied) return `/influencer/a/${m[1]}`;
+    }
+
+    return null;
+  };
+
+  const matchScreen = (path, query, isFreshVisit) => {
+    if (safeDecode(path) === null) return renderNotFound(ctx);
+    if (path === '/') return renderWelcome(ctx);
+    if (path === '/brand/join') return renderBrandJoin(ctx, { edit: false });
+    if (path === '/brand/account/edit') return renderBrandJoin(ctx, { edit: true });
+    if (path === '/brand/join/plan') return renderBrandPlan(ctx, { isFreshVisit });
+    if (path === '/brand/mine') return renderBrandMine(ctx);
+    if (path === '/brand/new/1') return renderPostStep(ctx, 1);
+    if (path === '/brand/new/2') return renderPostStep(ctx, 2);
+    if (path === '/brand/new/3') return renderPostStep(ctx, 3);
+    if (path === '/brand/account') return renderBrandAccount(ctx);
+
+    let m = /^\/brand\/posted\/([^/]+)$/.exec(path);
+    if (m) return renderBrandPosted(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
+
+    m = /^\/brand\/a\/([^/]+)$/.exec(path);
+    if (m) return renderBrandDetail(ctx, decodeURIComponent(m[1]), { isFreshVisit }) || renderNotFound(ctx);
+
+    if (path === '/influencer/join') return renderInfJoinStep1(ctx);
+    if (path === '/influencer/join/2') return renderInfJoinStep2(ctx);
+    if (path === '/influencer/find') return renderInfFind(ctx);
+    if (path === '/influencer/applications') return renderInfApplications(ctx, { isFreshVisit });
+    if (path === '/influencer/profile') return renderInfProfile(ctx);
+    if (path === '/influencer/profile/edit') return renderInfProfileEdit(ctx, query.get('return'));
+
+    m = /^\/influencer\/a\/([^/]+)$/.exec(path);
+    if (m) return renderInfDetail(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
+
+    m = /^\/influencer\/sent\/([^/]+)$/.exec(path);
+    if (m) return renderInfSent(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
+
+    return renderNotFound(ctx);
+  };
+
+  const renderScreen = (path, query, {
+    staticRender = false,
+    scrollMode = 'top',
+    restoreScroll = 0,
+    focusHeading = true,
+    isFreshVisit = false,
+  } = {}) => {
+    const prevScroll = scrollEl.scrollTop;
+    const savedScrollers = new Map();
+    let activeFocusId = null;
+
+    if (staticRender) {
+      for (const scroller of scrollEl.querySelectorAll('.chip-scroller[data-scroller-key]')) {
+        savedScrollers.set(scroller.dataset.scrollerKey, scroller.scrollLeft);
+      }
+      if (!focusHeading && document.activeElement instanceof HTMLElement
+        && scrollEl.contains(document.activeElement) && document.activeElement.id) {
+        activeFocusId = document.activeElement.id;
+      }
+    }
+
+    const screen = matchScreen(path, query, isFreshVisit);
+    currentScreen = screen;
+    renderedAccount = accountKey();
+
+    const lang = store.getSettings().lang;
+    document.documentElement.lang = lang;
+    const flatTitle = flatText(screen.title);
+    document.title = screen.title === APP_NAME
+      ? `${APP_NAME} | ${flatText(t('welcome.title'))}`
+      : `${flatTitle} | ${APP_NAME}`;
+    const descMeta = document.getElementById('meta-description');
+    if (descMeta) descMeta.setAttribute('content', flatText(t('welcome.title')));
+
+    const wrapper = el('div', { class: `screen ${staticRender ? 'screen--static' : ''}`.trim() }, screen.content);
+    scrollEl.replaceChildren(wrapper);
+    dockSlot.replaceChildren(screen.dock || '');
+
+    renderBars();
+
+    if (scrollMode === 'keep') {
+      scrollEl.scrollTop = prevScroll;
+    } else if (scrollMode === 'restore') {
+      scrollEl.scrollTop = restoreScroll ?? 0;
+    } else {
+      scrollEl.scrollTop = 0;
+    }
+
+    // Restore horizontal chip scroller positions and ensure selected chip is visible
+    for (const scroller of scrollEl.querySelectorAll('.chip-scroller')) {
+      const key = scroller.dataset.scrollerKey;
+      if (key && savedScrollers.has(key)) {
+        scroller.scrollLeft = savedScrollers.get(key);
+      }
+      const activeChip = scroller.querySelector('[aria-pressed="true"]');
+      if (activeChip) {
+        const sRect = scroller.getBoundingClientRect();
+        const cRect = activeChip.getBoundingClientRect();
+        const pad = 16;
+        if (sRect.width > 0) {
+          if (cRect.left < sRect.left + pad) {
+            scroller.scrollLeft -= (sRect.left + pad - cRect.left);
+          } else if (cRect.right > sRect.right - pad) {
+            scroller.scrollLeft += (cRect.right - (sRect.right - pad));
+          }
+        }
+      }
+    }
+
+    if (focusHeading && !query.get('sheet')) {
+      const h1 = scrollEl.querySelector('h1');
+      if (h1) h1.focus({ preventScroll: true });
+    } else if (activeFocusId && !query.get('sheet')) {
+      const target = document.getElementById(activeFocusId);
+      if (target) target.focus({ preventScroll: true });
+    }
+  };
+
+  // The button that opened the sheet may have been drawn again, or be gone.
+  const restoreSheetFocus = () => {
+    if (!sheetTrigger) return;
+    const target = document.contains(sheetTrigger) ? sheetTrigger : document.getElementById(sheetTrigger.id);
+    sheetTrigger = null;
+    target?.focus({ preventScroll: true });
+    if (!target || document.activeElement !== target) {
+      scrollEl.querySelector('h1')?.focus({ preventScroll: true });
+    }
+  };
+
+  const syncSheet = (query) => {
+    const sheetName = query.get('sheet');
+    const prevSheet = currentSheet;
+    if (!sheetName) {
+      if (dialogEl.open) dialogEl.close();
+      currentSheet = null;
+      restoreSheetFocus();
+      return;
+    }
+
+    const ok = renderSheetContent(dialogEl, sheetName, query, ctx);
+    if (!ok) {
+      if (dialogEl.open) dialogEl.close();
+      currentSheet = null;
+      const clean = new URLSearchParams(query);
+      clean.delete('sheet');
+      clean.delete('id');
+      replaceEntry(buildHash(currentPath, clean), false);
+      currentQuery = clean;
+      ctx.rerenderCurrent(); // the screen below is out of date: now it shows why
+      restoreSheetFocus();
+      return;
+    }
+
+    currentSheet = sheetName;
+    if (!dialogEl.open) {
+      dialogEl.showModal();
+      syncVisibleArea();
+    } else if (prevSheet !== sheetName) {
+      dialogEl.querySelector('.sheet__title')?.focus({ preventScroll: true });
+    }
+  };
+
+  const handleRoute = ({
+    direction = 'forward', restoreScroll = undefined, force = false, focusHeading = true,
+  } = {}) => {
+    const { path, query } = parseHash(location.hash, defaultPath);
+    const redirect = applyGuards(path);
+    if (redirect) {
+      const target = buildHash(redirect, null);
+      // Going back to a screen that now leads to the one before it: skip it instead of listing that one twice.
+      if (direction === 'back' && previousHash() === target) {
+        goBack(redirect);
+        return;
+      }
+      replaceEntry(target, false);
+      handleRoute({ direction: 'replace', force, focusHeading });
+      return;
+    }
+
+    if (currentPath !== null) holdTaps();
+    const pathChanged = force || path !== currentPath;
+    if (pathChanged) {
+      if (keepToastOnNextNav) {
+        keepToastOnNextNav = false;
+      } else if (currentPath !== null) {
+        clearToast();
+      }
+    } else if (keepToastOnNextNav && !query.get('sheet')) {
+      keepToastOnNextNav = false;
+    }
+
+    const prevPath = currentPath;
+    currentPath = path;
+    currentQuery = query;
+
+    if (pathChanged) {
+      let scrollMode = 'top';
+      let targetScroll = 0;
+
+      if (direction === 'back') {
+        scrollMode = 'restore';
+        targetScroll = restoreScroll ?? (TAB_ROOTS.has(path) ? scrollByTabRoot.get(path) : 0) ?? 0;
+      } else if (TAB_ROOTS.has(path) && scrollByTabRoot.has(path)) {
+        scrollMode = 'restore';
+        targetScroll = scrollByTabRoot.get(path);
+      }
+
+      renderScreen(path, query, {
+        staticRender: prevPath === null,
+        scrollMode,
+        restoreScroll: targetScroll,
+        focusHeading: focusHeading && prevPath !== null,
+        isFreshVisit: true,
+      });
+    }
+
+    syncSheet(query);
+  };
+
+  function onStoreChange(external) {
+    if (suppressStoreEvents > 0) {
+      if (external) missedExternalChange = true;
+      return;
+    }
+
+    const newLang = store.getSettings().lang;
+    const langChanged = newLang !== lastLang;
+    lastLang = newLang;
+
+    // Another window restarted the demo
+    if ((lockedRole === 'brand' && !store.getBrand()) || (lockedRole === 'influencer' && !store.getInfluencer())) {
+      resetToStart({ focusHeading: false });
+      return;
+    }
+
+    const accountChanged = accountKey() !== renderedAccount;
+    if (accountChanged) clearToast();
+
+    const redirect = applyGuards(currentPath);
+    if (redirect) {
+      navigate(redirect, null, { replace: true });
+      return;
+    }
+
+    if (langChanged || accountChanged) {
+      const active = document.activeElement;
+      const focusId = active && active.id ? active.id : null;
+      const selStart = active && 'selectionStart' in active ? active.selectionStart : null;
+      const selEnd = active && 'selectionEnd' in active ? active.selectionEnd : null;
+
+      renderScreen(currentPath, currentQuery, {
+        staticRender: true,
+        scrollMode: accountChanged ? 'top' : 'keep',
+        focusHeading: false,
+      });
+      if (currentSheet) syncSheet(currentQuery);
+
+      if (focusId) {
+        const restored = document.getElementById(focusId);
+        if (restored) {
+          restored.focus({ preventScroll: true });
+          if (selStart != null && 'setSelectionRange' in restored) {
+            try { restored.setSelectionRange(selStart, selEnd ?? selStart); } catch { /* Not selectable */ }
+          }
+        }
+      }
+      return;
+    }
+
+    if (currentScreen?.isForm) {
+      renderBars();
+    } else {
+      renderScreen(currentPath, currentQuery, {
+        staticRender: true,
+        scrollMode: 'keep',
+        focusHeading: false,
+      });
+    }
+  }
+
+  const onMessage = (event) => {
+    if (event.origin !== location.origin || event.source !== window.parent) return;
+    if (event.data?.type === 'briefina:lang') {
+      store.setLang(event.data.lang);
+    } else if (event.data?.type === 'briefina:restarted') {
+      // The message can arrive before the storage event; without storage the record lives only here.
+      silentStore(() => (store.isPersistent() ? store.sync() : store.restart()));
+      resetToStart({ focusHeading: false });
+    }
+  };
+
+  const onPopState = () => {
+    if (isLocked) {
+      handleRoute({ direction: 'forward' });
+      return;
+    }
+    const prevIdx = histIdx;
+    saveCurrentScroll();
+
+    if (typeof history.state?.briefinaIdx === 'number') {
+      const nextIdx = history.state.briefinaIdx;
+      const direction = nextIdx < prevIdx ? 'back' : nextIdx > prevIdx ? 'forward' : 'replace';
+      histIdx = nextIdx;
+      handleRoute({
+        direction,
+        restoreScroll: direction === 'back' ? scrollByIdx.get(histIdx) : undefined,
+      });
+    } else {
+      histIdx = prevIdx + 1;
+      const parsed = parseHash(location.hash, defaultPath);
+      const prev = buildHash(currentPath, currentQuery);
+      history.replaceState(makeHistoryState(histIdx, parsed.query.get('sheet'), prev), '', location.href);
+      handleRoute({ direction: 'forward' });
+    }
+  };
+
+  const onHashChange = () => {
+    if (!isLocked && history.state?.briefinaIdx === histIdx) return; // popstate handled this entry
+    const parsed = parseHash(location.hash, defaultPath);
+    if (parsed.path === currentPath && parsed.query.toString() === currentQuery.toString()) return;
+    if (isLocked) {
+      handleRoute({ direction: 'forward' });
+    } else {
+      onPopState();
+    }
+  };
+
+  window.addEventListener('popstate', onPopState);
+  window.addEventListener('hashchange', onHashChange);
+  window.addEventListener('message', onMessage);
+  const unsub = store.subscribe(onStoreChange);
+
+  handleRoute({ direction: 'replace' });
+
+  return () => {
+    clearToast();
+    window.removeEventListener('popstate', onPopState);
+    window.removeEventListener('hashchange', onHashChange);
+    window.removeEventListener('message', onMessage);
+    viewport?.removeEventListener('resize', syncVisibleArea);
+    viewport?.removeEventListener('scroll', syncVisibleArea);
+    window.removeEventListener('resize', syncVisibleArea);
+    window.removeEventListener('pageshow', syncVisibleArea);
+    document.removeEventListener('visibilitychange', syncVisibleArea);
+    document.removeEventListener('click', onHeldClick, true);
+    for (const type of tapEvents) document.removeEventListener(type, onTouchPointer);
+    unsub();
+  };
+}
+
+// Entry point: direct view inside iframe or responsive stage on top-level window
+if (viewParam === 'app' || viewParam === 'brand' || viewParam === 'influencer') {
+  const locked = viewParam === 'app' ? null : viewParam;
+  mountPhoneApp(root, locked);
+} else {
+  let activeMode = null;
+  let cleanup = null;
+
+  const isTouchPhone = () => {
+    // Device size, not window size: the keyboard of a tablet makes its window short.
+    if (Math.min(screen.width, screen.height) >= 600) return false;
+    return window.matchMedia('(pointer: coarse)').matches
+      || (navigator.maxTouchPoints > 0 && !window.matchMedia('(pointer: fine)').matches);
+  };
+
+  // Two phones meet only in localStorage. Private modes can refuse access or only writing.
+  const canShareStorage = () => {
+    const key = 'briefina-demo-check';
+    try {
+      localStorage.setItem(key, '1');
+      localStorage.removeItem(key);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  const phonesCanMeet = canShareStorage();
+
+  const detectMode = () => {
+    if (window.innerWidth < 600 || isTouchPhone()) return 'mobile';
+    if (window.innerWidth < 1240 || !phonesCanMeet) return 'single';
+    return 'dual';
+  };
+
+  const syncMode = () => {
+    const next = detectMode();
+    if (next === activeMode) return;
+    activeMode = next;
+    cleanup?.();
+    if (next === 'mobile') {
+      cleanup = mountPhoneApp(root, null);
+    } else {
+      cleanup = mountStage(root, next, location.hash);
+    }
+  };
+
+  window.addEventListener('resize', syncMode);
+  syncMode();
+}

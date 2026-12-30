@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="description" content="Mahalle marketi uygulama, site ve yönetim paneli örnek ekranları.">
+  <title>Üçler Center örnek ekranları</title>
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Üçler Center örnek ekranları">
+  <meta property="og:description" content="Mahalle marketi uygulama, site ve yönetim paneli örnek ekranları.">
+  <meta property="og:url" content="https://keremcanarslan.github.io/ornek/ucler-market/">
+  <meta property="og:image" content="https://keremcanarslan.github.io/ornek/ucler-market/img/onizleme.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="icon" href="img/simge-180.png">
+  <link rel="apple-touch-icon" href="img/simge-180.png">
+  <link rel="stylesheet" href="css/temel.css?v=3530649c7a">
+  <style>
+    body {
+      background-color: var(--bolum-zemin);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .acilis-ust {
+      background-color: var(--zemin);
+      border-bottom: 1px solid var(--cizgi);
+    }
+
+    .acilis-bant-kapsayici {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .acilis-bant {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 3 / 1;
+      object-fit: cover;
+      object-position: center;
+      display: block;
+      background-color: var(--turuncu);
+      border-radius: 0 0 var(--kose) var(--kose);
+    }
+
+    .acilis-kimlik {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 22px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .acilis-logo-kutu {
+      background-color: var(--zemin);
+      flex-shrink: 0;
+    }
+
+    .acilis-logo {
+      width: 108px;
+      height: auto;
+    }
+
+    .acilis-baslik-kutu {
+      min-width: 0;
+    }
+
+    .acilis-baslik {
+      font-size: var(--boy-22);
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--murekkep);
+      text-wrap: balance;
+    }
+
+    .acilis-ana {
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .raf-liste {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .raf-satir {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background-color: var(--zemin);
+      border: 1px solid var(--cizgi);
+      border-radius: var(--kose);
+      padding: 12px 16px 12px 12px;
+      min-height: 104px;
+      transition: border-color var(--gecis-hizli), background-color var(--gecis-hizli), transform var(--gecis-hizli);
+    }
+
+    .raf-satir:active {
+      transform: scale(0.98);
+      background-color: var(--bolum-zemin);
+    }
+
+    .raf-gorsel-kutu {
+      width: 132px;
+      aspect-ratio: 16 / 10;
+      border-radius: var(--kose-kucuk);
+      overflow: hidden;
+      flex-shrink: 0;
+      background-color: var(--bolum-zemin);
+    }
+
+    .raf-gorsel {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: right center;
+    }
+
+    .raf-metin {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .raf-ad {
+      font-size: var(--boy-22);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--murekkep);
+    }
+
+    .raf-aciklama {
+      font-size: var(--boy-15);
+      line-height: 1.4;
+      color: var(--ikincil);
+    }
+
+    .raf-ok {
+      width: var(--dokunma);
+      height: var(--dokunma);
+      border-radius: var(--kose);
+      background-color: var(--bolum-zemin);
+      color: var(--murekkep);
+      border: 1px solid var(--cizgi);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .raf-ok-ana {
+      background-color: var(--koyu-yesil);
+      border-color: var(--koyu-yesil);
+      color: var(--beyaz);
+    }
+
+    .acilis-tarif {
+      background-color: var(--zemin);
+      border: 1px solid var(--cizgi);
+      border-radius: var(--kose);
+      padding: 16px;
+      font-size: var(--boy-17);
+      line-height: 1.5;
+      color: var(--murekkep);
+      text-wrap: pretty;
+    }
+
+    .acilis-not {
+      font-size: var(--boy-13);
+      color: var(--ikincil);
+      text-align: center;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .raf-satir:hover {
+        border-color: var(--koyu-yesil);
+      }
+      .raf-satir:hover .raf-ok {
+        border-color: var(--koyu-yesil);
+        color: var(--koyu-yesil);
+      }
+      .raf-satir:hover .raf-ok-ana {
+        background-color: var(--koyu-yesil-etkin);
+        border-color: var(--koyu-yesil-etkin);
+        color: var(--beyaz);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .acilis-bant-kapsayici {
+        padding: 0;
+      }
+
+      .acilis-bant {
+        aspect-ratio: 2.35 / 1;
+        object-position: 86% center;
+        border-radius: 0;
+      }
+
+      .acilis-kimlik {
+        padding: 16px;
+        gap: 14px;
+      }
+
+      .acilis-logo {
+        width: 84px;
+      }
+
+      .acilis-baslik {
+        font-size: var(--boy-17);
+      }
+
+      .raf-satir {
+        gap: 12px;
+        padding: 10px 12px 10px 10px;
+        min-height: 88px;
+      }
+
+      .raf-gorsel-kutu {
+        width: 96px;
+        aspect-ratio: 4 / 3;
+      }
+
+      .raf-ad {
+        font-size: var(--boy-17);
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="atla-bag" href="#icerik">Ana içeriğe geç</a>
+
+  <header class="acilis-ust">
+    <div class="acilis-bant-kapsayici">
+      <img
+        class="acilis-bant"
+        src="img/bant-marka.webp"
+        alt="Market tanıtım bandı"
+        width="1035"
+        height="345"
+        fetchpriority="high"
+      >
+    </div>
+    <div class="acilis-kimlik">
+      <div class="acilis-logo-kutu">
+        <img
+          class="acilis-logo"
+          src="img/logo.webp"
+          alt="Market logosu"
+          width="612"
+          height="368"
+          fetchpriority="high"
+        >
+      </div>
+      <div class="acilis-baslik-kutu">
+        <h1 class="acilis-baslik">Uygulama, site ve yönetim paneli için örnek ekranlar.</h1>
+      </div>
+    </div>
+  </header>
+
+  <main id="icerik" class="acilis-ana">
+    <nav class="raf-liste" aria-label="Örnek ekranlar">
+      <a class="raf-satir" href="uygulama.html">
+        <div class="raf-gorsel-kutu">
+          <img
+            class="raf-gorsel"
+            src="img/bant-1.webp"
+            alt=""
+            width="1800"
+            height="1013"
+            fetchpriority="high"
+          >
+        </div>
+        <div class="raf-metin">
+          <span class="raf-ad">Uygulama</span>
+          <span class="raf-aciklama">Telefondan alışveriş ve sipariş takibi</span>
+        </div>
+        <span class="raf-ok raf-ok-ana" aria-hidden="true">
+          <svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5l7 7-7 7"/>
+          </svg>
+        </span>
+      </a>
+
+      <a class="raf-satir" href="site.html">
+        <div class="raf-gorsel-kutu">
+          <img
+            class="raf-gorsel"
+            src="img/bant-2.webp"
+            alt=""
+            width="1800"
+            height="1013"
+          >
+        </div>
+        <div class="raf-metin">
+          <span class="raf-ad">Site</span>
+          <span class="raf-aciklama">Bilgisayardan ve telefondan alışveriş</span>
+        </div>
+        <span class="raf-ok" aria-hidden="true">
+          <svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5l7 7-7 7"/>
+          </svg>
+        </span>
+      </a>
+
+      <a class="raf-satir" href="panel.html">
+        <div class="raf-gorsel-kutu">
+          <img
+            class="raf-gorsel"
+            src="img/bant-3.webp"
+            alt=""
+            width="1800"
+            height="1013"
+          >
+        </div>
+        <div class="raf-metin">
+          <span class="raf-ad">Yönetim paneli</span>
+          <span class="raf-aciklama">Siparişler, ürünler, teslimat ücreti</span>
+        </div>
+        <span class="raf-ok" aria-hidden="true">
+          <svg class="simge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 5l7 7-7 7"/>
+          </svg>
+        </span>
+      </a>
+    </nav>
+
+    <p class="acilis-tarif">Uygulamadan sipariş verin, panelde hazırlayıp yola çıkarın. Uygulamada durumu değişir.</p>
+    <p class="acilis-not">Ürün ve fiyatlar örnektir.</p>
+  </main>
+</body>
+</html>
