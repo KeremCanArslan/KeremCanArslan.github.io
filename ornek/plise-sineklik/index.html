@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#FAF9F6" />
+    <meta
+      name="description"
+      content="Özel ölçülü plise sineklik fiyat hesaplama, canlı teknik çizim ve imalat kesim fişi örnek ekranı."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='%23FAF9F6' stroke='%233B4046' stroke-width='3'/%3E%3Cpath d='M9 5v22M14 5v22M19 5v22' stroke='%2348543E' stroke-width='1.5'/%3E%3C/svg%3E"
+    />
+    <title>Plise sineklik, örnek ekran</title>
+    <link rel="stylesheet" href="stil.css" />
+  </head>
+  <body>
+    <a class="atla-baglanti" href="#ana-icerik">İçeriğe geç</a>
+
+    <main id="ana-icerik" class="sayfa">
+      <section class="tasarimci" aria-label="Plise sineklik yapılandırıcı">
+        <div class="onizleme-alani">
+          <div class="cizim-cerceve" id="cizim-alani" role="img" aria-label="Plise sineklik teknik çizimi"></div>
+          <div class="onizleme-alt">
+            <button
+              type="button"
+              id="ac-kapat-dugme"
+              class="ac-kapat-dugme"
+              aria-pressed="false"
+            >
+              <svg class="dugme-simge" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M5.5 3.5L2 8l3.5 4.5M10.5 3.5L14 8l-3.5 4.5M2.5 8h11" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <span>Aç / kapat</span>
+            </button>
+          </div>
+        </div>
+
+        <form id="siparis-formu" class="secim-paneli" novalidate>
+          <h1 class="sayfa-baslik">Plise sineklik</h1>
+
+          <fieldset class="grup yon-grubu">
+            <legend class="sr-only">Açılma yönü</legend>
+            <div class="yon-izgara">
+              <label class="yon-kart">
+                <input class="secenek-girdi" type="radio" name="yon" value="yatay" checked />
+                <span class="yon-yuzey">
+                  <svg class="yon-simge" width="38" height="30" viewBox="0 0 38 30" fill="none" aria-hidden="true">
+                    <rect x="4" y="3" width="30" height="24" rx="1.5" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M4 3h14v24H4V3z" fill="currentColor" fill-opacity="0.08" />
+                    <path d="M7.5 3.5v23M11 3.5v23M14.5 3.5v23M18 3.5v23" stroke="currentColor" stroke-width="1" />
+                    <path d="M21 15h8.5m0 0-2.6-2.5m2.6 2.5-2.6 2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span class="yon-ad">Yatay</span>
+                </span>
+              </label>
+
+              <label class="yon-kart">
+                <input class="secenek-girdi" type="radio" name="yon" value="dikey" />
+                <span class="yon-yuzey">
+                  <svg class="yon-simge" width="38" height="30" viewBox="0 0 38 30" fill="none" aria-hidden="true">
+                    <rect x="7" y="2.5" width="24" height="25" rx="1.5" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M7 2.5h24v12H7v-12z" fill="currentColor" fill-opacity="0.08" />
+                    <path d="M7.5 6h23M7.5 9h23M7.5 12h23M7.5 14.5h23" stroke="currentColor" stroke-width="1" />
+                    <path d="M19 17.5v7m0 0-2.5-2.5m2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span class="yon-ad">Dikey</span>
+                </span>
+              </label>
+
+              <label class="yon-kart">
+                <input class="secenek-girdi" type="radio" name="yon" value="ortadan" />
+                <span class="yon-yuzey">
+                  <svg class="yon-simge" width="38" height="30" viewBox="0 0 38 30" fill="none" aria-hidden="true">
+                    <rect x="3" y="3" width="32" height="24" rx="1.5" stroke="currentColor" stroke-width="1.3" />
+                    <path d="M3 3h10v24H3V3zm22 0h10v24H25V3z" fill="currentColor" fill-opacity="0.08" />
+                    <path d="M6.5 3.5v23M10 3.5v23M13 3.5v23M25 3.5v23M28 3.5v23M31.5 3.5v23" stroke="currentColor" stroke-width="1" />
+                    <path d="M14.8 15h3m0 0-1.6-1.6m1.6 1.6-1.6 1.6M23.2 15h-3m0 0 1.6-1.6m-1.6 1.6 1.6 1.6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                  <span class="yon-ad">Ortadan</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div class="grup olcu-grubu">
+            <div class="olcu-izgara">
+              <div class="alan">
+                <label class="alan-etiket" for="en-girdi">En (cm)</label>
+                <input
+                  id="en-girdi"
+                  name="en"
+                  class="metin-kutu"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  value="120"
+                  placeholder="120…"
+                  aria-describedby="olcu-mesajlari"
+                />
+              </div>
+              <div class="alan">
+                <label class="alan-etiket" for="boy-girdi">Boy (cm)</label>
+                <input
+                  id="boy-girdi"
+                  name="boy"
+                  class="metin-kutu"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                  value="140"
+                  placeholder="140…"
+                  aria-describedby="olcu-mesajlari"
+                />
+              </div>
+            </div>
+            <div id="olcu-mesajlari" class="olcu-mesajlari" aria-live="polite"></div>
+          </div>
+
+          <fieldset class="grup renk-grubu">
+            <legend class="sr-only">Profil rengi</legend>
+            <div class="renk-izgara">
+              <label class="renk-secenek">
+                <input class="secenek-girdi" type="radio" name="renk" value="beyaz" />
+                <span class="renk-yuzey">
+                  <span class="renk-daire renk-beyaz" aria-hidden="true"></span>
+                  <span class="renk-ad">Beyaz</span>
+                </span>
+              </label>
+
+              <label class="renk-secenek">
+                <input class="secenek-girdi" type="radio" name="renk" value="antrasit" checked />
+                <span class="renk-yuzey">
+                  <span class="renk-daire renk-antrasit" aria-hidden="true"></span>
+                  <span class="renk-ad">Antrasit</span>
+                </span>
+              </label>
+
+              <label class="renk-secenek">
+                <input class="secenek-girdi" type="radio" name="renk" value="kahve" />
+                <span class="renk-yuzey">
+                  <span class="renk-daire renk-kahve" aria-hidden="true"></span>
+                  <span class="renk-ad">Kahve</span>
+                </span>
+              </label>
+
+              <label class="renk-secenek">
+                <input class="secenek-girdi" type="radio" name="renk" value="altin_mese" />
+                <span class="renk-yuzey">
+                  <span class="renk-daire renk-altin-mese" aria-hidden="true"></span>
+                  <span class="renk-ad">Altın meşe</span>
+                </span>
+              </label>
+
+              <label class="renk-secenek">
+                <input class="secenek-girdi" type="radio" name="renk" value="siyah" />
+                <span class="renk-yuzey">
+                  <span class="renk-daire renk-siyah" aria-hidden="true"></span>
+                  <span class="renk-ad">Siyah</span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="grup tul-grubu">
+            <legend class="sr-only">Tül türü</legend>
+            <div class="tul-cubuk">
+              <label class="tul-secenek">
+                <input class="secenek-girdi" type="radio" name="tul" value="standart" checked />
+                <span class="tul-yuzey">Standart</span>
+              </label>
+              <label class="tul-secenek">
+                <input class="secenek-girdi" type="radio" name="tul" value="kedi" />
+                <span class="tul-yuzey">Kedi tülü</span>
+              </label>
+              <label class="tul-secenek">
+                <input class="secenek-girdi" type="radio" name="tul" value="polen" />
+                <span class="tul-yuzey">Polen tülü</span>
+              </label>
+            </div>
+            <p id="tul-aciklama" class="tul-aciklama">
+              Günlük kullanım için, sinek ve sivrisinek geçirmez
+            </p>
+          </fieldset>
+
+          <div class="grup adet-satiri">
+            <span id="adet-etiket" class="alan-etiket">Adet</span>
+            <div class="adet-kontrol" role="group" aria-labelledby="adet-etiket">
+              <button
+                type="button"
+                id="adet-azalt"
+                class="adet-dugme"
+                aria-label="Adedi azalt"
+                disabled
+              >
+                −
+              </button>
+              <output id="adet-deger" class="adet-deger" aria-live="polite">1</output>
+              <button
+                type="button"
+                id="adet-artir"
+                class="adet-dugme"
+                aria-label="Adedi artır"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="panel-ayrac" aria-hidden="true"></div>
+
+          <div class="satin-kapsayici" id="satin-kapsayici">
+            <div class="satin-satiri" id="satin-satiri">
+              <div class="fiyat-sutun">
+                <div class="fiyat-ust">
+                  <strong id="fiyat-deger" class="fiyat-deger">1.512 TL</strong>
+                  <span id="fiyat-not" class="fiyat-not">örnek fiyat</span>
+                </div>
+                <p id="fiyat-alt-bilgi" class="fiyat-alt-bilgi" aria-live="polite"></p>
+                <p id="fiyat-taban-not" class="fiyat-taban-not" hidden></p>
+              </div>
+
+              <button
+                type="submit"
+                id="sepete-ekle-dugme"
+                class="birincil-dugme"
+                aria-describedby="fiyat-alt-bilgi fiyat-taban-not"
+              >
+                Sepete ekle
+              </button>
+            </div>
+
+            <div
+              id="sepet-bildirim"
+              class="sepet-bildirim"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            ></div>
+          </div>
+        </form>
+      </section>
+
+      <section class="bolum-kart sepet-bolumu" id="sepet-bolumu" aria-labelledby="sepet-baslik">
+        <div class="bolum-ust">
+          <h2 id="sepet-baslik" class="bolum-baslik">Sepet</h2>
+          <span id="sepet-adet-rozet" class="bolum-alt-not">0 adet</span>
+        </div>
+
+        <div id="sepet-geri-al" class="geri-al-cubuk" aria-live="polite" hidden></div>
+
+        <div id="sepet-icerik" class="sepet-icerik"></div>
+      </section>
+
+      <section class="bolum-kart kesim-bolumu" id="kesim-bolumu" aria-labelledby="kesim-baslik">
+        <div class="bolum-ust kesim-ust">
+          <div>
+            <h2 id="kesim-baslik" class="bolum-baslik">Kesim fişi</h2>
+            <p id="kesim-urun-ozeti" class="kesim-ozet">
+              Yatay, 120 x 140 cm, antrasit, standart, 1 adet
+            </p>
+          </div>
+          <button type="button" id="yazdir-dugme" class="ikincil-dugme yazdir-dugme">
+            Fişi yazdır
+          </button>
+        </div>
+
+        <div id="kesim-kaynak-cubugu" class="kesim-kaynak-cubugu" hidden></div>
+
+        <div class="pay-alani">
+          <div class="pay-izgara">
+            <div class="alan">
+              <label class="alan-etiket" for="pay-kasa-eni">Kasa eni payı (cm)</label>
+              <input
+                id="pay-kasa-eni"
+                name="kasaEni"
+                class="metin-kutu pay-kutu"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="done"
+                value="0,4"
+              />
+            </div>
+            <div class="alan">
+              <label class="alan-etiket" for="pay-kasa-boyu">Kasa boyu payı (cm)</label>
+              <input
+                id="pay-kasa-boyu"
+                name="kasaBoyu"
+                class="metin-kutu pay-kutu"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="done"
+                value="0,4"
+              />
+            </div>
+            <div class="alan">
+              <label class="alan-etiket" for="pay-kanat">Kanat payı (cm)</label>
+              <input
+                id="pay-kanat"
+                name="kanat"
+                class="metin-kutu pay-kutu"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="done"
+                value="2,8"
+              />
+            </div>
+            <div class="alan">
+              <label class="alan-etiket" for="pay-tul">Tül payı (cm)</label>
+              <input
+                id="pay-tul"
+                name="tul"
+                class="metin-kutu pay-kutu"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                spellcheck="false"
+                enterkeyhint="done"
+                value="3,2"
+              />
+            </div>
+          </div>
+          <p class="pay-yardim">Örnek paylar, kendi paylarınızı yazabilirsiniz</p>
+          <p id="kesim-yazdir-pay-ozeti" class="kesim-yazdir-pay-ozeti"></p>
+        </div>
+
+        <div id="kesim-uyari" class="kesim-uyari" role="alert" hidden></div>
+
+        <div id="kesim-tablo-kapsayici" class="tablo-kapsayici">
+          <table class="kesim-tablo">
+            <thead>
+              <tr>
+                <th scope="col">Parça</th>
+                <th scope="col">Hesap</th>
+                <th scope="col" class="sayisal-sutun">Net ölçü</th>
+                <th scope="col" class="sayisal-sutun">Adet</th>
+              </tr>
+            </thead>
+            <tbody id="kesim-tablo-govde"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="uygulama.js"></script>
+  </body>
+</html>
