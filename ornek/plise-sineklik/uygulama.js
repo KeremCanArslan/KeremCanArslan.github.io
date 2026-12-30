@@ -1485,37 +1485,26 @@ function kesimFisiniGuncelle(mevcutKontrol) {
       `tül ${sayiBicimle(payCozum.degerler.tul)}`;
   }
 
-  if (kaynakTip === 'secim' && !kontrol.gecerli) {
+  const olcuGecersiz = kaynakTip === 'secim' && !kontrol.gecerli;
+  if (olcuGecersiz) {
     el.kesimUrunOzeti.textContent = 'Ekrandaki seçim';
+  } else {
+    const yonAd = yonBilgisi(urun.yon).ad;
+    const renkAd = renkBilgisi(urun.renk).kucukAd;
+    const tulAd = tulBilgisi(urun.tul).kucukAd;
+    el.kesimUrunOzeti.textContent = `${yonAd}, ${sayiBicimle(urun.en)} x ${sayiBicimle(urun.boy)} cm, ${renkAd}, ${tulAd}, ${urun.adet} adet`;
+  }
+
+  const tabloGizli = olcuGecersiz || payCozum.gecersizVar;
+  el.kesimTabloKapsayici.toggleAttribute('data-gecersiz', tabloGizli);
+  if (tabloGizli) {
     el.kesimUyari.hidden = false;
-    el.kesimUyari.textContent = 'Ölçü kutusunu düzeltince fiş hesaplanır';
-    el.kesimTabloKapsayici.hidden = true;
-    if (aktifKesimTabloImza !== '') {
-      aktifKesimTabloImza = '';
-      el.kesimTabloGovde.replaceChildren();
-    }
+    el.kesimUyari.textContent = olcuGecersiz ?
+      'Ölçü kutusunu düzeltince fiş hesaplanır' : payCozum.mesaj;
     el.yazdirDugme.disabled = true;
     return;
   }
 
-  const yonAd = yonBilgisi(urun.yon).ad;
-  const renkAd = renkBilgisi(urun.renk).kucukAd;
-  const tulAd = tulBilgisi(urun.tul).kucukAd;
-  el.kesimUrunOzeti.textContent = `${yonAd}, ${sayiBicimle(urun.en)} x ${sayiBicimle(urun.boy)} cm, ${renkAd}, ${tulAd}, ${urun.adet} adet`;
-
-  if (payCozum.gecersizVar) {
-    el.kesimUyari.hidden = false;
-    el.kesimUyari.textContent = payCozum.mesaj;
-    el.kesimTabloKapsayici.hidden = true;
-    if (aktifKesimTabloImza !== '') {
-      aktifKesimTabloImza = '';
-      el.kesimTabloGovde.replaceChildren();
-    }
-    el.yazdirDugme.disabled = true;
-    return;
-  }
-
-  el.kesimTabloKapsayici.hidden = false;
   const fis = kesimFisiHesapla(urun, payCozum.degerler);
   if (fis.uyariVar) {
     el.kesimUyari.hidden = false;
@@ -1660,10 +1649,14 @@ function mobilKlavyeYonetimiKur() {
   const viewport = window.visualViewport;
   const satinKapsayici = document.querySelector('.satin-kapsayici');
   const payGirdileri = Object.values(el.payGirdileri);
+  const klavyeBoyEsigi = 120;
   let frame = 0;
   let kaydirmaIstendi = false;
-  let yinelenenOdak = null;
-  let odakZamanlayicilari = [];
+  let durulmaZamanlayicisi = 0;
+  let tekrarZamanlayicisi = 0;
+  let elleKaydirildi = false;
+  let sonGorunenBoy = viewport?.height ?? window.innerHeight;
+  let klavyeKapandi = false;
   let sonEn = root.clientWidth;
   let enBuyukBoy = root.clientHeight;
 
@@ -1671,24 +1664,29 @@ function mobilKlavyeYonetimiKur() {
     oge instanceof HTMLElement &&
     oge.matches('input[type="text"], input[type="number"], input:not([type]), textarea');
 
-  const guncelle = () => {
-    frame = 0;
-    const aktif = document.activeElement;
-    const yaziOdakta = duzenlenebilirMi(aktif);
-    const yinelenenOlcum = yinelenenOdak === aktif;
-    const kaydir = kaydirmaIstendi || yinelenenOlcum;
-    kaydirmaIstendi = false;
-    yinelenenOdak = null;
-    const gorunenH = viewport?.height ?? window.innerHeight;
-    const ust = viewport?.offsetTop ?? 0;
-    const duzenH = window.innerHeight;
+  const sayfaBoyunuOlc = (yaziOdakta, gorunenBoy) => {
     const boy = root.clientHeight;
     if (root.clientWidth !== sonEn) {
       sonEn = root.clientWidth;
       enBuyukBoy = boy;
+      sonGorunenBoy = gorunenBoy;
+      klavyeKapandi = false;
     }
     enBuyukBoy = yaziOdakta ? Math.max(enBuyukBoy, boy) : boy;
-    const sayfaKisaldi = enBuyukBoy - boy > 120;
+    return boy;
+  };
+
+  const guncelle = () => {
+    frame = 0;
+    const aktif = document.activeElement;
+    const yaziOdakta = duzenlenebilirMi(aktif);
+    const kaydir = kaydirmaIstendi;
+    kaydirmaIstendi = false;
+    const gorunenH = viewport?.height ?? window.innerHeight;
+    const ust = viewport?.offsetTop ?? 0;
+    const duzenH = window.innerHeight;
+    const boy = sayfaBoyunuOlc(yaziOdakta, gorunenH);
+    const sayfaKisaldi = enBuyukBoy - boy > klavyeBoyEsigi;
     const alt = sayfaKisaldi ? 0 : Math.max(0, duzenH - gorunenH - ust);
     const klavyeAcik = window.innerWidth < 768 && yaziOdakta &&
       (duzenH - gorunenH > 140 || sayfaKisaldi);
@@ -1701,57 +1699,108 @@ function mobilKlavyeYonetimiKur() {
     root.dataset.keyboardOpen = klavyeAcik ? 'true' : 'false';
     root.toggleAttribute('data-satin-gizli', cubukGizli);
 
-    if (kaydir && yaziOdakta && window.innerWidth < 768) {
-      const kutu = aktif.getBoundingClientRect();
-      let mesajAlt = olcuOdakta ? el.olcuMesajlari.getBoundingClientRect().bottom : 0;
-      if (payGirdileri.includes(aktif) && !el.kesimUyari.hidden) {
-        const uyari = el.kesimUyari.getBoundingClientRect();
-        if (uyari.height > 0) mesajAlt = uyari.bottom;
-      }
-      const cubukH = cubukGizli ? 0 : satinKapsayici?.getBoundingClientRect().height ?? 0;
-      const sinir = ust + gorunenH - cubukH;
-      const tasma = Math.max(kutu.bottom, mesajAlt) + (olcuOdakta ? 8 : 12) - sinir;
-      const ustSinir = kutu.top - ust - 8;
-      const mesafe = Math.min(Math.ceil(tasma), ustSinir);
-      if (yinelenenOlcum && kutu.top < ust) {
-        window.scrollBy(0, ustSinir);
-      } else if (mesafe > 0) {
-        window.scrollBy(0, mesafe);
-      }
+    if (!kaydir || !yaziOdakta || window.innerWidth >= 768) return;
+
+    // Safari'de offsetTop ile kutu aynı koordinat sisteminde olmayabilir.
+    const gorunenUst = viewport ? viewport.pageTop + root.getBoundingClientRect().top : 0;
+    const cubukH = cubukGizli ? 0 : satinKapsayici?.getBoundingClientRect().height ?? 0;
+    const kullanilabilirBoy = gorunenH - cubukH;
+    if (kullanilabilirBoy <= 0) return;
+
+    const kutu = aktif.getBoundingClientRect();
+    const etiket = document.querySelector(`label[for="${CSS.escape(aktif.id)}"]`);
+    const etiketUst = Math.min(kutu.top, etiket?.getBoundingClientRect().top ?? kutu.top);
+    // Kutu sığdığı sürece altını koru ve etikete yer bırak.
+    const hedefUst = Math.max(etiketUst, Math.min(kutu.top, kutu.bottom - kullanilabilirBoy));
+    let hedefAlt = kutu.bottom;
+    const mesaj = olcuOdakta ? el.olcuMesajlari :
+      payGirdileri.includes(aktif) && !el.kesimUyari.hidden ? el.kesimUyari : null;
+    if (mesaj) {
+      const uyari = mesaj.getBoundingClientRect();
+      if (uyari.height > 0) hedefAlt = Math.max(hedefAlt, uyari.bottom);
+    }
+
+    const ustFark = hedefUst - gorunenUst;
+    const altFark = hedefAlt - (gorunenUst + kullanilabilirBoy);
+    if (ustFark < 0) {
+      window.scrollBy(0, Math.min(ustFark, Math.max(ustFark - 8, altFark)));
+    } else if (altFark > 0 && ustFark > 0) {
+      window.scrollBy(0, Math.min(ustFark, altFark + (olcuOdakta ? 8 : 12)));
     }
   };
 
-  const planla = (kaydir = true) => {
+  const planla = (kaydir = false) => {
     kaydirmaIstendi ||= kaydir;
     if (!frame) frame = requestAnimationFrame(guncelle);
   };
 
   const odakOlcumleriniIptalEt = () => {
-    odakZamanlayicilari.forEach((zamanlayici) => clearTimeout(zamanlayici));
-    odakZamanlayicilari = [];
-    yinelenenOdak = null;
+    clearTimeout(durulmaZamanlayicisi);
+    clearTimeout(tekrarZamanlayicisi);
+    durulmaZamanlayicisi = 0;
+    tekrarZamanlayicisi = 0;
+    kaydirmaIstendi = false;
+  };
+
+  const durulmayiBekle = () => {
+    odakOlcumleriniIptalEt();
+    planla();
+    if (!duzenlenebilirMi(document.activeElement) || window.innerWidth >= 768) return;
+
+    durulmaZamanlayicisi = setTimeout(() => {
+      durulmaZamanlayicisi = 0;
+      planla(true);
+      tekrarZamanlayicisi = setTimeout(() => {
+        tekrarZamanlayicisi = 0;
+        planla(true);
+      }, 250);
+    }, 140);
+  };
+
+  // Kaydırma yalnız başlamış bir durulma beklemesini uzatır.
+  const kaydirmaBeklemesiniYenile = () => {
+    if (durulmaZamanlayicisi) durulmayiBekle();
+  };
+
+  const boyDegisti = () => {
+    const gorunenBoy = viewport?.height ?? window.innerHeight;
+    sayfaBoyunuOlc(duzenlenebilirMi(document.activeElement), gorunenBoy);
+    // Pencere ve görünen alan aynı boyu ayrı ayrı bildirebilir.
+    if (gorunenBoy !== sonGorunenBoy) {
+      const klavyesizBoy = Math.max(window.innerHeight, enBuyukBoy);
+      klavyeKapandi = gorunenBoy > sonGorunenBoy && klavyesizBoy - gorunenBoy < klavyeBoyEsigi;
+      sonGorunenBoy = gorunenBoy;
+    }
+    if (elleKaydirildi || klavyeKapandi) {
+      odakOlcumleriniIptalEt();
+      planla();
+      return;
+    }
+    durulmayiBekle();
   };
 
   guncelle();
-  viewport?.addEventListener('resize', planla);
-  viewport?.addEventListener('scroll', () => planla(false));
-  window.addEventListener('resize', planla);
-  // Pay uyarısı aynı input olayında yazılır ve sonraki karede ölçülür.
-  document.addEventListener('input', planla);
-  document.addEventListener('focusin', (olay) => {
-    odakOlcumleriniIptalEt();
+  viewport?.addEventListener('resize', boyDegisti);
+  viewport?.addEventListener('scroll', () => {
     planla();
-    const kutu = olay.target;
-    if (!duzenlenebilirMi(kutu) || window.innerWidth >= 768) return;
-
-    // Safari'nin odaktan sonra yapabildiği kaydırmayı iki kez denetle.
-    odakZamanlayicilari = [150, 320].map((gecikme) => setTimeout(() => {
-      if (document.activeElement !== kutu) return;
-      yinelenenOdak = kutu;
-      planla(false);
-    }, gecikme));
+    kaydirmaBeklemesiniYenile();
   });
-  document.addEventListener('touchmove', odakOlcumleriniIptalEt, { passive: true });
+  window.addEventListener('resize', boyDegisti);
+  window.addEventListener('scroll', kaydirmaBeklemesiniYenile, { passive: true });
+  // Pay uyarısı aynı input olayında yazılır ve sonraki karede ölçülür.
+  document.addEventListener('input', (olay) => {
+    if (!duzenlenebilirMi(olay.target)) return;
+    elleKaydirildi = false;
+    planla(!durulmaZamanlayicisi);
+  });
+  document.addEventListener('focusin', () => {
+    elleKaydirildi = false;
+    durulmayiBekle();
+  });
+  document.addEventListener('touchmove', () => {
+    elleKaydirildi = true;
+    odakOlcumleriniIptalEt();
+  }, { passive: true });
   document.addEventListener('focusout', () => {
     odakOlcumleriniIptalEt();
     planla(false);
@@ -1760,9 +1809,14 @@ function mobilKlavyeYonetimiKur() {
 
   // Boş alana dokununca sayı/ondalık klavyesini kapat (iOS geri/Bitti tuşu yok)
   document.addEventListener('pointerdown', (olay) => {
+    const hedef = olay.target;
+    if (duzenlenebilirMi(hedef)) {
+      elleKaydirildi = false;
+      durulmayiBekle();
+      return;
+    }
     const aktif = document.activeElement;
     if (!duzenlenebilirMi(aktif)) return;
-    const hedef = olay.target;
     if (!(hedef instanceof Element)) return;
     if (hedef.closest('input, textarea, select, button, label, a')) return;
     aktif.blur();

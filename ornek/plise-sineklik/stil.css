@@ -1120,6 +1120,16 @@ fieldset {
   overflow-x: auto;
 }
 
+.tablo-kapsayici[data-gecersiz] {
+  visibility: hidden;
+}
+
+@media print, (min-width: 768px) {
+  .tablo-kapsayici[data-gecersiz] {
+    display: none;
+  }
+}
+
 .kesim-tablo {
   width: 100%;
   border-collapse: collapse;
