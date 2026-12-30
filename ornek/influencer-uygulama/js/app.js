@@ -7,12 +7,12 @@ import { renderSheetContent } from './sheets.js';
 import { mountStage } from './stage.js';
 import { renderNotFound, renderWelcome } from './screens/welcome.js';
 import {
-  clearBrandUiState, renderBrandAccount, renderBrandDetail, renderBrandJoin, renderBrandMine,
+  clearBrandUiState, renderBrandAccount, renderBrandApplicant, renderBrandDetail, renderBrandJoin, renderBrandMine,
   renderBrandPlan, renderBrandPosted,
 } from './screens/brand.js';
 import { isPostStep1Valid, isPostStep2Valid, postDraftKey, renderPostStep } from './screens/post.js';
 import {
-  clearInfluencerUiState, isInfJoinStep1Valid, renderInfApplications, renderInfDetail,
+  clearInfluencerUiState, isInfJoinStep1Valid, renderInfApplications, renderInfBrand, renderInfDetail,
   renderInfFind, renderInfJoinStep1, renderInfJoinStep2, renderInfProfile, renderInfProfileEdit,
   renderInfSent,
 } from './screens/influencer.js';
@@ -812,6 +812,16 @@ function mountPhoneApp(container, lockedRole) {
     let m = /^\/brand\/(?:a|posted)\/([^/]+)$/.exec(path);
     if (m && store.announcement(safeDecode(m[1]))?.own === false) return '/brand/mine';
 
+    m = /^\/brand\/a\/([^/]+)\/p\/([^/]+)$/.exec(path);
+    if (m) {
+      const annId = safeDecode(m[1]);
+      if (!store.announcement(annId)?.own) return '/brand/mine';
+      if (!store.applicationsFor(annId).some(app => app.id === safeDecode(m[2]))) return `/brand/a/${m[1]}`;
+    }
+
+    m = /^\/influencer\/brand\/([^/]+)$/.exec(path);
+    if (m && !store.brandById(safeDecode(m[1]))) return '/influencer/find';
+
     m = /^\/influencer\/sent\/([^/]+)$/.exec(path);
     if (m) {
       const annId = safeDecode(m[1]);
@@ -837,6 +847,12 @@ function mountPhoneApp(container, lockedRole) {
     let m = /^\/brand\/posted\/([^/]+)$/.exec(path);
     if (m) return renderBrandPosted(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
 
+    m = /^\/brand\/a\/([^/]+)\/p\/([^/]+)$/.exec(path);
+    if (m) {
+      return renderBrandApplicant(ctx, decodeURIComponent(m[1]), decodeURIComponent(m[2]), { isFreshVisit })
+        || renderNotFound(ctx);
+    }
+
     m = /^\/brand\/a\/([^/]+)$/.exec(path);
     if (m) return renderBrandDetail(ctx, decodeURIComponent(m[1]), { isFreshVisit }) || renderNotFound(ctx);
 
@@ -846,6 +862,9 @@ function mountPhoneApp(container, lockedRole) {
     if (path === '/influencer/applications') return renderInfApplications(ctx, { isFreshVisit });
     if (path === '/influencer/profile') return renderInfProfile(ctx);
     if (path === '/influencer/profile/edit') return renderInfProfileEdit(ctx, query.get('return'));
+
+    m = /^\/influencer\/brand\/([^/]+)$/.exec(path);
+    if (m) return renderInfBrand(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
 
     m = /^\/influencer\/a\/([^/]+)$/.exec(path);
     if (m) return renderInfDetail(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
@@ -1058,7 +1077,7 @@ function mountPhoneApp(container, lockedRole) {
 
     const redirect = applyGuards(currentPath);
     if (redirect) {
-      navigate(redirect, null, { replace: true });
+      returnTo(redirect);
       return;
     }
 
@@ -1149,6 +1168,7 @@ function mountPhoneApp(container, lockedRole) {
   window.addEventListener('hashchange', onHashChange);
   window.addEventListener('message', onMessage);
   const unsub = store.subscribe(onStoreChange);
+  const unsubSaveFailed = store.onSaveFailed(() => showToast(t('err.notSaved')));
 
   handleRoute({ direction: 'replace' });
 
@@ -1166,6 +1186,7 @@ function mountPhoneApp(container, lockedRole) {
     document.removeEventListener('click', onHeldClick, true);
     for (const type of tapEvents) document.removeEventListener(type, onTouchPointer);
     unsub();
+    unsubSaveFailed();
   };
 }
 

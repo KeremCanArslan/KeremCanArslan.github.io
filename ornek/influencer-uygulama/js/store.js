@@ -1,12 +1,20 @@
 import { MESSAGES, PHOTOS, PLATFORMS, TYPES } from './config.js';
+import { MAX_OTHER_LINKS, profileLink, webLink } from './links.js';
 import { SAMPLE } from './sample.js';
 
-const STORAGE_KEY = 'briefina-demo-v1';
-const VERSION = 1;
+const STORAGE_KEY = 'briefina-demo-v2';
+// The old version's record: only its language is read, it is never written or removed.
+const OLD_STORAGE_KEY = 'briefina-demo-v1';
+const VERSION = 2;
+// About 120 KB of picture, as a data address.
+export const MAX_PHOTO_CHARS = 164000;
+const PHOTO_DATA = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
+const AVATAR = /^a[1-8]$/;
 const PLANS = ['monthly', 'yearly'];
 const STATUS_ORDER = ['pending', 'accepted', 'declined'];
 const FIT_STATUS = { pending: 'applied', accepted: 'accepted', declined: 'declined' };
 const listeners = new Set();
+const saveFailureListeners = new Set();
 
 let state = freshState();
 let storage;
@@ -22,6 +30,10 @@ function copy(value) {
 function freshState(lang = 'en') {
   const { brands, influencers, announcements, applications } = copy(SAMPLE);
   for (const brand of brands) brand.plan ??= 'monthly';
+  for (const profile of [...brands, ...influencers]) {
+    profile.links ??= {};
+    profile.other ??= [];
+  }
   return {
     version: VERSION,
     nextId: 1,
@@ -70,6 +82,24 @@ function isCount(value) {
   return Number.isSafeInteger(value) && value >= 0;
 }
 
+export function isPhoto(value) {
+  return typeof value === 'string' && value.length <= MAX_PHOTO_CHARS && PHOTO_DATA.test(value);
+}
+
+function isAvatar(value) {
+  return typeof value === 'string' && AVATAR.test(value);
+}
+
+// What influencers and brands share: links, own picture and the mark of made-up sample profiles.
+function validProfile({ links, other, photo, avatar, sample }) {
+  return isObject(links)
+    && Object.entries(links).every(([platform, url]) => PLATFORMS.includes(platform) && profileLink(platform, url).url === url)
+    && Array.isArray(other) && other.length <= MAX_OTHER_LINKS && other.every(url => webLink(url).url === url)
+    && (photo === undefined || isPhoto(photo))
+    && (avatar === undefined || isAvatar(avatar))
+    && (sample === undefined || (Array.isArray(sample) && sample.every(platform => PLATFORMS.includes(platform))));
+}
+
 function validList(list, validate) {
   return Array.isArray(list) && list.every(row => isObject(row) && typeof row.id === 'string' && validate(row))
     && new Set(list.map(row => row.id)).size === list.length;
@@ -82,9 +112,13 @@ function validState(record) {
     || !isObject(record.drafts) || !Object.values(record.drafts).every(isObject)) return false;
 
   if (!validList(record.brands, brand => fieldsAreStrings(brand, ['name', 'city', 'email'])
-    && TYPES.includes(brand.sector) && (brand.plan === null || PLANS.includes(brand.plan)))) return false;
+    && TYPES.includes(brand.sector) && (brand.plan === null || PLANS.includes(brand.plan))
+    && validProfile(brand))) return false;
   if (!validList(record.influencers, influencer => fieldsAreStrings(influencer, ['name', 'city', 'email'])
-    && TYPES.includes(influencer.type) && isObject(influencer.followers)
+    && Array.isArray(influencer.types) && influencer.types.length > 0
+    && influencer.types.every(type => TYPES.includes(type))
+    && new Set(influencer.types).size === influencer.types.length
+    && validProfile(influencer) && isObject(influencer.followers)
     && Object.entries(influencer.followers).every(([platform, count]) => PLATFORMS.includes(platform) && isCount(count)))) {
     return false;
   }
@@ -130,6 +164,17 @@ function loadRecord(raw) {
     if (validState(record)) return record;
   } catch { /* Invalid record. */ }
   return freshState();
+}
+
+// The language picked in the old version, as long as this one has saved nothing.
+function oldLang() {
+  try {
+    if (storage.getItem(STORAGE_KEY) !== null) return undefined;
+    const lang = JSON.parse(storage.getItem(OLD_STORAGE_KEY))?.settings?.lang;
+    return typeof lang === 'string' && Object.hasOwn(MESSAGES, lang) ? lang : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 // external: the change includes something another window wrote.
@@ -180,7 +225,7 @@ export function init(options = {}) {
     storage = undefined;
   }
   lastRecord = null;
-  state = freshState();
+  state = freshState(oldLang());
   refresh();
   windowSource?.addEventListener('storage', onStorage);
 }
@@ -210,6 +255,8 @@ function update(mutate) {
         lastRecord = raw;
       } catch {
         storage = undefined;
+        // After the screen that made the change has said what it has to say.
+        setTimeout(() => { for (const listener of saveFailureListeners) listener(); }, 0);
       }
     }
     notify(refreshed);
@@ -217,6 +264,27 @@ function update(mutate) {
     notify(true);
   }
   return result;
+}
+
+export function onSaveFailed(fn) {
+  saveFailureListeners.add(fn);
+  return () => saveFailureListeners.delete(fn);
+}
+
+// Whether a picture still fits next to what is saved, with room to spare for the draft copy.
+export function hasRoomFor(text) {
+  if (!storage) return true;
+  const key = `${STORAGE_KEY}-room`;
+  try {
+    storage.setItem(key, text + text);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    try {
+      storage.removeItem(key);
+    } catch { /* Nothing was written. */ }
+  }
 }
 
 export function getSettings() {
@@ -315,9 +383,32 @@ export function useSampleInfluencer() {
   });
 }
 
-function brandDetails({ name, sector, city, email }) {
+// Links are stored the one way links.js writes them; anything it cannot read is left out.
+function profileDetails({ links, other, photo, avatar }) {
+  const details = {
+    links: Object.fromEntries(PLATFORMS
+      .map(platform => [platform, profileLink(platform, links?.[platform]).url])
+      .filter(([, url]) => url)),
+    other: [...new Set((Array.isArray(other) ? other : []).map(value => webLink(value).url).filter(Boolean))]
+      .slice(0, MAX_OTHER_LINKS),
+  };
+  if (isPhoto(photo)) details.photo = photo;
+  else if (isAvatar(avatar)) details.avatar = avatar;
+  return details;
+}
+
+// Object.assign keeps what the new details leave out: a removed picture has to go first.
+function replaceDetails(record, details) {
+  delete record.photo;
+  delete record.avatar;
+  Object.assign(record, details);
+}
+
+function brandDetails(input) {
+  const { name, sector, city, email } = input;
   const details = { name, sector, city, email };
-  return TYPES.includes(sector) && fieldsAreStrings(details, ['name', 'city', 'email']) ? details : null;
+  if (!TYPES.includes(sector) || !fieldsAreStrings(details, ['name', 'city', 'email'])) return null;
+  return { ...details, ...profileDetails(input) };
 }
 
 export function createBrand(input) {
@@ -336,7 +427,7 @@ export function updateBrand(input) {
     const details = brandDetails(input);
     const brand = search(state.brands, state.brandId);
     if (!details || !brand) return false;
-    Object.assign(brand, details);
+    replaceDetails(brand, details);
   });
 }
 
@@ -352,9 +443,11 @@ export function hasMembership() {
   return PLANS.includes(search(state.brands, state.brandId)?.plan);
 }
 
-function influencerDetails({ name, city, email, type, followers }) {
-  const details = { name, city, email, type };
-  if (!TYPES.includes(type) || !fieldsAreStrings(details, ['name', 'city', 'email']) || !isObject(followers)) return null;
+function influencerDetails(input) {
+  const { name, city, email, types, followers } = input;
+  const details = { name, city, email, types: TYPES.filter(type => Array.isArray(types) && types.includes(type)) };
+  if (!details.types.length || !fieldsAreStrings(details, ['name', 'city', 'email']) || !isObject(followers)) return null;
+  Object.assign(details, profileDetails(input));
   details.followers = Object.fromEntries(PLATFORMS
     .filter(platform => isCount(followers[platform]))
     .map(platform => [platform, followers[platform]]));
@@ -377,7 +470,7 @@ export function updateInfluencer(input) {
     const details = influencerDetails(input);
     const influencer = search(state.influencers, state.influencerId);
     if (!details || !influencer) return false;
-    Object.assign(influencer, details);
+    replaceDetails(influencer, details);
   });
 }
 

@@ -4,9 +4,12 @@ import {
 } from '../i18n.js';
 import * as store from '../store.js';
 import * as validate from '../validate.js';
+import { profileLink } from '../links.js';
+import { goTo, otherLinksField, photoField } from '../fields.js';
 import { icon } from '../icons.js';
 import {
-  avatarEl, el, fitStripEl, mailtoHref, metaListEl, orderedFollowerPairs, photoEl, progressEl, setFieldError,
+  avatarEl, el, fitStripEl, mailtoHref, metaListEl, orderedFollowerPairs, otherLinksEl, photoEl, profileLinkEl,
+  progressEl, setFieldError,
 } from '../ui.js';
 
 let profileEditState = null;
@@ -26,8 +29,196 @@ export function isInfJoinStep1Valid(draft) {
   );
 }
 
+// Drafts left from before may miss the newer fields.
+function joinDraft() {
+  const draft = store.getDraft('infJoin') || { name: '', city: '', email: '' };
+  draft.types = TYPES.filter(key => (Array.isArray(draft.types) ? draft.types.includes(key) : draft.type === key));
+  delete draft.type;
+  draft.followers = { ...draft.followers };
+  draft.links = { ...draft.links };
+  draft.other = (Array.isArray(draft.other) ? draft.other : []).filter(value => typeof value === 'string');
+  draft.photo = store.isPhoto(draft.photo) ? draft.photo : '';
+  draft.avatar = '';
+  return draft;
+}
+
+// Several topics can be on at once; they are kept in the order of the list.
+function topicField(prefix, draft, save) {
+  const errEl = el('p', { id: `${prefix}-type-err`, class: 'field__err', role: 'alert' });
+  const buttons = TYPES.map(key => el('button', {
+    type: 'button',
+    class: 'chip',
+    'aria-pressed': String(draft.types.includes(key)),
+    text: t(`type.${key}`),
+    onClick: (e) => {
+      const picked = !draft.types.includes(key);
+      draft.types = TYPES.filter(type => (type === key ? picked : draft.types.includes(type)));
+      e.currentTarget.setAttribute('aria-pressed', String(picked));
+      save();
+      if (draft.types.length) errEl.textContent = '';
+    },
+  }));
+  const node = el('div', { class: 'field' }, [
+    el('span', { id: `${prefix}-type-label`, class: 'field__label', text: t('infJoin.type') }),
+    el('p', { id: `${prefix}-type-hint`, class: 'field__hint', text: t('infJoin.typeHint') }),
+    el('div', {
+      class: 'chip-wrap',
+      role: 'group',
+      'aria-labelledby': `${prefix}-type-label`,
+      'aria-describedby': `${prefix}-type-hint ${prefix}-type-err`,
+    }, buttons),
+    errEl,
+  ]);
+  // Returns where to go when nothing is picked.
+  const check = () => {
+    const ok = draft.types.length > 0;
+    errEl.textContent = ok ? '' : t('err.chooseTopic');
+    return ok ? null : { control: buttons[0], errEl };
+  };
+  return { node, check };
+}
+
+// One block per platform: profile link and follower number, both or none.
+// sample: platforms of a made-up profile, which may keep the number without an address.
+function platformFields(prefix, draft, save, sample = []) {
+  const groupErr = el('p', { id: `${prefix}-plat-err`, class: 'field__err', role: 'alert' });
+  const controls = {};
+
+  const read = (platform) => {
+    const link = String(draft.links[platform] ?? '').trim();
+    const count = String(draft.followers[platform] ?? '').trim();
+    const result = { url: null, count: null, linkErr: null, countErr: null };
+    if (link) {
+      const parsed = profileLink(platform, link);
+      if (parsed.url) result.url = parsed.url;
+      else result.linkErr = parsed.error;
+    } else if (count && !sample.includes(platform)) {
+      result.linkErr = 'err.linkNeeded';
+    }
+    if (count) {
+      result.countErr = validate.followers(count);
+      if (!result.countErr) result.count = parseNumber(count);
+    } else if (link) {
+      result.countErr = 'err.countNeeded';
+    }
+    return result;
+  };
+
+  // While typing, a message only goes away.
+  const onTyped = (platform) => {
+    save();
+    groupErr.textContent = '';
+    const result = read(platform);
+    const { link, count } = controls[platform];
+    if (link.errEl.textContent && !result.linkErr) setFieldError(link.input, link.errEl, null);
+    if (count.errEl.textContent && !result.countErr) setFieldError(count.input, count.errEl, null);
+  };
+
+  const blocks = PLATFORMS.map(platform => {
+    const name = t(`platform.${platform}`);
+
+    let val = String(draft.followers[platform] ?? '');
+    const parsedVal = parseNumber(val);
+    if (parsedVal !== null && val.trim() !== '') {
+      const formatted = number(parsedVal);
+      if (formatted !== val) {
+        val = formatted;
+        draft.followers[platform] = formatted;
+        save();
+      }
+    }
+
+    const field = (kind, labelText, attrs, onInput) => {
+      const id = `${prefix}-${kind}-${platform}`;
+      const errEl = el('p', { id: `${id}-err`, class: 'field__err', role: 'alert' });
+      const input = el('input', {
+        id, type: 'text', class: 'input', autocomplete: 'off', enterkeyhint: 'next', onInput, ...attrs,
+      });
+      return {
+        input,
+        errEl,
+        node: el('div', { class: 'field' }, [
+          el('label', { class: 'field__label', for: id, text: labelText }),
+          input,
+          errEl,
+        ]),
+      };
+    };
+
+    const link = field('l', t('infJoin.link'), {
+      name: `link_${platform}`,
+      inputmode: 'url',
+      autocapitalize: 'none',
+      autocorrect: 'off',
+      spellcheck: 'false',
+      placeholder: sample.includes(platform) ? t('link.samplePh') : t('infJoin.linkPh'),
+      value: String(draft.links[platform] ?? ''),
+    }, (e) => {
+      draft.links[platform] = e.target.value;
+      onTyped(platform);
+    });
+    const count = field('f', t('infJoin.followers'), {
+      name: `followers_${platform}`,
+      inputmode: 'numeric',
+      enterkeyhint: platform === 'youtube' ? 'done' : 'next',
+      placeholder: t('infJoin.followersPh', { n: number(10000) }),
+      value: val,
+    }, (e) => {
+      draft.followers[platform] = e.target.value;
+      onTyped(platform);
+    });
+    controls[platform] = { link, count };
+
+    return el('div', { class: 'platform-block', role: 'group', 'aria-labelledby': `${prefix}-p-${platform}` }, [
+      el('div', { class: 'field__head' }, [
+        el('span', { id: `${prefix}-p-${platform}`, class: 'platform-block__name', text: name }),
+        el('span', { class: 'field__hint', text: t('common.optional') }),
+      ]),
+      link.node,
+      count.node,
+    ]);
+  });
+
+  const nodes = [
+    el('div', { class: 'field' }, [
+      el('span', { class: 'field__label', text: t('infJoin.platforms') }),
+      el('p', { class: 'field__hint', text: t('infJoin.platformsHelp') }),
+      groupErr,
+    ]),
+    ...blocks,
+  ];
+
+  // Shows every message; returns what to save, or where to go.
+  const check = () => {
+    const followers = {};
+    const links = {};
+    let bad = null;
+    for (const platform of PLATFORMS) {
+      const result = read(platform);
+      const { link, count } = controls[platform];
+      const vars = { platform: t(`platform.${platform}`) };
+      setFieldError(link.input, link.errEl, result.linkErr, vars);
+      setFieldError(count.input, count.errEl, result.countErr, vars);
+      if (!bad && (result.linkErr || result.countErr)) {
+        const { input, errEl } = result.linkErr ? link : count;
+        bad = { control: input, errEl };
+      }
+      if (result.count !== null && !result.linkErr) {
+        followers[platform] = result.count;
+        if (result.url) links[platform] = result.url;
+      }
+    }
+    const none = !bad && !Object.keys(followers).length;
+    groupErr.textContent = none ? t('err.onePlatform') : '';
+    if (none) bad = { control: controls[PLATFORMS[0]].link.input, errEl: groupErr };
+    return { followers, links, bad };
+  };
+
+  return { nodes, check };
+}
+
 export function renderInfJoinStep1(ctx) {
-  const draft = store.getDraft('infJoin') || { name: '', city: '', email: '', type: '', followers: {} };
+  const draft = joinDraft();
   const save = () => ctx.writeDraft('infJoin', draft);
 
   const nameErr = el('p', { id: 'ij-name-err', class: 'field__err', role: 'alert' });
@@ -84,9 +275,12 @@ export function renderInfJoinStep1(ctx) {
     },
   });
 
+  const photo = photoField('ij', t('photo.label'), draft, save);
+
   const formId = 'inf-join-1';
   const handleNext = (e) => {
     e.preventDefault();
+    if (photo.busy()) return;
     const eName = validate.name(draft.name);
     const eCity = validate.city(draft.city);
     const eEmail = validate.email(draft.email);
@@ -145,6 +339,7 @@ export function renderInfJoinStep1(ctx) {
         emailErr,
         el('p', { id: emailHelpId, class: 'field__hint', text: t('infJoin.emailHelp') }),
       ]),
+      photo.node,
     ]),
   ]);
 
@@ -157,121 +352,34 @@ export function renderInfJoinStep1(ctx) {
 }
 
 export function renderInfJoinStep2(ctx) {
-  const draft = store.getDraft('infJoin') || { name: '', city: '', email: '', type: '', followers: {} };
-  draft.followers = { ...(draft.followers || {}) };
+  const draft = joinDraft();
   const save = () => ctx.writeDraft('infJoin', draft);
-
-  const typeErr = el('p', { id: 'ij2-type-err', class: 'field__err', role: 'alert' });
-  const typeBtns = [];
-  const typeWrap = el('div', {
-    class: 'chip-wrap',
-    role: 'group',
-    'aria-labelledby': 'ij2-type-label',
-    'aria-describedby': 'ij2-type-err',
-  });
-  for (const key of TYPES) {
-    const btn = el('button', {
-      type: 'button',
-      class: 'chip',
-      'aria-pressed': String(draft.type === key),
-      text: t(`type.${key}`),
-      onClick: () => {
-        draft.type = key;
-        save();
-        for (const item of typeBtns) item.el.setAttribute('aria-pressed', String(item.key === key));
-        typeErr.textContent = '';
-      },
-    });
-    typeBtns.push({ el: btn, key });
-    typeWrap.appendChild(btn);
-  }
-
-  const groupErr = el('p', { id: 'ij2-plat-err', class: 'field__err', role: 'alert' });
-  const followerControls = {};
-  const followerFields = PLATFORMS.map(platform => {
-    const errEl = el('p', { id: `ij2-f-${platform}-err`, class: 'field__err', role: 'alert' });
-    let val = String(draft.followers[platform] ?? '');
-    const parsedVal = parseNumber(val);
-    if (parsedVal !== null && val.trim() !== '') {
-      const formatted = number(parsedVal);
-      if (formatted !== val) {
-        val = formatted;
-        draft.followers[platform] = formatted;
-        save();
-      }
-    }
-    const input = el('input', {
-      id: `ij2-f-${platform}`,
-      name: `followers_${platform}`,
-      type: 'text',
-      inputmode: 'numeric',
-      autocomplete: 'off',
-      enterkeyhint: platform === 'youtube' ? 'done' : 'next',
-      class: 'input',
-      placeholder: t('infJoin.followersPh', { n: number(10000) }),
-      value: val,
-      onInput: (e) => {
-        draft.followers[platform] = e.target.value;
-        save();
-        groupErr.textContent = '';
-        if (errEl.textContent) {
-          const raw = e.target.value.trim();
-          if (!raw || !validate.followers(raw)) setFieldError(input, errEl, null);
-        }
-      },
-    });
-    followerControls[platform] = { input, errEl };
-    return el('div', { class: 'field' }, [
-      el('div', { class: 'field__head' }, [
-        el('label', {
-          class: 'field__label',
-          for: `ij2-f-${platform}`,
-          text: t('infJoin.followersOn', { platform: t(`platform.${platform}`) }),
-        }),
-        el('span', { class: 'field__hint', text: t('common.optional') }),
-      ]),
-      input,
-      errEl,
-    ]);
-  });
+  const topics = topicField('ij2', draft, save);
+  const platforms = platformFields('ij2', draft, save);
+  const others = otherLinksField('ij2', draft, save);
 
   let submitting = false;
   const formId = 'inf-join-2';
   const handleSubmit = (e) => {
     e.preventDefault();
     if (submitting) return;
-    const eType = TYPES.includes(draft.type) ? null : 'err.choose';
-    typeErr.textContent = eType ? t(eType) : '';
-
-    const parsedFollowers = {};
-    let firstBad = null;
-    for (const platform of PLATFORMS) {
-      const { input, errEl } = followerControls[platform];
-      const raw = String(draft.followers[platform] ?? '').trim();
-      if (!raw) {
-        setFieldError(input, errEl, null);
-        continue;
-      }
-      const err = validate.followers(raw);
-      setFieldError(input, errEl, err);
-      if (err && !firstBad) firstBad = input;
-      if (!err) parsedFollowers[platform] = parseNumber(raw);
-    }
-
-    const hasOne = Object.keys(parsedFollowers).length > 0;
-    groupErr.textContent = (!firstBad && !hasOne) ? t('err.onePlatform') : '';
-
-    if (eType) { typeBtns[0].el.focus(); return; }
-    if (firstBad) { firstBad.focus(); return; }
-    if (!hasOne) { followerControls[PLATFORMS[0]].input.focus(); return; }
+    const badTopic = topics.check();
+    const { followers, links, bad } = platforms.check();
+    const { other, bad: badOther } = others.check();
+    if (badTopic) { goTo(badTopic); return; }
+    if (bad) { goTo(bad); return; }
+    if (badOther) { goTo(badOther); return; }
 
     submitting = true;
     store.createInfluencer({
       name: draft.name.trim(),
       city: draft.city.trim(),
       email: draft.email.trim(),
-      type: draft.type,
-      followers: parsedFollowers,
+      types: draft.types,
+      followers,
+      links,
+      other,
+      photo: draft.photo,
     });
     ctx.clearDraftSilent('infJoin');
     ctx.showToast(t('infJoin.welcome'), { persistNextNav: true });
@@ -292,17 +400,9 @@ export function renderInfJoinStep2(ctx) {
       el('h1', { class: 'page-title', tabindex: '-1', text: t('infJoin.step2') }),
     ]),
     el('form', { id: formId, class: 'form-body', novalidate: true, onSubmit: handleSubmit }, [
-      el('div', { class: 'field' }, [
-        el('span', { id: 'ij2-type-label', class: 'field__label', text: t('infJoin.type') }),
-        typeWrap,
-        typeErr,
-      ]),
-      el('div', { class: 'field' }, [
-        el('span', { class: 'field__label', text: t('infJoin.platforms') }),
-        el('p', { class: 'field__hint', text: t('infJoin.platformsHelp') }),
-        groupErr,
-      ]),
-      ...followerFields,
+      topics.node,
+      ...platforms.nodes,
+      others.node,
     ]),
   ]);
 
@@ -322,6 +422,33 @@ function activeFilterCount(filters) {
   if (filters.maxNeed != null) n++;
   if (filters.onlyFit) n++;
   return n;
+}
+
+function annCardEl(ctx, ann, idx) {
+  const fit = store.fit(ann.id);
+  return el('article', { class: 'ann-item' }, [
+    el('a', {
+      class: 'ann-item__link',
+      href: `#/influencer/a/${ann.id}`,
+      onClick: (e) => {
+        e.preventDefault();
+        ctx.navigate(`/influencer/a/${ann.id}`);
+      },
+    }, [
+      el('div', { class: 'ann-photo' }, photoEl(ann.photo, { eager: idx < 2 })),
+      el('div', { class: 'ann-body' }, [
+        el('div', { class: 'ann-brand', text: ann.brand.name }),
+        el('h2', { class: 'ann-title', text: pick(ann.title) }),
+        metaListEl([
+          t('find.budgetShort', { x: money(ann.budget) }),
+          t('find.minShort', { x: followers(ann.min) }),
+          t(`platform.${ann.platform}`),
+          t('find.byShort', { x: day(ann.deadline) }),
+        ]),
+      ]),
+      fitStripEl(fit),
+    ]),
+  ]);
 }
 
 export function renderInfFind(ctx) {
@@ -377,32 +504,7 @@ export function renderInfFind(ctx) {
       }),
     ]);
   } else {
-    body = el('div', { class: 'ann-list' }, items.map((ann, idx) => {
-      const fit = store.fit(ann.id);
-      return el('article', { class: 'ann-item' }, [
-        el('a', {
-          class: 'ann-item__link',
-          href: `#/influencer/a/${ann.id}`,
-          onClick: (e) => {
-            e.preventDefault();
-            ctx.navigate(`/influencer/a/${ann.id}`);
-          },
-        }, [
-          el('div', { class: 'ann-photo' }, photoEl(ann.photo, { eager: idx < 2 })),
-          el('div', { class: 'ann-body' }, [
-            el('div', { class: 'ann-brand', text: ann.brand.name }),
-            el('h2', { class: 'ann-title', text: pick(ann.title) }),
-            metaListEl([
-              t('find.budgetShort', { x: money(ann.budget) }),
-              t('find.minShort', { x: followers(ann.min) }),
-              t(`platform.${ann.platform}`),
-              t('find.byShort', { x: day(ann.deadline) }),
-            ]),
-          ]),
-          fitStripEl(fit),
-        ]),
-      ]);
-    }));
+    body = el('div', { class: 'ann-list' }, items.map((ann, idx) => annCardEl(ctx, ann, idx)));
   }
 
   return {
@@ -496,7 +598,18 @@ export function renderInfDetail(ctx, annId) {
     ]),
     el('div', { class: 'detail-content' }, [
       el('div', { class: 'detail-head' }, [
-        el('div', { class: 'ann-brand', text: ann.brand.name }),
+        el('a', {
+          class: 'brand-link',
+          href: `#/influencer/brand/${ann.brand.id}`,
+          onClick: (e) => {
+            e.preventDefault();
+            ctx.navigate(`/influencer/brand/${ann.brand.id}`);
+          },
+        }, [
+          avatarEl(ann.brand, { small: true, pink: true }),
+          el('span', { class: 'brand-link__name', text: ann.brand.name }),
+          icon('chevronRight', 16),
+        ]),
         el('h1', { class: 'detail-title', tabindex: '-1', text: pick(ann.title) }),
       ]),
       acceptedBox,
@@ -718,6 +831,8 @@ export function renderInfProfile(ctx) {
 
   const followerPairs = orderedFollowerPairs(inf.followers);
 
+  const others = otherLinksEl(ctx, inf.other);
+
   const content = el('div', {}, [
     el('div', { class: 'page-head' }, [
       el('h1', { class: 'page-title', tabindex: '-1', text: t('profile.title') }),
@@ -726,7 +841,7 @@ export function renderInfProfile(ctx) {
       avatarEl(inf, { large: true, pink: true }),
       el('div', { class: 'applicant-info' }, [
         el('div', { class: 'ann-title', text: inf.name }),
-        metaListEl([t(`type.${inf.type}`), inf.city]),
+        metaListEl([...inf.types.map(type => t(`type.${type}`)), inf.city]),
         el('div', { class: 'profile-head__plan' }, [
           el('span', { class: 'pill pill--stone', text: t('profile.free') }),
         ]),
@@ -734,17 +849,27 @@ export function renderInfProfile(ctx) {
     ]),
     el('section', { class: 'profile-section' }, [
       el('h2', { class: 'section-label', text: t('profile.followers') }),
-      el('dl', { class: 'kv-list' }, followerPairs.map(pair => el('div', { class: 'kv-row' }, [
-        el('dt', { class: 'kv-row__k', text: t(`platform.${pair.platform}`) }),
-        el('dd', { class: 'kv-row__v', text: number(pair.count) }),
-      ]))),
+      el('dl', { class: 'kv-list' }, followerPairs.map(pair => {
+        const name = t(`platform.${pair.platform}`);
+        const link = profileLinkEl(ctx, {
+          url: inf.links[pair.platform], sample: inf.sample?.includes(pair.platform), text: name,
+        });
+        return el('div', { class: `kv-row ${link ? 'kv-row--link' : ''}`.trim() }, [
+          el('dt', { class: 'kv-row__k' }, link || name),
+          el('dd', { class: 'kv-row__v', text: number(pair.count) }),
+        ]);
+      })),
       el('p', { class: 'muted-copy', text: t('profile.statement') }),
     ]),
+    others ? el('section', { class: 'profile-section' }, [
+      el('h2', { class: 'section-label', text: t('links.other') }),
+      others,
+    ]) : null,
     el('section', { class: 'profile-section' }, [
       el('dl', { class: 'kv-list' }, [
         el('div', { class: 'kv-row' }, [
           el('dt', { class: 'kv-row__k', text: t('infJoin.type') }),
-          el('dd', { class: 'kv-row__v', text: t(`type.${inf.type}`) }),
+          el('dd', { class: 'kv-row__v', text: inf.types.map(type => t(`type.${type}`)).join(', ') }),
         ]),
         el('div', { class: 'kv-row' }, [
           el('dt', { class: 'kv-row__k', text: t('infJoin.city') }),
@@ -786,11 +911,15 @@ export function renderInfProfileEdit(ctx, returnAnnId) {
       name: inf.name,
       city: inf.city,
       email: inf.email,
-      type: inf.type,
+      types: [...inf.types],
       followers: Object.fromEntries(PLATFORMS.map(p => [
         p,
         Number.isSafeInteger(inf.followers[p]) ? number(inf.followers[p]) : '',
       ])),
+      links: { ...inf.links },
+      other: [...inf.other],
+      photo: inf.photo || '',
+      avatar: inf.avatar || '',
     };
   }
   const draft = profileEditState;
@@ -843,124 +972,46 @@ export function renderInfProfileEdit(ctx, returnAnnId) {
     },
   });
 
-  const typeErr = el('p', { id: 'pe-type-err', class: 'field__err', role: 'alert' });
-  const typeBtns = [];
-  const typeWrap = el('div', {
-    class: 'chip-wrap',
-    role: 'group',
-    'aria-labelledby': 'pe-type-label',
-    'aria-describedby': 'pe-type-err',
-  });
-  for (const key of TYPES) {
-    const btn = el('button', {
-      type: 'button',
-      class: 'chip',
-      'aria-pressed': String(draft.type === key),
-      text: t(`type.${key}`),
-      onClick: () => {
-        draft.type = key;
-        for (const item of typeBtns) item.el.setAttribute('aria-pressed', String(item.key === key));
-        typeErr.textContent = '';
-      },
-    });
-    typeBtns.push({ el: btn, key });
-    typeWrap.appendChild(btn);
-  }
-
-  const groupErr = el('p', { id: 'pe-plat-err', class: 'field__err', role: 'alert' });
-  const followerControls = {};
-  const followerFields = PLATFORMS.map(platform => {
-    const errEl = el('p', { id: `pe-f-${platform}-err`, class: 'field__err', role: 'alert' });
-    let val = String(draft.followers[platform] ?? '');
-    const parsedVal = parseNumber(val);
-    if (parsedVal !== null && val.trim() !== '') {
-      const formatted = number(parsedVal);
-      if (formatted !== val) {
-        val = formatted;
-        draft.followers[platform] = formatted;
-      }
-    }
-    const input = el('input', {
-      id: `pe-f-${platform}`,
-      name: `followers_${platform}`,
-      type: 'text',
-      inputmode: 'numeric',
-      autocomplete: 'off',
-      enterkeyhint: platform === 'youtube' ? 'done' : 'next',
-      class: 'input',
-      placeholder: t('infJoin.followersPh', { n: number(10000) }),
-      value: val,
-      onInput: (e) => {
-        draft.followers[platform] = e.target.value;
-        groupErr.textContent = '';
-        if (errEl.textContent) {
-          const raw = e.target.value.trim();
-          if (!raw || !validate.followers(raw)) setFieldError(input, errEl, null);
-        }
-      },
-    });
-    followerControls[platform] = { input, errEl };
-    return el('div', { class: 'field' }, [
-      el('div', { class: 'field__head' }, [
-        el('label', {
-          class: 'field__label',
-          for: `pe-f-${platform}`,
-          text: t('infJoin.followersOn', { platform: t(`platform.${platform}`) }),
-        }),
-        el('span', { class: 'field__hint', text: t('common.optional') }),
-      ]),
-      input,
-      errEl,
-    ]);
-  });
+  // Kept in profileEditState until saved: nothing to write on the way.
+  const topics = topicField('pe', draft, () => {});
+  const platforms = platformFields('pe', draft, () => {}, inf.sample);
+  const others = otherLinksField('pe', draft, () => {});
+  const photo = photoField('pe', t('photo.label'), draft, () => {});
 
   let submitting = false;
   const formId = 'profile-edit-form';
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || photo.busy()) return;
     const eName = validate.name(draft.name);
     const eCity = validate.city(draft.city);
     const eEmail = validate.email(draft.email);
-    const eType = TYPES.includes(draft.type) ? null : 'err.choose';
 
     setFieldError(nameInput, nameErr, eName, { max: 60 });
     setFieldError(cityInput, cityErr, eCity, { max: 60 });
     setFieldError(emailInput, emailErr, eEmail);
-    typeErr.textContent = eType ? t(eType) : '';
+    const badTopic = topics.check();
+    const { followers, links, bad } = platforms.check();
+    const { other, bad: badOther } = others.check();
 
-    const parsedFollowers = {};
-    let firstBad = null;
-    for (const platform of PLATFORMS) {
-      const { input, errEl } = followerControls[platform];
-      const raw = String(draft.followers[platform] ?? '').trim();
-      if (!raw) {
-        setFieldError(input, errEl, null);
-        continue;
-      }
-      const err = validate.followers(raw);
-      setFieldError(input, errEl, err);
-      if (err && !firstBad) firstBad = input;
-      if (!err) parsedFollowers[platform] = parseNumber(raw);
-    }
-
-    const hasOne = Object.keys(parsedFollowers).length > 0;
-    groupErr.textContent = (!firstBad && !hasOne) ? t('err.onePlatform') : '';
-
-    if (eName) { nameInput.focus(); return; }
-    if (eCity) { cityInput.focus(); return; }
-    if (eEmail) { emailInput.focus(); return; }
-    if (eType) { typeBtns[0].el.focus(); return; }
-    if (firstBad) { firstBad.focus(); return; }
-    if (!hasOne) { followerControls[PLATFORMS[0]].input.focus(); return; }
+    if (eName) { goTo({ control: nameInput, errEl: nameErr }); return; }
+    if (eCity) { goTo({ control: cityInput, errEl: cityErr }); return; }
+    if (eEmail) { goTo({ control: emailInput, errEl: emailErr }); return; }
+    if (badTopic) { goTo(badTopic); return; }
+    if (bad) { goTo(bad); return; }
+    if (badOther) { goTo(badOther); return; }
 
     submitting = true;
     store.updateInfluencer({
       name: draft.name.trim(),
       city: draft.city.trim(),
       email: draft.email.trim(),
-      type: draft.type,
-      followers: parsedFollowers,
+      types: draft.types,
+      followers,
+      links,
+      other,
+      photo: draft.photo,
+      avatar: draft.avatar,
     });
     profileEditState = null;
     ctx.showToast(t('profile.saved'), { persistNextNav: true });
@@ -985,6 +1036,7 @@ export function renderInfProfileEdit(ctx, returnAnnId) {
       el('h1', { class: 'page-title', tabindex: '-1', text: t('profile.edit') }),
     ]),
     el('form', { id: formId, class: 'form-body', novalidate: true, onSubmit: handleSubmit }, [
+      photo.node,
       el('div', { class: 'field' }, [
         el('label', { class: 'field__label', for: 'pe-name', text: t('infJoin.name') }),
         nameInput,
@@ -1000,17 +1052,9 @@ export function renderInfProfileEdit(ctx, returnAnnId) {
         emailInput,
         emailErr,
       ]),
-      el('div', { class: 'field' }, [
-        el('span', { id: 'pe-type-label', class: 'field__label', text: t('infJoin.type') }),
-        typeWrap,
-        typeErr,
-      ]),
-      el('div', { class: 'field' }, [
-        el('span', { class: 'field__label', text: t('infJoin.platforms') }),
-        el('p', { class: 'field__hint', text: t('infJoin.platformsHelp') }),
-        groupErr,
-      ]),
-      ...followerFields,
+      topics.node,
+      ...platforms.nodes,
+      others.node,
     ]),
   ]);
 
@@ -1020,4 +1064,47 @@ export function renderInfProfileEdit(ctx, returnAnnId) {
     ]));
 
   return { title: t('profile.edit'), isForm: true, showDemoBar: true, tabs: null, content, dock };
+}
+
+export function renderInfBrand(ctx, brandId) {
+  const brand = store.brandById(brandId);
+  if (!brand) return null;
+
+  const open = store.announcements().filter(ann => ann.brand.id === brand.id);
+  const socials = PLATFORMS
+    .map(platform => profileLinkEl(ctx, {
+      url: brand.links[platform], sample: brand.sample?.includes(platform), text: t(`platform.${platform}`),
+    }))
+    .filter(Boolean);
+  const links = [...socials, ...brand.other.length ? otherLinksEl(ctx, brand.other).children : []];
+
+  const content = el('div', {}, [
+    el('div', { class: 'top-nav' }, [
+      el('button', {
+        type: 'button',
+        class: 'icon-btn',
+        'aria-label': t('common.back'),
+        onClick: () => ctx.goBack('/influencer/find'),
+      }, icon('back', 20)),
+    ]),
+    el('div', { class: 'profile-hero' }, [
+      avatarEl(brand, { xl: true, pink: true }),
+      el('h1', { class: 'page-title', tabindex: '-1', text: brand.name }),
+      metaListEl([t(`type.${brand.sector}`), brand.city]),
+    ]),
+    links.length ? el('section', { class: 'profile-section' }, [
+      el('h2', { class: 'section-label', text: t('links.title') }),
+      el('div', { class: 'link-wrap' }, links),
+    ]) : null,
+    el('section', {}, [
+      el('div', { class: 'applicants-head' }, [
+        el('h2', { class: 'applicants-title', text: t('brand.openAnns') }),
+      ]),
+      open.length
+        ? el('div', { class: 'ann-list' }, open.map((ann, idx) => annCardEl(ctx, ann, idx)))
+        : el('p', { class: 'applicants-note', text: t('brand.noOpen') }),
+    ]),
+  ]);
+
+  return { title: brand.name, showDemoBar: true, tabs: null, content };
 }

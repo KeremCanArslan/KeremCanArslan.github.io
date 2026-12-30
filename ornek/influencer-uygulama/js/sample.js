@@ -6,6 +6,7 @@ export const SAMPLE = {
       "sector": "beauty",
       "city": "Lyon",
       "email": "studio@orvelle.example",
+      "sample": ["instagram", "tiktok"],
       "plan": "monthly"
     },
     {
@@ -13,56 +14,64 @@ export const SAMPLE = {
       "name": "Corvella Coffee",
       "sector": "food",
       "city": "Izmir",
-      "email": "hello@corvella.example"
+      "email": "hello@corvella.example",
+      "sample": ["instagram"]
     },
     {
       "id": "b3",
       "name": "Atelier Novane",
       "sector": "fashion",
       "city": "Paris",
-      "email": "press@novane.example"
+      "email": "press@novane.example",
+      "sample": ["instagram", "youtube"]
     },
     {
       "id": "b4",
       "name": "Movrek",
       "sector": "fitness",
       "city": "Berlin",
-      "email": "team@movrek.example"
+      "email": "team@movrek.example",
+      "sample": ["instagram", "tiktok"]
     },
     {
       "id": "b5",
       "name": "Audenne",
       "sector": "tech",
       "city": "London",
-      "email": "hello@audenne.example"
+      "email": "hello@audenne.example",
+      "sample": ["youtube"]
     },
     {
       "id": "b6",
       "name": "Oravine",
       "sector": "travel",
       "city": "Marseille",
-      "email": "stay@oravine.example"
+      "email": "stay@oravine.example",
+      "sample": ["instagram"]
     },
     {
       "id": "b7",
       "name": "Lumbrek",
       "sector": "home",
       "city": "Istanbul",
-      "email": "studio@lumbrek.example"
+      "email": "studio@lumbrek.example",
+      "sample": ["instagram"]
     },
     {
       "id": "b8",
       "name": "Pombari",
       "sector": "family",
       "city": "Ghent",
-      "email": "play@pombari.example"
+      "email": "play@pombari.example",
+      "sample": ["instagram", "youtube"]
     },
     {
       "id": "b9",
       "name": "Vendri",
       "sector": "food",
       "city": "Bologna",
-      "email": "kitchen@vendri.example"
+      "email": "kitchen@vendri.example",
+      "sample": ["instagram", "tiktok"]
     }
   ],
   "influencers": [
@@ -72,11 +81,12 @@ export const SAMPLE = {
       "avatar": "a1",
       "city": "Lyon",
       "email": "lina@morvane.example",
-      "type": "beauty",
+      "types": ["beauty", "fashion"],
       "followers": {
         "instagram": 24000,
         "tiktok": 8200
-      }
+      },
+      "sample": ["instagram", "tiktok"]
     },
     {
       "id": "i2",
@@ -84,11 +94,12 @@ export const SAMPLE = {
       "avatar": "a2",
       "city": "Brussels",
       "email": "mira@solenko.example",
-      "type": "beauty",
+      "types": ["beauty"],
       "followers": {
         "instagram": 61000,
         "tiktok": 38000
-      }
+      },
+      "sample": ["instagram", "tiktok"]
     },
     {
       "id": "i3",
@@ -96,11 +107,12 @@ export const SAMPLE = {
       "avatar": "a3",
       "city": "Berlin",
       "email": "noah@wirthen.example",
-      "type": "fitness",
+      "types": ["fitness"],
       "followers": {
         "instagram": 18500,
         "youtube": 12400
-      }
+      },
+      "sample": ["instagram", "youtube"]
     },
     {
       "id": "i4",
@@ -108,11 +120,12 @@ export const SAMPLE = {
       "avatar": "a4",
       "city": "Marseille",
       "email": "amira@belhadri.example",
-      "type": "beauty",
+      "types": ["beauty", "fashion", "travel"],
       "followers": {
         "instagram": 33000,
         "tiktok": 52000
-      }
+      },
+      "sample": ["instagram", "tiktok"]
     },
     {
       "id": "i5",
@@ -120,11 +133,12 @@ export const SAMPLE = {
       "avatar": "a5",
       "city": "Istanbul",
       "email": "deniz@aritan.example",
-      "type": "travel",
+      "types": ["food", "travel"],
       "followers": {
         "instagram": 47000,
         "youtube": 29000
-      }
+      },
+      "sample": ["instagram", "youtube"]
     },
     {
       "id": "i6",
@@ -132,11 +146,12 @@ export const SAMPLE = {
       "avatar": "a6",
       "city": "London",
       "email": "maya@okelle.example",
-      "type": "beauty",
+      "types": ["beauty"],
       "followers": {
         "tiktok": 74000,
         "youtube": 31000
-      }
+      },
+      "sample": ["tiktok", "youtube"]
     },
     {
       "id": "i7",
@@ -144,11 +159,12 @@ export const SAMPLE = {
       "avatar": "a7",
       "city": "Paris",
       "email": "henri@valcourte.example",
-      "type": "home",
+      "types": ["home", "family"],
       "followers": {
         "instagram": 15200,
         "youtube": 42000
-      }
+      },
+      "sample": ["instagram", "youtube"]
     },
     {
       "id": "i8",
@@ -156,11 +172,12 @@ export const SAMPLE = {
       "avatar": "a8",
       "city": "Dublin",
       "email": "clara@fennwick.example",
-      "type": "fashion",
+      "types": ["beauty", "fashion", "travel"],
       "followers": {
         "instagram": 29500,
         "tiktok": 26000
-      }
+      },
+      "sample": ["instagram", "tiktok"]
     }
   ],
   "announcements": [

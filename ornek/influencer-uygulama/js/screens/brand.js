@@ -1,21 +1,26 @@
-import { TYPES } from '../config.js';
-import { day, followers, money, pick, t, tn } from '../i18n.js';
+import { PLATFORMS, TYPES } from '../config.js';
+import { day, followers, money, number, pick, t, tn } from '../i18n.js';
 import * as store from '../store.js';
 import * as validate from '../validate.js';
+import { goTo, otherLinksField, photoField, socialLinksField } from '../fields.js';
 import { icon } from '../icons.js';
 import {
-  avatarEl, el, isExpired, mailtoHref, metaListEl, orderedFollowerPairs, photoEl, setFieldError,
+  avatarEl, el, isExpired, mailtoHref, metaListEl, orderedFollowerPairs, otherLinksEl, photoEl, profileLinkEl,
+  setFieldError,
 } from '../ui.js';
 
 const applicantFilterByAnn = new Map();
 const unseenSnapshotByAnn = new Map();
 let brandEditState = null;
+// The list keeps its "new" marks while an applicant's profile is open.
+let profileOpenedFrom = null;
 let planChoice = { brandId: null, key: 'monthly' };
 
 export function clearBrandUiState() {
   applicantFilterByAnn.clear();
   unseenSnapshotByAnn.clear();
   brandEditState = null;
+  profileOpenedFrom = null;
   planChoice = { brandId: null, key: 'monthly' };
 }
 
@@ -32,10 +37,20 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
     sector: source?.sector || '',
     city: source?.city || '',
     email: source?.email || '',
+    links: { ...source?.links },
+    other: [...source?.other || []],
+    photo: source?.photo || '',
+    avatar: source?.avatar || '',
   };
   const draft = edit
     ? (brandEditState || { id: existing?.id, ...saved })
     : (store.getDraft(draftKey) || saved);
+
+  // Drafts left from before may miss the newer fields.
+  draft.links = { ...draft.links };
+  draft.other = (Array.isArray(draft.other) ? draft.other : []).filter(value => typeof value === 'string');
+  draft.photo = store.isPhoto(draft.photo) ? draft.photo : '';
+  draft.avatar = source?.avatar && draft.avatar === source.avatar ? source.avatar : '';
 
   if (edit) brandEditState = { ...draft };
 
@@ -113,7 +128,7 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
     autocomplete: 'email',
     spellcheck: 'false',
     autocapitalize: 'none',
-    enterkeyhint: 'done',
+    enterkeyhint: 'next',
     'aria-describedby': emailHelpId,
     dataset: { helpId: emailHelpId },
     value: draft.email || '',
@@ -124,11 +139,15 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
     },
   });
 
+  const photo = photoField('bj', t('photo.brandLabel'), draft, saveLocal);
+  const socials = socialLinksField('bj', draft, saveLocal, source?.sample);
+  const others = otherLinksField('bj', draft, saveLocal);
+
   let submitting = false;
   const formId = 'brand-join-form';
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || photo.busy()) return;
 
     const eName = validate.name(draft.name);
     const eSector = TYPES.includes(draft.sector) ? null : 'err.choose';
@@ -139,11 +158,15 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
     sectorErr.textContent = eSector ? t(eSector) : '';
     setFieldError(cityInput, cityErr, eCity, { max: 60 });
     setFieldError(emailInput, emailErr, eEmail);
+    const { links, bad } = socials.check();
+    const { other, bad: badOther } = others.check();
 
-    if (eName) { nameInput.focus(); return; }
-    if (eSector) { sectorBtns[0].el.focus(); return; }
-    if (eCity) { cityInput.focus(); return; }
-    if (eEmail) { emailInput.focus(); return; }
+    if (eName) { goTo({ control: nameInput, errEl: nameErr }); return; }
+    if (eSector) { goTo({ control: sectorBtns[0].el, errEl: sectorErr }); return; }
+    if (eCity) { goTo({ control: cityInput, errEl: cityErr }); return; }
+    if (eEmail) { goTo({ control: emailInput, errEl: emailErr }); return; }
+    if (bad) { goTo(bad); return; }
+    if (badOther) { goTo(badOther); return; }
 
     submitting = true;
     const details = {
@@ -151,6 +174,10 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
       sector: draft.sector,
       city: draft.city.trim(),
       email: draft.email.trim(),
+      links,
+      other,
+      photo: draft.photo,
+      avatar: draft.avatar,
     };
     if (edit) {
       store.updateBrand(details);
@@ -181,6 +208,7 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
       ]),
       icon('chevronRight', 20),
     ]) : null,
+    edit ? photo.node : null,
     el('div', { class: 'field' }, [
       el('label', { class: 'field__label', for: 'bj-name', text: t('brandJoin.name') }),
       nameInput,
@@ -202,6 +230,9 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
       emailErr,
       el('p', { id: emailHelpId, class: 'field__hint', text: t('brandJoin.emailHelp') }),
     ]),
+    edit ? null : photo.node,
+    ...socials.nodes,
+    others.node,
   ];
 
   const content = el('div', {}, [
@@ -458,6 +489,94 @@ export function renderBrandPosted(ctx, annId) {
 
 let changingDecisionAppId = null;
 
+// Accept, decline and what follows them, on the applicant's card and on the profile page.
+function decisionRows(ctx, ann, app) {
+  const inf = app.influencer;
+  const rows = [];
+  const isEditing = changingDecisionAppId === app.id;
+
+  const decide = (status) => {
+    ctx.holdTaps();
+    const prev = app.status;
+    changingDecisionAppId = null;
+    if (!store.setStatus(app.id, status)) {
+      ctx.rerenderCurrent(); // same decision again: only the buttons close
+      return;
+    }
+    const toastKey = status === 'accepted' ? 'app.acceptedToast' : 'app.declinedToast';
+    ctx.showToast(t(toastKey, { name: inf.name }), {
+      actionLabel: t('common.undo'),
+      onAction: () => {
+        store.setStatus(app.id, prev, status);
+        ctx.rerenderCurrent();
+      },
+    });
+  };
+  const change = el('button', {
+    type: 'button',
+    class: 'btn-link',
+    text: t('app.change'),
+    onClick: () => {
+      changingDecisionAppId = app.id;
+      ctx.rerenderCurrent();
+    },
+  });
+  const seeAsInfluencer = !ctx.lockedRole ? el('button', {
+    type: 'button',
+    class: 'btn-link',
+    text: t('app.seeAsInfluencer'),
+    onClick: () => {
+      store.useInfluencerForDemo(inf.id);
+      ctx.navigate(`/influencer/a/${ann.id}`);
+    },
+  }) : null;
+
+  if (app.status === 'pending' || isEditing) {
+    rows.push(el('div', { class: 'btn-row' }, [
+      el('button', {
+        type: 'button',
+        class: 'btn btn--secondary btn--inline',
+        text: t('app.decline'),
+        onClick: () => decide('declined'),
+      }),
+      el('button', {
+        type: 'button',
+        class: 'btn btn--primary btn--inline',
+        text: t('app.accept'),
+        onClick: () => decide('accepted'),
+      }),
+    ]));
+    if (isEditing) {
+      rows.push(el('button', {
+        type: 'button',
+        class: 'btn-link',
+        text: t('common.cancel'),
+        onClick: () => {
+          changingDecisionAppId = null;
+          ctx.rerenderCurrent();
+        },
+      }));
+    }
+  } else if (app.status === 'accepted') {
+    rows.push(el('div', { class: 'contact-box contact-box--pink' }, [
+      el('span', { class: 'contact-box__label', text: t('app.acceptedBy', { name: inf.name }) }),
+      el('span', { class: 'contact-box__label', text: t('app.contact') }),
+      el('a', {
+        class: 'contact-box__mail',
+        href: mailtoHref(inf.email),
+        text: inf.email,
+      }),
+    ]));
+    rows.push(el('div', { class: 'inline-actions' }, [change, seeAsInfluencer]));
+  } else if (app.status === 'declined') {
+    rows.push(el('div', { class: 'contact-box' }, [
+      el('span', { class: 'contact-box__label', text: t('app.declinedBy', { name: inf.name }) }),
+    ]));
+    rows.push(el('div', { class: 'inline-actions' }, [change, seeAsInfluencer]));
+  }
+  return rows;
+}
+
 export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
   const ann = store.announcement(annId);
   if (!ann || !ann.own) return null;
@@ -465,7 +584,8 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
   const apps = store.applicationsFor(ann.id);
   if (isFreshVisit) {
     changingDecisionAppId = null;
-    unseenSnapshotByAnn.delete(ann.id);
+    if (profileOpenedFrom !== ann.id) unseenSnapshotByAnn.delete(ann.id);
+    profileOpenedFrom = null;
   }
   // Rows stay marked as new until the screen is left, also those that arrive while it is open.
   const unseenIds = unseenSnapshotByAnn.get(ann.id) || new Set();
@@ -492,136 +612,51 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
     { key: 'declined', label: t('detail.declined'), count: counts.declined },
   ];
 
-  const decide = (app, status) => {
-    ctx.holdTaps();
-    const prev = app.status;
-    changingDecisionAppId = null;
-    if (!store.setStatus(app.id, status)) {
-      ctx.rerenderCurrent(); // same decision again: only the buttons close
-      return;
-    }
-    const toastKey = status === 'accepted' ? 'app.acceptedToast' : 'app.declinedToast';
-    ctx.showToast(t(toastKey, { name: app.influencer.name }), {
-      actionLabel: t('common.undo'),
-      onAction: () => {
-        store.setStatus(app.id, prev, status);
-        ctx.rerenderCurrent();
-      },
-    });
-  };
-
   const renderApplicantRow = (app) => {
     const inf = app.influencer;
     const noteText = pick(app.note).trim();
     const isUnseen = unseenIds.has(app.id);
-    const isEditing = changingDecisionAppId === app.id;
     const followerPairs = orderedFollowerPairs(inf.followers, ann.platform);
 
+    const profilePath = `/brand/a/${ann.id}/p/${app.id}`;
+
     const rows = [
-      el('div', { class: 'applicant-top' }, [
+      el('a', {
+        class: 'applicant-top',
+        href: `#${profilePath}`,
+        onClick: (e) => {
+          e.preventDefault();
+          profileOpenedFrom = ann.id;
+          ctx.navigate(profilePath);
+        },
+      }, [
         avatarEl(inf, { pink: true }),
         el('div', { class: 'applicant-info' }, [
           el('div', { class: 'applicant-name-row' }, [
             el('span', { class: 'applicant-name', text: inf.name }),
             isUnseen ? el('span', { class: 'pill pill--pink', text: t('common.new') }) : null,
           ]),
-          metaListEl([inf.city, t(`type.${inf.type}`)]),
+          metaListEl([inf.city, ...inf.types.map(type => t(`type.${type}`))]),
+          el('span', { class: 'applicant-top__cta', text: t('profile.view') }),
         ]),
       ]),
-      el('div', { class: 'applicant-followers' }, followerPairs.map(pair => el('span', {
-        class: pair.primary ? 'applicant-followers__primary' : '',
-        text: t('app.followersOn', {
+      el('div', { class: 'applicant-followers' }, followerPairs.map(pair => {
+        const className = pair.primary ? 'applicant-followers__primary' : '';
+        const text = t('app.followersOn', {
           n: followers(pair.count),
           platform: t(`platform.${pair.platform}`),
-        }),
-      }))),
+        });
+        return profileLinkEl(ctx, {
+          url: inf.links[pair.platform], sample: inf.sample?.includes(pair.platform), text, className,
+        }) || el('span', { class: className, text });
+      })),
       el('p', {
         class: noteText ? 'body-copy' : 'muted-copy',
         text: noteText || t('app.noNote'),
       }),
     ];
 
-    if (app.status === 'pending' || isEditing) {
-      rows.push(el('div', { class: 'btn-row' }, [
-        el('button', {
-          type: 'button',
-          class: 'btn btn--secondary btn--inline',
-          text: t('app.decline'),
-          onClick: () => decide(app, 'declined'),
-        }),
-        el('button', {
-          type: 'button',
-          class: 'btn btn--primary btn--inline',
-          text: t('app.accept'),
-          onClick: () => decide(app, 'accepted'),
-        }),
-      ]));
-      if (isEditing) {
-        rows.push(el('button', {
-          type: 'button',
-          class: 'btn-link',
-          text: t('common.cancel'),
-          onClick: () => {
-            changingDecisionAppId = null;
-            ctx.rerenderCurrent();
-          },
-        }));
-      }
-    } else if (app.status === 'accepted') {
-      rows.push(el('div', { class: 'contact-box contact-box--pink' }, [
-        el('span', { class: 'contact-box__label', text: t('app.acceptedBy', { name: inf.name }) }),
-        el('span', { class: 'contact-box__label', text: t('app.contact') }),
-        el('a', {
-          class: 'contact-box__mail',
-          href: mailtoHref(inf.email),
-          text: inf.email,
-        }),
-      ]));
-      rows.push(el('div', { class: 'inline-actions' }, [
-        el('button', {
-          type: 'button',
-          class: 'btn-link',
-          text: t('app.change'),
-          onClick: () => {
-            changingDecisionAppId = app.id;
-            ctx.rerenderCurrent();
-          },
-        }),
-        !ctx.lockedRole ? el('button', {
-          type: 'button',
-          class: 'btn-link',
-          text: t('app.seeAsInfluencer'),
-          onClick: () => {
-            store.useInfluencerForDemo(inf.id);
-            ctx.navigate(`/influencer/a/${ann.id}`);
-          },
-        }) : null,
-      ]));
-    } else if (app.status === 'declined') {
-      rows.push(el('div', { class: 'contact-box' }, [
-        el('span', { class: 'contact-box__label', text: t('app.declinedBy', { name: inf.name }) }),
-      ]));
-      rows.push(el('div', { class: 'inline-actions' }, [
-        el('button', {
-          type: 'button',
-          class: 'btn-link',
-          text: t('app.change'),
-          onClick: () => {
-            changingDecisionAppId = app.id;
-            ctx.rerenderCurrent();
-          },
-        }),
-        !ctx.lockedRole ? el('button', {
-          type: 'button',
-          class: 'btn-link',
-          text: t('app.seeAsInfluencer'),
-          onClick: () => {
-            store.useInfluencerForDemo(inf.id);
-            ctx.navigate(`/influencer/a/${ann.id}`);
-          },
-        }) : null,
-      ]));
-    }
+    rows.push(...decisionRows(ctx, ann, app));
 
     return el('article', { class: 'applicant-row' }, rows);
   };
@@ -753,6 +788,13 @@ export function renderBrandAccount(ctx) {
   const brand = store.getBrand();
   if (!brand) return null;
 
+  const socials = PLATFORMS
+    .map(platform => profileLinkEl(ctx, {
+      url: brand.links[platform], sample: brand.sample?.includes(platform), text: t(`platform.${platform}`),
+    }))
+    .filter(Boolean);
+  const links = [...socials, ...brand.other.length ? otherLinksEl(ctx, brand.other).children : []];
+
   const content = el('div', {}, [
     el('div', { class: 'page-head' }, [
       el('h1', { class: 'page-title', tabindex: '-1', text: t('account.title') }),
@@ -764,6 +806,10 @@ export function renderBrandAccount(ctx) {
         metaListEl([t(`type.${brand.sector}`), brand.city]),
       ]),
     ]),
+    links.length ? el('section', { class: 'profile-section' }, [
+      el('h2', { class: 'section-label', text: t('links.title') }),
+      el('div', { class: 'link-wrap' }, links),
+    ]) : null,
     el('section', { class: 'profile-section' }, [
       el('h2', { class: 'section-label', text: t('account.membership') }),
       el('div', { class: 'kv-list' }, [
@@ -818,4 +864,58 @@ export function renderBrandAccount(ctx) {
     activeTab: 'account',
     content,
   };
+}
+
+export function renderBrandApplicant(ctx, annId, appId, { isFreshVisit = false } = {}) {
+  const ann = store.announcement(annId);
+  if (!ann || !ann.own) return null;
+  const app = store.applicationsFor(ann.id).find(item => item.id === appId);
+  if (!app) return null;
+  if (isFreshVisit) changingDecisionAppId = null;
+
+  const inf = app.influencer;
+  const noteText = pick(app.note).trim();
+  const others = otherLinksEl(ctx, inf.other);
+
+  const content = el('div', {}, [
+    el('div', { class: 'top-nav' }, [
+      el('button', {
+        type: 'button',
+        class: 'icon-btn',
+        'aria-label': t('common.back'),
+        onClick: () => ctx.goBack(`/brand/a/${ann.id}`),
+      }, icon('back', 20)),
+    ]),
+    el('div', { class: 'profile-hero' }, [
+      avatarEl(inf, { xl: true, pink: true }),
+      el('h1', { class: 'page-title', tabindex: '-1', text: inf.name }),
+      metaListEl([inf.city, ...inf.types.map(type => t(`type.${type}`))]),
+    ]),
+    el('section', { class: 'profile-section' }, [
+      el('h2', { class: 'section-label', text: t('profile.followers') }),
+      el('dl', { class: 'kv-list' }, orderedFollowerPairs(inf.followers, ann.platform).map(pair => {
+        const name = t(`platform.${pair.platform}`);
+        const link = profileLinkEl(ctx, {
+          url: inf.links[pair.platform], sample: inf.sample?.includes(pair.platform), text: name,
+        });
+        return el('div', { class: `kv-row ${link ? 'kv-row--link' : ''}`.trim() }, [
+          el('dt', { class: 'kv-row__k' }, link || name),
+          el('dd', { class: 'kv-row__v', text: number(pair.count) }),
+        ]);
+      })),
+      el('p', { class: 'muted-copy', text: t('app.statement') }),
+    ]),
+    others ? el('section', { class: 'profile-section' }, [
+      el('h2', { class: 'section-label', text: t('links.other') }),
+      others,
+    ]) : null,
+    el('section', { class: 'profile-section' }, [
+      el('h2', { class: 'section-label', text: t('profile.note') }),
+      el('p', { class: 'muted-copy', text: pick(ann.title) }),
+      el('p', { class: noteText ? 'body-copy' : 'muted-copy', text: noteText || t('app.noNote') }),
+      ...decisionRows(ctx, ann, app),
+    ]),
+  ]);
+
+  return { title: inf.name, showDemoBar: true, tabs: 'brand', activeTab: 'mine', content };
 }

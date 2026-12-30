@@ -4,6 +4,7 @@ const PATHS = {
   back: ['M19 12H5', 'M12 19l-7-7 7-7'],
   close: ['M18 6L6 18', 'M6 6l12 12'],
   check: ['M20 6L9 17l-5-5'],
+  external: ['M7 17L17 7', 'M8 7h9v9'],
   chevronRight: ['M9 18l6-6-6-6'],
   sliders: ['M4 6h16', 'M4 12h16', 'M4 18h16', 'M8 4v4', 'M15 10v4', 'M10 16v4'],
   menu: ['M4 7h16', 'M4 12h16', 'M4 17h16'],

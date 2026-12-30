@@ -1,5 +1,6 @@
 import { APP_NAME, CURRENCY, PLATFORMS } from './config.js';
 import { followers, followersPair, LANGS, t } from './i18n.js';
+import { linkName } from './links.js';
 import { getSettings } from './store.js';
 import { icon } from './icons.js';
 
@@ -67,13 +68,17 @@ export function initials(name) {
   return chars.toLocaleUpperCase(lang);
 }
 
-export function avatarEl(person, { large = false, pink = false } = {}) {
+export function avatarEl(person, { large = false, pink = false, xl = false, small = false } = {}) {
   const cls = ['avatar'];
   if (large) cls.push('avatar--lg');
-  if (pink && !person?.avatar) cls.push('avatar--pink');
-  if (person?.avatar) {
+  if (xl) cls.push('avatar--xl');
+  if (small) cls.push('avatar--sm');
+  // Own picture first, then the picture of a sample profile.
+  const src = person?.photo || (person?.avatar ? `./img/avatars/${person.avatar}.webp` : null);
+  if (pink && !src) cls.push('avatar--pink');
+  if (src) {
     return el('span', { class: cls.join(' '), 'aria-hidden': 'true' }, el('img', {
-      src: `./img/avatars/${person.avatar}.webp`,
+      src,
       width: '256',
       height: '256',
       alt: '',
@@ -178,6 +183,29 @@ export function setFieldError(control, errEl, key, vars = {}) {
   }
   const prefix = control?.closest('.input-prefix');
   if (prefix) prefix.classList.toggle('input-prefix--error', Boolean(message));
+}
+
+// A link that opens in a new tab. Sample profiles are made up: the same button only says so.
+export function profileLinkEl(ctx, { url, sample = false, text, className = '' }) {
+  const attrs = { class: `link-pill ${className}`.trim() };
+  const children = [el('span', { class: 'link-pill__text', text }), icon('external', 16)];
+  if (url) {
+    return el('a', {
+      ...attrs,
+      href: url,
+      target: '_blank',
+      rel: 'noopener noreferrer',
+      onClick: (e) => e.currentTarget.blur(),
+    }, children);
+  }
+  if (!sample) return null;
+  return el('button', { ...attrs, type: 'button', onClick: () => ctx.showToast(t('link.sample')) }, children);
+}
+
+// The addresses beyond the three platforms, named after their domain. Null when there are none.
+export function otherLinksEl(ctx, urls) {
+  if (!urls.length) return null;
+  return el('div', { class: 'link-wrap' }, urls.map(url => profileLinkEl(ctx, { url, text: linkName(url) })));
 }
 
 export function orderedFollowerPairs(followerMap, primaryPlatform) {
