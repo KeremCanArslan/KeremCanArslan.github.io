@@ -1,11 +1,12 @@
+import { openChatLink } from './chat.js';
 import { PLATFORMS, TYPES } from '../config.js';
 import { day, followers, money, number, pick, t, tn } from '../i18n.js';
 import * as store from '../store.js';
 import * as validate from '../validate.js';
-import { goTo, otherLinksField, photoField, socialLinksField } from '../fields.js';
+import { goTo, otherLinksField, photoField, socialLinksField, topicField } from '../fields.js';
 import { icon } from '../icons.js';
 import {
-  avatarEl, el, isExpired, mailtoHref, metaListEl, orderedFollowerPairs, otherLinksEl, photoEl, profileLinkEl,
+  avatarEl, el, isExpired, metaListEl, orderedFollowerPairs, otherLinksEl, photoEl, profileLinkEl,
   setFieldError,
 } from '../ui.js';
 
@@ -34,7 +35,7 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
   const source = existing || unfinished;
   const saved = {
     name: source?.name || '',
-    sector: source?.sector || '',
+    types: [...source?.types || []],
     city: source?.city || '',
     email: source?.email || '',
     links: { ...source?.links },
@@ -47,6 +48,7 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
     : (store.getDraft(draftKey) || saved);
 
   // Drafts left from before may miss the newer fields.
+  draft.types = TYPES.filter(type => Array.isArray(draft.types) && draft.types.includes(type));
   draft.links = { ...draft.links };
   draft.other = (Array.isArray(draft.other) ? draft.other : []).filter(value => typeof value === 'string');
   draft.photo = store.isPhoto(draft.photo) ? draft.photo : '';
@@ -75,31 +77,6 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
       if (nameErr.textContent && !validate.name(draft.name)) setFieldError(nameInput, nameErr, null);
     },
   });
-
-  const sectorErr = el('p', { id: 'bj-sector-err', class: 'field__err', role: 'alert' });
-  const sectorBtns = [];
-  const sectorWrap = el('div', {
-    class: 'chip-wrap',
-    role: 'group',
-    'aria-labelledby': 'bj-sector-label',
-    'aria-describedby': 'bj-sector-err',
-  });
-  for (const type of TYPES) {
-    const btn = el('button', {
-      type: 'button',
-      class: 'chip',
-      'aria-pressed': String(draft.sector === type),
-      text: t(`type.${type}`),
-      onClick: () => {
-        draft.sector = type;
-        saveLocal();
-        for (const item of sectorBtns) item.el.setAttribute('aria-pressed', String(item.type === type));
-        sectorErr.textContent = '';
-      },
-    });
-    sectorBtns.push({ el: btn, type });
-    sectorWrap.appendChild(btn);
-  }
 
   const cityErr = el('p', { id: 'bj-city-err', class: 'field__err', role: 'alert' });
   const cityInput = el('input', {
@@ -139,6 +116,7 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
     },
   });
 
+  const topics = topicField('bj-sector', t('brandJoin.sector'), draft, saveLocal);
   const photo = photoField('bj', t('photo.brandLabel'), draft, saveLocal);
   const socials = socialLinksField('bj', draft, saveLocal, source?.sample);
   const others = otherLinksField('bj', draft, saveLocal);
@@ -150,19 +128,18 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
     if (submitting || photo.busy()) return;
 
     const eName = validate.name(draft.name);
-    const eSector = TYPES.includes(draft.sector) ? null : 'err.choose';
     const eCity = validate.city(draft.city);
     const eEmail = validate.email(draft.email);
 
     setFieldError(nameInput, nameErr, eName, { max: 60 });
-    sectorErr.textContent = eSector ? t(eSector) : '';
+    const badTopic = topics.check();
     setFieldError(cityInput, cityErr, eCity, { max: 60 });
     setFieldError(emailInput, emailErr, eEmail);
     const { links, bad } = socials.check();
     const { other, bad: badOther } = others.check();
 
     if (eName) { goTo({ control: nameInput, errEl: nameErr }); return; }
-    if (eSector) { goTo({ control: sectorBtns[0].el, errEl: sectorErr }); return; }
+    if (badTopic) { goTo(badTopic); return; }
     if (eCity) { goTo({ control: cityInput, errEl: cityErr }); return; }
     if (eEmail) { goTo({ control: emailInput, errEl: emailErr }); return; }
     if (bad) { goTo(bad); return; }
@@ -171,7 +148,7 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
     submitting = true;
     const details = {
       name: draft.name.trim(),
-      sector: draft.sector,
+      types: draft.types,
       city: draft.city.trim(),
       email: draft.email.trim(),
       links,
@@ -183,7 +160,7 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
       store.updateBrand(details);
       brandEditState = null;
       ctx.showToast(t('account.saved'), { persistNextNav: true });
-      ctx.returnTo('/brand/account');
+      ctx.returnAfterSave('/brand/account');
     } else {
       if (unfinished) store.updateBrand(details);
       else store.createBrand(details);
@@ -214,11 +191,7 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
       nameInput,
       nameErr,
     ]),
-    el('div', { class: 'field' }, [
-      el('span', { id: 'bj-sector-label', class: 'field__label', text: t('brandJoin.sector') }),
-      sectorWrap,
-      sectorErr,
-    ]),
+    topics.node,
     el('div', { class: 'field' }, [
       el('label', { class: 'field__label', for: 'bj-city', text: t('brandJoin.city') }),
       cityInput,
@@ -305,7 +278,7 @@ export function renderBrandPlan(ctx, { isFreshVisit = false } = {}) {
     store.setPlan(planChoice.key);
     if (isChange) {
       ctx.showToast(t('account.changed'), { persistNextNav: true });
-      ctx.returnTo('/brand/account');
+      ctx.returnAfterSave('/brand/account');
     } else {
       ctx.showToast(t('plan.welcome'), { persistNextNav: true });
       ctx.navigate('/brand/mine', null, { replace: true });
@@ -416,6 +389,7 @@ export function renderBrandMine(ctx) {
               t('find.minShort', { x: followers(ann.min) }),
               t(`platform.${ann.platform}`),
               t('find.byShort', { x: day(ann.deadline) }),
+              ...ann.types.map(type => t(`type.${type}`)),
             ]),
           ]),
           el('div', { class: 'mine-meta' }, pills),
@@ -466,6 +440,7 @@ export function renderBrandPosted(ctx, annId) {
         t('find.minShort', { x: followers(ann.min) }),
         t(`platform.${ann.platform}`),
         t('find.byShort', { x: day(ann.deadline) }),
+        ...ann.types.map(type => t(`type.${type}`)),
       ]),
     ]),
   ]);
@@ -560,12 +535,7 @@ function decisionRows(ctx, ann, app) {
   } else if (app.status === 'accepted') {
     rows.push(el('div', { class: 'contact-box contact-box--pink' }, [
       el('span', { class: 'contact-box__label', text: t('app.acceptedBy', { name: inf.name }) }),
-      el('span', { class: 'contact-box__label', text: t('app.contact') }),
-      el('a', {
-        class: 'contact-box__mail',
-        href: mailtoHref(inf.email),
-        text: inf.email,
-      }),
+      openChatLink(ctx, 'brand', app.id),
     ]));
     rows.push(el('div', { class: 'inline-actions' }, [change, seeAsInfluencer]));
   } else if (app.status === 'declined') {
@@ -738,6 +708,7 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
         t('find.minShort', { x: followers(ann.min) }),
         t(`platform.${ann.platform}`),
         t('find.byShort', { x: day(ann.deadline) }),
+        ...ann.types.map(type => t(`type.${type}`)),
       ]),
     ]),
     el('section', {}, [
@@ -803,7 +774,7 @@ export function renderBrandAccount(ctx) {
       avatarEl(brand, { large: true, pink: true }),
       el('div', { class: 'applicant-info' }, [
         el('div', { class: 'ann-title', text: brand.name }),
-        metaListEl([t(`type.${brand.sector}`), brand.city]),
+        metaListEl([...brand.types.map(type => t(`type.${type}`)), brand.city]),
       ]),
     ]),
     links.length ? el('section', { class: 'profile-section' }, [
@@ -834,18 +805,18 @@ export function renderBrandAccount(ctx) {
         ]),
         el('div', { class: 'kv-row' }, [
           el('dt', { class: 'kv-row__k', text: t('brandJoin.sector') }),
-          el('dd', { class: 'kv-row__v', text: t(`type.${brand.sector}`) }),
+          el('dd', { class: 'kv-row__v', text: brand.types.map(type => t(`type.${type}`)).join(', ') }),
         ]),
         el('div', { class: 'kv-row' }, [
           el('dt', { class: 'kv-row__k', text: t('brandJoin.city') }),
           el('dd', { class: 'kv-row__v', text: brand.city }),
         ]),
-        el('div', { class: 'kv-row' }, [
+        brand.id === store.getOwnBrand()?.id ? el('div', { class: 'kv-row' }, [
           el('dt', { class: 'kv-row__k', text: t('brandJoin.email') }),
           el('dd', { class: 'kv-row__v', text: brand.email }),
-        ]),
+        ]) : null,
       ]),
-      el('button', {
+      brand.id === store.getOwnBrand()?.id ? el('button', {
         type: 'button',
         class: 'btn btn--secondary',
         text: t('account.edit'),
@@ -853,7 +824,7 @@ export function renderBrandAccount(ctx) {
           brandEditState = null;
           ctx.navigate('/brand/account/edit');
         },
-      }),
+      }) : null,
     ]),
   ]);
 

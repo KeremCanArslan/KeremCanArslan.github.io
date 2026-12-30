@@ -1,3 +1,4 @@
+import { openChatLink } from './chat.js';
 import { PLATFORMS, TYPES } from '../config.js';
 import {
   day, followers, followersPair, money, number, parseNumber, pick, t,
@@ -5,10 +6,10 @@ import {
 import * as store from '../store.js';
 import * as validate from '../validate.js';
 import { profileLink } from '../links.js';
-import { goTo, otherLinksField, photoField } from '../fields.js';
+import { goTo, otherLinksField, photoField, topicField } from '../fields.js';
 import { icon } from '../icons.js';
 import {
-  avatarEl, el, fitStripEl, mailtoHref, metaListEl, orderedFollowerPairs, otherLinksEl, photoEl, profileLinkEl,
+  avatarEl, el, fitStripEl, metaListEl, orderedFollowerPairs, otherLinksEl, photoEl, profileLinkEl,
   progressEl, setFieldError,
 } from '../ui.js';
 
@@ -40,42 +41,6 @@ function joinDraft() {
   draft.photo = store.isPhoto(draft.photo) ? draft.photo : '';
   draft.avatar = '';
   return draft;
-}
-
-// Several topics can be on at once; they are kept in the order of the list.
-function topicField(prefix, draft, save) {
-  const errEl = el('p', { id: `${prefix}-type-err`, class: 'field__err', role: 'alert' });
-  const buttons = TYPES.map(key => el('button', {
-    type: 'button',
-    class: 'chip',
-    'aria-pressed': String(draft.types.includes(key)),
-    text: t(`type.${key}`),
-    onClick: (e) => {
-      const picked = !draft.types.includes(key);
-      draft.types = TYPES.filter(type => (type === key ? picked : draft.types.includes(type)));
-      e.currentTarget.setAttribute('aria-pressed', String(picked));
-      save();
-      if (draft.types.length) errEl.textContent = '';
-    },
-  }));
-  const node = el('div', { class: 'field' }, [
-    el('span', { id: `${prefix}-type-label`, class: 'field__label', text: t('infJoin.type') }),
-    el('p', { id: `${prefix}-type-hint`, class: 'field__hint', text: t('infJoin.typeHint') }),
-    el('div', {
-      class: 'chip-wrap',
-      role: 'group',
-      'aria-labelledby': `${prefix}-type-label`,
-      'aria-describedby': `${prefix}-type-hint ${prefix}-type-err`,
-    }, buttons),
-    errEl,
-  ]);
-  // Returns where to go when nothing is picked.
-  const check = () => {
-    const ok = draft.types.length > 0;
-    errEl.textContent = ok ? '' : t('err.chooseTopic');
-    return ok ? null : { control: buttons[0], errEl };
-  };
-  return { node, check };
 }
 
 // One block per platform: profile link and follower number, both or none.
@@ -354,7 +319,7 @@ export function renderInfJoinStep1(ctx) {
 export function renderInfJoinStep2(ctx) {
   const draft = joinDraft();
   const save = () => ctx.writeDraft('infJoin', draft);
-  const topics = topicField('ij2', draft, save);
+  const topics = topicField('ij2-type', t('infJoin.type'), draft, save);
   const platforms = platformFields('ij2', draft, save);
   const others = otherLinksField('ij2', draft, save);
 
@@ -444,6 +409,7 @@ function annCardEl(ctx, ann, idx) {
           t('find.minShort', { x: followers(ann.min) }),
           t(`platform.${ann.platform}`),
           t('find.byShort', { x: day(ann.deadline) }),
+          ...ann.types.map(type => t(`type.${type}`)),
         ]),
       ]),
       fitStripEl(fit),
@@ -562,8 +528,7 @@ export function renderInfDetail(ctx, annId) {
         el('span', { text: t('fit.accepted') }),
       ]),
       el('p', { class: 'contact-box__note', text: t('apps.acceptedText', { brand: ann.brand.name }) }),
-      el('span', { class: 'contact-box__label', text: t('app.contact') }),
-      el('a', { class: 'contact-box__mail', href: mailtoHref(ann.brand.email), text: ann.brand.email }),
+      openChatLink(ctx, 'influencer', myApp.id),
     ])
     : null;
 
@@ -627,6 +592,10 @@ export function renderInfDetail(ctx, annId) {
           el('span', { class: 'fact__val', text: day(ann.deadline) }),
           el('span', { class: 'fact__label', text: t('detail.applyBy') }),
         ]),
+      ]),
+      el('section', {}, [
+        el('h2', { class: 'section-label', text: t('post.type') }),
+        metaListEl(ann.types.map(type => t(`type.${type}`))),
       ]),
       el('section', {}, [
         el('h2', { class: 'section-label', text: t('ann.about') }),
@@ -782,8 +751,7 @@ export function renderInfApplications(ctx, { isFreshVisit = false } = {}) {
       if (app.status === 'accepted') {
         rows.push(el('div', { class: 'contact-box contact-box--pink' }, [
           el('p', { class: 'callout__title', text: t('apps.acceptedText', { brand: ann.brand.name }) }),
-          el('span', { class: 'contact-box__label', text: t('app.contact') }),
-          el('a', { class: 'contact-box__mail', href: mailtoHref(ann.brand.email), text: ann.brand.email }),
+          openChatLink(ctx, 'influencer', app.id),
         ]));
       }
 
@@ -875,12 +843,12 @@ export function renderInfProfile(ctx) {
           el('dt', { class: 'kv-row__k', text: t('infJoin.city') }),
           el('dd', { class: 'kv-row__v', text: inf.city }),
         ]),
-        el('div', { class: 'kv-row' }, [
+        inf.id === store.getOwnInfluencer()?.id ? el('div', { class: 'kv-row' }, [
           el('dt', { class: 'kv-row__k', text: t('infJoin.email') }),
           el('dd', { class: 'kv-row__v', text: inf.email }),
-        ]),
+        ]) : null,
       ]),
-      el('button', {
+      inf.id === store.getOwnInfluencer()?.id ? el('button', {
         type: 'button',
         class: 'btn btn--secondary',
         text: t('profile.edit'),
@@ -888,7 +856,7 @@ export function renderInfProfile(ctx) {
           profileEditState = null;
           ctx.navigate('/influencer/profile/edit');
         },
-      }),
+      }) : null,
     ]),
   ]);
 
@@ -973,7 +941,7 @@ export function renderInfProfileEdit(ctx, returnAnnId) {
   });
 
   // Kept in profileEditState until saved: nothing to write on the way.
-  const topics = topicField('pe', draft, () => {});
+  const topics = topicField('pe-type', t('infJoin.type'), draft, () => {});
   const platforms = platformFields('pe', draft, () => {}, inf.sample);
   const others = otherLinksField('pe', draft, () => {});
   const photo = photoField('pe', t('photo.label'), draft, () => {});
@@ -1015,7 +983,7 @@ export function renderInfProfileEdit(ctx, returnAnnId) {
     });
     profileEditState = null;
     ctx.showToast(t('profile.saved'), { persistNextNav: true });
-    ctx.returnTo(returnAnnId && store.announcement(returnAnnId)
+    ctx.returnAfterSave(returnAnnId && store.announcement(returnAnnId)
       ? `/influencer/a/${returnAnnId}`
       : '/influencer/profile');
   };
@@ -1090,7 +1058,7 @@ export function renderInfBrand(ctx, brandId) {
     el('div', { class: 'profile-hero' }, [
       avatarEl(brand, { xl: true, pink: true }),
       el('h1', { class: 'page-title', tabindex: '-1', text: brand.name }),
-      metaListEl([t(`type.${brand.sector}`), brand.city]),
+      metaListEl([...brand.types.map(type => t(`type.${type}`)), brand.city]),
     ]),
     links.length ? el('section', { class: 'profile-section' }, [
       el('h2', { class: 'section-label', text: t('links.title') }),

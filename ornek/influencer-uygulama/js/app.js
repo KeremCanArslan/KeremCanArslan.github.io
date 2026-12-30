@@ -5,6 +5,7 @@ import { icon } from './icons.js';
 import { el } from './ui.js';
 import { renderSheetContent } from './sheets.js';
 import { mountStage } from './stage.js';
+import { renderChat, renderMessages } from './screens/chat.js';
 import { renderNotFound, renderWelcome } from './screens/welcome.js';
 import {
   clearBrandUiState, renderBrandAccount, renderBrandApplicant, renderBrandDetail, renderBrandJoin, renderBrandMine,
@@ -26,9 +27,11 @@ const viewParam = params.get('view'); // 'app' | 'brand' | 'influencer' | null
 const TAB_ROOTS = new Set([
   '/brand/mine',
   '/brand/account',
+  '/brand/messages',
   '/influencer/find',
   '/influencer/applications',
   '/influencer/profile',
+  '/influencer/messages',
 ]);
 
 function flatText(str) {
@@ -54,6 +57,10 @@ function makeHistoryState(idx, sheet, prev) {
   return { briefinaIdx: idx, briefinaSheet: Boolean(sheet), briefinaPrev: prev ?? null };
 }
 
+function inside(box, x, y) {
+  return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+}
+
 // Returns null for an address that cannot be decoded.
 function safeDecode(text) {
   try {
@@ -61,6 +68,14 @@ function safeDecode(text) {
   } catch {
     return null;
   }
+}
+
+const CHAT_PATH = /^\/(brand|influencer)\/chat(?:\/(.*))?$/;
+
+// Safari pans the visual viewport over the app when its on-screen keyboard opens.
+if (navigator.maxTouchPoints > 0 && CSS.supports('-webkit-touch-callout', 'none')) {
+  const meta = document.querySelector('meta[name="viewport"]');
+  if (meta) meta.content = meta.content.replace('resizes-content', 'resizes-visual');
 }
 
 function mountPhoneApp(container, lockedRole) {
@@ -95,6 +110,7 @@ function mountPhoneApp(container, lockedRole) {
   const internalStack = [];
   const scrollByTabRoot = new Map();
   const scrollByIdx = new Map();
+  const scrollByChat = new Map();
   let histIdx = 0;
 
   if (!isLocked) {
@@ -175,6 +191,7 @@ function mountPhoneApp(container, lockedRole) {
       return `${Math.max(view.top, header ? header.getBoundingClientRect().bottom : 0) + 8}px`;
     };
     const wasOnTop = Boolean(toastHost.style.top);
+    const actionBox = toast.querySelector('.toast__btn')?.getBoundingClientRect();
     if (wasOnTop) moveTo(underBars()); // the screen header scrolls with the content
     const current = toastHost.style.top;
     const covered = coveredArea();
@@ -182,7 +199,9 @@ function mountPhoneApp(container, lockedRole) {
     moveTo(current ? '' : underBars());
     if (coveredArea() >= covered) moveTo(current);
     // A later switch can pull Undo away and put a decision button under the finger.
-    if (!isFirst && Boolean(toastHost.style.top) !== wasOnTop) holdTaps();
+    if (!isFirst && actionBox && Boolean(toastHost.style.top) !== wasOnTop) {
+      leftByToast = { box: actionBox, until: performance.now() + 400 };
+    }
   };
 
   let placeFrame = 0;
@@ -216,6 +235,14 @@ function mountPhoneApp(container, lockedRole) {
     if (toastRemaining <= 0) clearToast();
     else startToastTimer();
   };
+
+  // Where the mouse was before the current event.
+  let mouseAt = null;
+  const onMouseMove = (e) => {
+    if (e.pointerType === 'mouse') mouseAt = { x: e.clientX, y: e.clientY };
+  };
+  document.addEventListener('pointermove', onMouseMove, true);
+  document.addEventListener('pointerdown', onMouseMove, true);
 
   const showToast = (message, { actionLabel = null, onAction = null, persistNextNav = false } = {}) => {
     clearToast();
@@ -257,8 +284,15 @@ function mountPhoneApp(container, lockedRole) {
       else resumeToastTimer();
     };
 
-    toastEl.addEventListener('mouseenter', () => { hovered = true; syncPause(); });
-    toastEl.addEventListener('mouseleave', () => { hovered = false; syncPause(); });
+    // Only a mouse that comes to the toast holds it: after "Accept" the toast opens under the mouse,
+    // and nobody has to move away for it to close.
+    toastEl.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const { x, y } = mouseAt ?? { x: -1, y: -1 };
+      hovered = !inside(toastEl.getBoundingClientRect(), x, y);
+      syncPause();
+    });
+    toastEl.addEventListener('pointerleave', () => { hovered = false; syncPause(); });
     toastEl.addEventListener('touchstart', () => { touched = true; syncPause(); }, { passive: true });
     toastEl.addEventListener('touchend', () => { touched = false; syncPause(); }, { passive: true });
     toastEl.addEventListener('touchcancel', () => { touched = false; syncPause(); }, { passive: true });
@@ -375,6 +409,18 @@ function mountPhoneApp(container, lockedRole) {
     else navigate(path, null, { replace: true });
   };
 
+  // After saving, the visitor's own page opens at its top, where the change shows.
+  const returnAfterSave = (path) => {
+    if (TAB_ROOTS.has(path)) {
+      scrollByTabRoot.delete(path);
+      if (previousHash() === buildHash(path, null)) {
+        if (isLocked) internalStack[internalStack.length - 1].scrollTop = 0;
+        else scrollByIdx.delete(histIdx - 1);
+      }
+    }
+    returnTo(path);
+  };
+
   const openSheet = (name, extra = {}) => {
     sheetTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const basePath = currentPath || defaultPath;
@@ -470,15 +516,23 @@ function mountPhoneApp(container, lockedRole) {
     scrollByIdx.clear();
     silentStore(ensureLockedAccount);
     navigate(defaultPath, null, { replace: true, force: true, focusHeading });
+    scrollByChat.clear();
   };
 
-  const performRestart = () => {
-    silentStore(() => store.restart());
-    resetToStart({ focusHeading: true });
-    if (window.parent !== window) {
-      window.parent.postMessage({ type: 'briefina:restarted' }, location.origin);
+  let restarting = false;
+  const performRestart = async () => {
+    if (restarting) return;
+    restarting = true;
+    try {
+      const filesCleared = await store.restart();
+      resetToStart({ focusHeading: true });
+      if (window.parent !== window) {
+        window.parent.postMessage({ type: 'briefina:restarted' }, location.origin);
+      }
+      showToast(t(filesCleared ? 'demo.restarted' : 'chat.restartFailed'));
+    } finally {
+      restarting = false;
     }
-    showToast(t('demo.restarted'));
   };
 
   dialogEl.addEventListener('cancel', (e) => {
@@ -490,14 +544,30 @@ function mountPhoneApp(container, lockedRole) {
     if (e.target === dialogEl) closeSheet();
   });
 
-  // A redraw can put another control under the finger. Keyboard clicks still work.
+  // A redraw can put another control under the finger: the second half of a double tap, on the same
+  // control or the same spot, does nothing. A tap anywhere else works at once, and so does the keyboard.
+  let lastTap = null;
+  let heldTap = null;
   let tapsHeldUntil = 0;
-  const holdTaps = () => { tapsHeldUntil = performance.now() + 400; };
+  let leftByToast = null;
+  const holdTaps = () => {
+    const now = performance.now();
+    heldTap = lastTap && now - lastTap.at < 1000 ? lastTap : null;
+    tapsHeldUntil = now + 400;
+  };
   const onHeldClick = (e) => {
-    if (!e.detail || e.timeStamp >= tapsHeldUntil) return;
-    if (!shell.contains(e.target) && !toastHost.contains(e.target)) return;
-    e.preventDefault();
-    e.stopPropagation();
+    if (!e.detail || !shell.contains(e.target)) return;
+    const control = e.target.closest('button, a, input, label');
+    const again = heldTap && e.timeStamp < tapsHeldUntil
+      && ((control && control === heldTap.control) || Math.hypot(e.clientX - heldTap.x, e.clientY - heldTap.y) <= 30);
+    const missedUndo = leftByToast && e.timeStamp < leftByToast.until
+      && !toastHost.contains(e.target) && inside(leftByToast.box, e.clientX, e.clientY);
+    if (again || missedUndo) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    lastTap = { x: e.clientX, y: e.clientY, control, at: performance.now() };
   };
   document.addEventListener('click', onHeldClick, true);
 
@@ -505,6 +575,17 @@ function mountPhoneApp(container, lockedRole) {
   // Compared with clientHeight: innerHeight loses what Safari scrolled the page up for the keyboard.
   const viewport = window.visualViewport;
   const syncVisibleArea = () => {
+    const overlay = viewport && Math.abs(viewport.scale - 1) < 0.01
+      && viewport.height < document.documentElement.clientHeight - 1;
+    if (overlay && currentScreen?.chat) {
+      shell.style.setProperty('--chat-top', `${viewport.offsetTop}px`);
+      shell.style.setProperty('--chat-height', `${Math.max(1, viewport.height)}px`);
+      shell.classList.add('app-shell--chat-viewport');
+    } else {
+      shell.classList.remove('app-shell--chat-viewport');
+      shell.style.removeProperty('--chat-top');
+      shell.style.removeProperty('--chat-height');
+    }
     const covered = viewport && dialogEl.open && Math.abs(viewport.scale - 1) < 0.01
       && viewport.height < document.documentElement.clientHeight - 1;
     if (!covered) {
@@ -551,7 +632,7 @@ function mountPhoneApp(container, lockedRole) {
     lockedRole,
     navigate,
     goBack,
-    returnTo,
+    returnAfterSave,
     openSheet,
     replaceSheet,
     closeSheet,
@@ -674,8 +755,13 @@ function mountPhoneApp(container, lockedRole) {
     const role = activeRoleForPath(currentPath || '');
     const langCode = store.getSettings().lang.toUpperCase();
     // The buttons open the own account, so their counts belong to it.
-    const unseenB = store.unseenForBrand(store.getOwnBrand()?.id);
-    const unseenI = store.unseenForInfluencer(store.getOwnInfluencer()?.id);
+    const badge = (key, count, messageCount) => (count + messageCount > 0 ? el('span', {
+      class: 'demo-badge',
+      text: count + messageCount > 99 ? '99+' : String(count + messageCount),
+      'aria-label': [count && tn(key, count), messageCount && tn('chat.unread', messageCount)].filter(Boolean).join(', '),
+    }) : null);
+    const ownBrand = store.getOwnBrand()?.id;
+    const ownInfluencer = store.getOwnInfluencer()?.id;
 
     let leftNode;
     if (lockedRole) {
@@ -692,9 +778,7 @@ function mountPhoneApp(container, lockedRole) {
           onClick: () => switchRole('brand'),
         }, [
           el('span', { text: t('demo.brand') }),
-          role !== 'brand' && unseenB > 0
-            ? el('span', { class: 'demo-badge', text: String(unseenB), 'aria-label': tn('hint.newApp', unseenB) })
-            : null,
+          role !== 'brand' ? badge('hint.newApp', store.unseenForBrand(ownBrand), store.unseenMessages('brand', ownBrand)) : null,
         ]),
         el('button', {
           type: 'button',
@@ -703,8 +787,8 @@ function mountPhoneApp(container, lockedRole) {
           onClick: () => switchRole('influencer'),
         }, [
           el('span', { text: t('demo.influencer') }),
-          role !== 'influencer' && unseenI > 0
-            ? el('span', { class: 'demo-badge', text: String(unseenI), 'aria-label': tn('hint.newAnswer', unseenI) })
+          role !== 'influencer'
+            ? badge('hint.newAnswer', store.unseenForInfluencer(ownInfluencer), store.unseenMessages('influencer', ownInfluencer))
             : null,
         ]),
       ]);
@@ -733,16 +817,21 @@ function mountPhoneApp(container, lockedRole) {
 
     const unseenB = store.unseenForBrand();
     const unseenI = store.unseenForInfluencer();
+    const unread = store.unseenMessages(mode);
+    const messages = { key: 'messages', path: `/${mode}/messages`, label: t('tab.messages'),
+      iconName: 'messages', badge: unread, badgeLabel: tn('chat.unread', unread) };
     const items = mode === 'brand'
       ? [
         { key: 'mine', path: '/brand/mine', label: t('tab.mine'), iconName: 'announcements', badge: unseenB, badgeLabel: tn('hint.newApp', unseenB) },
         { key: 'post', path: '/brand/new/1', label: t('tab.post'), iconName: 'post', badge: 0, badgeLabel: null },
         { key: 'account', path: '/brand/account', label: t('tab.account'), iconName: 'user', badge: 0, badgeLabel: null },
+        messages,
       ]
       : [
         { key: 'find', path: '/influencer/find', label: t('tab.announcements'), iconName: 'announcements', badge: 0, badgeLabel: null },
         { key: 'applications', path: '/influencer/applications', label: t('tab.applications'), iconName: 'applications', badge: unseenI, badgeLabel: tn('hint.newAnswer', unseenI) },
         { key: 'profile', path: '/influencer/profile', label: t('tab.profile'), iconName: 'user', badge: 0, badgeLabel: null },
+        messages,
       ];
 
     const nav = el('nav', { class: 'tab-bar', 'aria-label': APP_NAME }, items.map(item => {
@@ -761,7 +850,7 @@ function mountPhoneApp(container, lockedRole) {
         el('span', { class: 'tab__icon' }, [
           icon(item.iconName, 20),
           item.badge > 0
-            ? el('span', { class: 'tab__badge', text: String(item.badge), 'aria-label': item.badgeLabel })
+            ? el('span', { class: 'tab__badge', text: item.badge > 99 ? '99+' : String(item.badge), 'aria-label': item.badgeLabel })
             : null,
         ]),
         el('span', { class: 'tab__label', text: item.label }),
@@ -779,6 +868,9 @@ function mountPhoneApp(container, lockedRole) {
 
   const applyGuards = (path) => {
     ensureLockedAccount();
+    const chat = CHAT_PATH.exec(path);
+    if (chat && lockedRole && chat[1] !== lockedRole) return `/${lockedRole}/messages`;
+    if (chat && !store.hasChat(chat[1], safeDecode(chat[2] || ''))) return `/${chat[1]}/messages`;
     if (lockedRole === 'brand' && !path.startsWith('/brand')) return '/brand/mine';
     if (lockedRole === 'influencer' && !path.startsWith('/influencer')) return '/influencer/find';
     if (safeDecode(path) === null) return null; // shown as "not found"
@@ -788,6 +880,11 @@ function mountPhoneApp(container, lockedRole) {
     } else if (path.startsWith('/brand/') && path !== '/brand/join') {
       if (!store.getBrand()) return '/brand/join';
       if (!store.hasMembership()) return '/brand/join/plan';
+    }
+
+    if (path === '/brand/account/edit' && store.getBrand()?.id !== store.getOwnBrand()?.id) return '/brand/account';
+    if (path === '/influencer/profile/edit' && store.getInfluencer()?.id !== store.getOwnInfluencer()?.id) {
+      return '/influencer/profile';
     }
 
     if (path === '/brand/new/1' || path === '/brand/new/2' || path === '/brand/new/3') {
@@ -835,6 +932,8 @@ function mountPhoneApp(container, lockedRole) {
   const matchScreen = (path, query, isFreshVisit) => {
     if (safeDecode(path) === null) return renderNotFound(ctx);
     if (path === '/') return renderWelcome(ctx);
+    if (path === '/brand/messages') return renderMessages(ctx, 'brand');
+    if (path === '/influencer/messages') return renderMessages(ctx, 'influencer');
     if (path === '/brand/join') return renderBrandJoin(ctx, { edit: false });
     if (path === '/brand/account/edit') return renderBrandJoin(ctx, { edit: true });
     if (path === '/brand/join/plan') return renderBrandPlan(ctx, { isFreshVisit });
@@ -882,6 +981,18 @@ function mountPhoneApp(container, lockedRole) {
     focusHeading = true,
     isFreshVisit = false,
   } = {}) => {
+    const match = CHAT_PATH.exec(path);
+    const chat = match && store.getChat(match[1], safeDecode(match[2] || ''));
+    const chatKey = chat ? `${path}:${accountKey()}` : null;
+    const lang = store.getSettings().lang;
+    document.documentElement.lang = lang;
+    if (chatKey && currentScreen?.chat === chatKey) {
+      currentScreen.refresh(chat);
+      document.title = `${chat.person.name} | ${APP_NAME}`;
+      return;
+    }
+    if (currentScreen?.chat) scrollByChat.set(currentScreen.chat, currentScreen.dispose());
+
     const prevScroll = scrollEl.scrollTop;
     const savedScrollers = new Map();
     let activeFocusId = null;
@@ -896,12 +1007,12 @@ function mountPhoneApp(container, lockedRole) {
       }
     }
 
-    const screen = matchScreen(path, query, isFreshVisit);
+    const screen = chat
+      ? { ...renderChat(ctx, match[1], chat, scrollByChat.get(chatKey), () => dialogEl.open), chat: chatKey }
+      : matchScreen(path, query, isFreshVisit);
     currentScreen = screen;
     renderedAccount = accountKey();
 
-    const lang = store.getSettings().lang;
-    document.documentElement.lang = lang;
     const flatTitle = flatText(screen.title);
     document.title = screen.title === APP_NAME
       ? `${APP_NAME} | ${flatText(t('welcome.title'))}`
@@ -909,11 +1020,19 @@ function mountPhoneApp(container, lockedRole) {
     const descMeta = document.getElementById('meta-description');
     if (descMeta) descMeta.setAttribute('content', flatText(t('welcome.title')));
 
-    const wrapper = el('div', { class: `screen ${staticRender ? 'screen--static' : ''}`.trim() }, screen.content);
+    const wrapper = el('div', {
+      class: `screen ${staticRender || chat ? 'screen--static' : ''}`.trim(),
+    }, screen.content);
+    shell.classList.toggle('app-shell--chat', Boolean(chat));
     scrollEl.replaceChildren(wrapper);
     dockSlot.replaceChildren(screen.dock || '');
 
     renderBars();
+    syncVisibleArea();
+    if (chat) {
+      screen.refresh(chat);
+      screen.mounted();
+    }
 
     if (scrollMode === 'keep') {
       scrollEl.scrollTop = prevScroll;
@@ -1054,6 +1173,7 @@ function mountPhoneApp(container, lockedRole) {
     }
 
     syncSheet(query);
+    currentScreen?.markRead?.();
   };
 
   function onStoreChange(external) {
@@ -1078,6 +1198,12 @@ function mountPhoneApp(container, lockedRole) {
     const redirect = applyGuards(currentPath);
     if (redirect) {
       returnTo(redirect);
+      return;
+    }
+
+    if (currentScreen?.chat && !accountChanged) {
+      renderScreen(currentPath, currentQuery, { staticRender: true, focusHeading: false });
+      if (langChanged && currentSheet) syncSheet(currentQuery);
       return;
     }
 
@@ -1123,8 +1249,12 @@ function mountPhoneApp(container, lockedRole) {
       store.setLang(event.data.lang);
     } else if (event.data?.type === 'briefina:restarted') {
       // The message can arrive before the storage event; without storage the record lives only here.
-      silentStore(() => (store.isPersistent() ? store.sync() : store.restart()));
-      resetToStart({ focusHeading: false });
+      if (store.isPersistent()) {
+        silentStore(store.sync);
+        resetToStart({ focusHeading: false });
+      } else {
+        store.restart().then(() => resetToStart({ focusHeading: false }));
+      }
     }
   };
 
@@ -1173,6 +1303,7 @@ function mountPhoneApp(container, lockedRole) {
   handleRoute({ direction: 'replace' });
 
   return () => {
+    currentScreen?.dispose?.();
     clearToast();
     window.removeEventListener('resize', queuePlaceToast);
     window.removeEventListener('popstate', onPopState);
@@ -1184,6 +1315,8 @@ function mountPhoneApp(container, lockedRole) {
     window.removeEventListener('pageshow', syncVisibleArea);
     document.removeEventListener('visibilitychange', syncVisibleArea);
     document.removeEventListener('click', onHeldClick, true);
+    document.removeEventListener('pointermove', onMouseMove, true);
+    document.removeEventListener('pointerdown', onMouseMove, true);
     for (const type of tapEvents) document.removeEventListener(type, onTouchPointer);
     unsub();
     unsubSaveFailed();

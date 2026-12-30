@@ -1,6 +1,8 @@
+import { hasContact } from './contact.js';
 import { parseNumber } from './i18n.js';
 
 function lengthError(value, minimum, maximum, shortError) {
+  if (hasContact(value)) return 'err.contact';
   const length = typeof value === 'string' ? [...value.trim()].length : 0;
   if (length === 0) return 'err.required';
   if (length < minimum) return shortError;

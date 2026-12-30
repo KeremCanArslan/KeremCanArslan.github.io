@@ -73,8 +73,9 @@ export function avatarEl(person, { large = false, pink = false, xl = false, smal
   if (large) cls.push('avatar--lg');
   if (xl) cls.push('avatar--xl');
   if (small) cls.push('avatar--sm');
-  // Own picture first, then the picture of a sample profile.
-  const src = person?.photo || (person?.avatar ? `./img/avatars/${person.avatar}.webp` : null);
+  // Own picture first, then the drawn face or logo of a sample profile.
+  const sample = person?.avatar?.startsWith('b') ? `./img/logos/${person.avatar}.svg` : `./img/avatars/${person?.avatar}.webp`;
+  const src = person?.photo || (person?.avatar ? sample : null);
   if (pink && !src) cls.push('avatar--pink');
   if (src) {
     return el('span', { class: cls.join(' '), 'aria-hidden': 'true' }, el('img', {
@@ -135,11 +136,6 @@ export function langSwitchEl(currentLang, onPick, extraClass = '') {
     'aria-label': code.toUpperCase(),
     onClick: () => onPick(code),
   }, el('span', { class: 'lang-pill__inner', text: code.toUpperCase(), translate: 'no' }))));
-}
-
-export function mailtoHref(email) {
-  const at = email.lastIndexOf('@');
-  return `mailto:${encodeURIComponent(email.slice(0, at))}@${encodeURIComponent(email.slice(at + 1))}`;
 }
 
 export function currencySymbol() {

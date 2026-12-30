@@ -1,9 +1,9 @@
-// Form parts shared by influencer and brand: own picture and links.
-import { PLATFORMS } from './config.js';
+// Form parts shared by influencer and brand: topics, own picture and links.
+import { PLATFORMS, TYPES } from './config.js';
 import { t } from './i18n.js';
 import * as store from './store.js';
 import { icon } from './icons.js';
-import { MAX_OTHER_LINKS, profileLink, webLink } from './links.js';
+import { MAX_OTHER_LINKS, otherProfileLink, profileLink } from './links.js';
 import { avatarEl, el, setFieldError } from './ui.js';
 
 const MAX_FILE = 25 * 1024 * 1024;
@@ -150,6 +150,42 @@ export function photoField(prefix, labelText, draft, save) {
   return { node, busy };
 }
 
+// Several topics can be on at once; they are kept in the order of the list.
+export function topicField(id, labelText, draft, save) {
+  const errEl = el('p', { id: `${id}-err`, class: 'field__err', role: 'alert' });
+  const buttons = TYPES.map(key => el('button', {
+    type: 'button',
+    class: 'chip',
+    'aria-pressed': String(draft.types.includes(key)),
+    text: t(`type.${key}`),
+    onClick: (e) => {
+      const picked = !draft.types.includes(key);
+      draft.types = TYPES.filter(type => (type === key ? picked : draft.types.includes(type)));
+      e.currentTarget.setAttribute('aria-pressed', String(picked));
+      save();
+      if (draft.types.length) errEl.textContent = '';
+    },
+  }));
+  const node = el('div', { class: 'field' }, [
+    el('span', { id: `${id}-label`, class: 'field__label', text: labelText }),
+    el('p', { id: `${id}-hint`, class: 'field__hint', text: t('infJoin.typeHint') }),
+    el('div', {
+      class: 'chip-wrap',
+      role: 'group',
+      'aria-labelledby': `${id}-label`,
+      'aria-describedby': `${id}-hint ${id}-err`,
+    }, buttons),
+    errEl,
+  ]);
+  // Returns where to go when nothing is picked.
+  const check = () => {
+    const ok = draft.types.length > 0;
+    errEl.textContent = ok ? '' : t('err.chooseTopic');
+    return ok ? null : { control: buttons[0], errEl };
+  };
+  return { node, check };
+}
+
 // Brand profiles: the three platforms without follower numbers, all optional.
 export function socialLinksField(prefix, draft, save, sample = []) {
   const controls = PLATFORMS.map(platform => {
@@ -236,7 +272,7 @@ export function otherLinksField(prefix, draft, save) {
         onInput: (e) => {
           draft.other[index] = e.target.value;
           save();
-          if (errEl.textContent && (!e.target.value.trim() || webLink(e.target.value).url)) {
+          if (errEl.textContent && (!e.target.value.trim() || otherProfileLink(e.target.value).url)) {
             setFieldError(input, errEl, null);
           }
         },
@@ -274,7 +310,7 @@ export function otherLinksField(prefix, draft, save) {
     const other = [];
     let bad = null;
     for (const { input, errEl } of rows) {
-      const result = input.value.trim() ? webLink(input.value) : {};
+      const result = input.value.trim() ? otherProfileLink(input.value) : {};
       setFieldError(input, errEl, result.error);
       if (result.url) other.push(result.url);
       if (result.error && !bad) bad = { control: input, errEl };

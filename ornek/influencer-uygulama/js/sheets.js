@@ -323,18 +323,21 @@ export function renderSheetContent(dialog, sheetName, query, ctx) {
       head(t('apps.withdrawTitle')),
       el('div', { class: 'sheet__body' }, [
         el('p', { class: 'body-copy', text: t('apps.withdrawText', { brand: app.announcement.brand.name }) }),
+        app.hasChat ? el('p', { class: 'body-copy', text: t('apps.withdrawChat') }) : null,
       ]),
       el('div', { class: 'sheet__foot' }, [
         el('button', {
           type: 'button',
           class: 'btn btn--primary',
           text: t('apps.withdraw'),
-          onClick: () => {
+          onClick: async () => {
             if (busy) return;
             busy = true;
             ctx.holdTaps();
-            if (store.withdraw(app.id)) {
-              ctx.showToast(t('apps.withdrawn'));
+            try {
+              if (await store.withdraw(app.id)) ctx.showToast(t('apps.withdrawn'));
+            } catch {
+              ctx.showToast(t('chat.cleanupFailed'));
             }
             ctx.closeSheet();
           },

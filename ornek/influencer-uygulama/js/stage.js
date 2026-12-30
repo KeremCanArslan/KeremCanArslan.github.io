@@ -101,11 +101,17 @@ export function mountStage(root, mode, initialHash) {
           type: 'button',
           class: 'btn btn--primary',
           text: t('demo.restart'),
-          onClick: () => {
+          onClick: async (event) => {
+            event.currentTarget.disabled = true;
             confirmDialog.close();
-            store.restart();
-            tellPhones({ type: 'briefina:restarted' });
-            showToast(t('demo.restarted'));
+            restartBtn.disabled = true;
+            try {
+              const filesCleared = await store.restart();
+              tellPhones({ type: 'briefina:restarted' });
+              showToast(t(filesCleared ? 'demo.restarted' : 'chat.restartFailed'));
+            } finally {
+              restartBtn.disabled = false;
+            }
           },
         }),
         el('button', {

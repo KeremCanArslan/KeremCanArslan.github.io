@@ -3,7 +3,8 @@ export const SAMPLE = {
     {
       "id": "b1",
       "name": "Orvelle",
-      "sector": "beauty",
+      "avatar": "b1",
+      "types": ["beauty"],
       "city": "Lyon",
       "email": "studio@orvelle.example",
       "sample": ["instagram", "tiktok"],
@@ -12,7 +13,8 @@ export const SAMPLE = {
     {
       "id": "b2",
       "name": "Corvella Coffee",
-      "sector": "food",
+      "avatar": "b2",
+      "types": ["food"],
       "city": "Izmir",
       "email": "hello@corvella.example",
       "sample": ["instagram"]
@@ -20,7 +22,8 @@ export const SAMPLE = {
     {
       "id": "b3",
       "name": "Atelier Novane",
-      "sector": "fashion",
+      "avatar": "b3",
+      "types": ["fashion"],
       "city": "Paris",
       "email": "press@novane.example",
       "sample": ["instagram", "youtube"]
@@ -28,7 +31,8 @@ export const SAMPLE = {
     {
       "id": "b4",
       "name": "Movrek",
-      "sector": "fitness",
+      "avatar": "b4",
+      "types": ["fashion", "fitness"],
       "city": "Berlin",
       "email": "team@movrek.example",
       "sample": ["instagram", "tiktok"]
@@ -36,7 +40,8 @@ export const SAMPLE = {
     {
       "id": "b5",
       "name": "Audenne",
-      "sector": "tech",
+      "avatar": "b5",
+      "types": ["tech"],
       "city": "London",
       "email": "hello@audenne.example",
       "sample": ["youtube"]
@@ -44,7 +49,8 @@ export const SAMPLE = {
     {
       "id": "b6",
       "name": "Oravine",
-      "sector": "travel",
+      "avatar": "b6",
+      "types": ["fashion", "travel"],
       "city": "Marseille",
       "email": "stay@oravine.example",
       "sample": ["instagram"]
@@ -52,7 +58,8 @@ export const SAMPLE = {
     {
       "id": "b7",
       "name": "Lumbrek",
-      "sector": "home",
+      "avatar": "b7",
+      "types": ["home"],
       "city": "Istanbul",
       "email": "studio@lumbrek.example",
       "sample": ["instagram"]
@@ -60,7 +67,8 @@ export const SAMPLE = {
     {
       "id": "b8",
       "name": "Pombari",
-      "sector": "family",
+      "avatar": "b8",
+      "types": ["home", "family"],
       "city": "Ghent",
       "email": "play@pombari.example",
       "sample": ["instagram", "youtube"]
@@ -68,7 +76,8 @@ export const SAMPLE = {
     {
       "id": "b9",
       "name": "Vendri",
-      "sector": "food",
+      "avatar": "b9",
+      "types": ["food"],
       "city": "Bologna",
       "email": "kitchen@vendri.example",
       "sample": ["instagram", "tiktok"]
@@ -185,7 +194,7 @@ export const SAMPLE = {
       "id": "s1",
       "brandId": "b1",
       "photo": "skincare",
-      "type": "beauty",
+      "types": ["beauty"],
       "platform": "instagram",
       "min": 10000,
       "budget": 800,
@@ -207,7 +216,7 @@ export const SAMPLE = {
       "id": "s2",
       "brandId": "b2",
       "photo": "coffee",
-      "type": "food",
+      "types": ["food"],
       "platform": "tiktok",
       "min": 50000,
       "budget": 350,
@@ -229,7 +238,7 @@ export const SAMPLE = {
       "id": "s3",
       "brandId": "b3",
       "photo": "bag",
-      "type": "fashion",
+      "types": ["fashion"],
       "platform": "instagram",
       "min": 20000,
       "budget": 600,
@@ -251,7 +260,7 @@ export const SAMPLE = {
       "id": "s4",
       "brandId": "b4",
       "photo": "shoe",
-      "type": "fitness",
+      "types": ["fashion", "fitness"],
       "platform": "instagram",
       "min": 15000,
       "budget": 500,
@@ -273,7 +282,7 @@ export const SAMPLE = {
       "id": "s5",
       "brandId": "b5",
       "photo": "headphones",
-      "type": "tech",
+      "types": ["tech"],
       "platform": "youtube",
       "min": 30000,
       "budget": 1200,
@@ -295,7 +304,7 @@ export const SAMPLE = {
       "id": "s6",
       "brandId": "b6",
       "photo": "suitcase",
-      "type": "travel",
+      "types": ["fashion", "travel"],
       "platform": "instagram",
       "min": 40000,
       "budget": 1500,
@@ -317,7 +326,7 @@ export const SAMPLE = {
       "id": "s7",
       "brandId": "b1",
       "photo": "cream",
-      "type": "beauty",
+      "types": ["beauty"],
       "platform": "tiktok",
       "min": 25000,
       "budget": 450,
@@ -339,7 +348,7 @@ export const SAMPLE = {
       "id": "s8",
       "brandId": "b7",
       "photo": "vase",
-      "type": "home",
+      "types": ["home"],
       "platform": "instagram",
       "min": 5000,
       "budget": 250,
@@ -361,7 +370,7 @@ export const SAMPLE = {
       "id": "s9",
       "brandId": "b8",
       "photo": "blocks",
-      "type": "family",
+      "types": ["home", "family"],
       "platform": "tiktok",
       "min": 5000,
       "budget": 300,
@@ -383,7 +392,7 @@ export const SAMPLE = {
       "id": "s10",
       "brandId": "b9",
       "photo": "pasta",
-      "type": "food",
+      "types": ["food"],
       "platform": "instagram",
       "min": 8000,
       "budget": 400,
@@ -405,7 +414,7 @@ export const SAMPLE = {
       "id": "s11",
       "brandId": "b1",
       "photo": "perfume",
-      "type": "beauty",
+      "types": ["beauty"],
       "platform": "youtube",
       "min": 10000,
       "budget": 700,
@@ -547,4 +556,31 @@ export const SAMPLE = {
   ],
   "sampleBrandAccount": "b1",
   "sampleInfluencerAccount": "i1"
+};
+
+// Conversations of the accepted examples, all on the day of the application. The texts are in lang/*.js.
+export const SAMPLE_CHATS = {
+  p3: [
+    { from: 'brand', hour: 9, minute: 30, text: 'chat.example1' },
+    { from: 'influencer', hour: 9, minute: 33, text: 'chat.example2' },
+    { from: 'brand', hour: 9, minute: 39, text: 'chat.example3' },
+    { from: 'influencer', hour: 17, minute: 10, text: 'chat.example4', withPhoto: true },
+    { from: 'brand', hour: 17, minute: 40, text: 'chat.example5' },
+  ],
+  p6: [
+    { from: 'brand', hour: 14, minute: 5, text: 'chat.perfume1' },
+    { from: 'influencer', hour: 14, minute: 20, text: 'chat.perfume2' },
+    { from: 'brand', hour: 14, minute: 26, text: 'chat.perfume3' },
+  ],
+  p7: [
+    { from: 'influencer', hour: 11, minute: 15, text: 'chat.lamp1', withPhoto: true },
+    { from: 'brand', hour: 11, minute: 40, text: 'chat.lamp2' },
+    { from: 'influencer', hour: 11, minute: 52, text: 'chat.lamp3' },
+  ],
+};
+
+// Photos already in the demo.
+export const SAMPLE_CHAT_PHOTOS = {
+  p3: { photo: 'skincare', size: 19612 },
+  p7: { photo: 'vase', size: 16158 },
 };

@@ -2,6 +2,7 @@ import { PHOTOS, PLATFORMS, TYPES } from '../config.js';
 import { day, followers, money, number, parseNumber, t } from '../i18n.js';
 import * as store from '../store.js';
 import * as validate from '../validate.js';
+import { goTo, topicField } from '../fields.js';
 import { icon } from '../icons.js';
 import {
   addDaysIso, currencySymbol, el, metaListEl, photoEl, progressEl, setFieldError, SUGGESTED_PHOTO,
@@ -21,7 +22,7 @@ export function postDraftKey() {
 export function isPostStep1Valid(draft) {
   return Boolean(
     draft
-    && TYPES.includes(draft.type)
+    && Array.isArray(draft.types) && draft.types.some(type => TYPES.includes(type))
     && PLATFORMS.includes(draft.platform)
     && validate.followers(draft.minText) === null,
   );
@@ -43,37 +44,22 @@ function sizeClassForNumber(text) {
   return 'big-num-input';
 }
 
+// The first chosen topic names the picture.
+function suggestedPhoto(draft) {
+  return SUGGESTED_PHOTO[draft.types[0]] || PHOTOS[0];
+}
+
 export function renderPostStep(ctx, step) {
   const draftKey = postDraftKey();
   const draft = store.getDraft(draftKey) || {};
+  draft.types = TYPES.filter(type => Array.isArray(draft.types) && draft.types.includes(type));
   const save = () => ctx.writeDraft(draftKey, draft);
 
   if (step === 1) {
-    const typeErr = el('p', { id: 'p1-type-err', class: 'field__err', role: 'alert' });
-    const typeBtns = [];
-    const typeWrap = el('div', {
-      class: 'chip-wrap',
-      role: 'group',
-      'aria-labelledby': 'p1-type-label',
-      'aria-describedby': 'p1-type-err',
+    const topics = topicField('p1-type', t('post.type'), draft, () => {
+      if (!draft.photoManual) draft.photo = suggestedPhoto(draft);
+      save();
     });
-    for (const key of TYPES) {
-      const btn = el('button', {
-        type: 'button',
-        class: 'chip',
-        'aria-pressed': String(draft.type === key),
-        text: t(`type.${key}`),
-        onClick: () => {
-          draft.type = key;
-          if (!draft.photoManual) draft.photo = SUGGESTED_PHOTO[key] || PHOTOS[0];
-          save();
-          for (const item of typeBtns) item.el.setAttribute('aria-pressed', String(item.key === key));
-          typeErr.textContent = '';
-        },
-      });
-      typeBtns.push({ el: btn, key });
-      typeWrap.appendChild(btn);
-    }
 
     const platErr = el('p', { id: 'p1-plat-err', class: 'field__err', role: 'alert' });
     const platBtns = [];
@@ -171,20 +157,19 @@ export function renderPostStep(ctx, step) {
     const formId = 'post-step-1';
     const handleNext = (e) => {
       e.preventDefault();
-      const eType = TYPES.includes(draft.type) ? null : 'err.choose';
+      const badTopic = topics.check();
       const ePlat = PLATFORMS.includes(draft.platform) ? null : 'err.choose';
       const eMin = validate.followers(draft.minText);
 
-      typeErr.textContent = eType ? t(eType) : '';
       platErr.textContent = ePlat ? t(ePlat) : '';
       setFieldError(minInput, minErr, eMin);
 
-      if (eType) { typeBtns[0].el.focus(); return; }
+      if (badTopic) { goTo(badTopic); return; }
       if (ePlat) { platBtns[0].el.focus(); return; }
       if (eMin) { minInput.focus(); return; }
 
       if (!draft.photo) {
-        draft.photo = SUGGESTED_PHOTO[draft.type] || PHOTOS[0];
+        draft.photo = suggestedPhoto(draft);
         save();
       }
       ctx.navigate('/brand/new/2');
@@ -204,11 +189,7 @@ export function renderPostStep(ctx, step) {
         el('h1', { class: 'page-title', tabindex: '-1', text: t('post.s1Title') }),
       ]),
       el('form', { id: formId, class: 'form-body', novalidate: true, onSubmit: handleNext }, [
-        el('div', { class: 'field' }, [
-          el('span', { id: 'p1-type-label', class: 'field__label', text: t('post.type') }),
-          typeWrap,
-          typeErr,
-        ]),
+        topics.node,
         el('div', { class: 'field' }, [
           el('span', { id: 'p1-plat-label', class: 'field__label', text: t('post.platform') }),
           platWrap,
@@ -233,7 +214,7 @@ export function renderPostStep(ctx, step) {
 
   if (step === 2) {
     if (!PHOTOS.includes(draft.photo)) {
-      draft.photo = SUGGESTED_PHOTO[draft.type] || PHOTOS[0];
+      draft.photo = suggestedPhoto(draft);
       save();
     }
 
@@ -427,6 +408,7 @@ export function renderPostStep(ctx, step) {
     items.push(t('find.minShort', { x: followers(parsedMin) }));
     if (draft.platform) items.push(t(`platform.${draft.platform}`));
     if (deadlineDate) items.push(t('find.byShort', { x: day(deadlineDate) }));
+    items.push(...draft.types.map(type => t(`type.${type}`)));
     previewMetaSlot.replaceChildren(metaListEl(items));
   };
 
@@ -522,7 +504,7 @@ export function renderPostStep(ctx, step) {
 
     submitting = true;
     const id = store.addAnnouncement({
-      type: draft.type,
+      types: draft.types,
       platform: draft.platform,
       min: parseNumber(draft.minText),
       title: draft.title.trim(),

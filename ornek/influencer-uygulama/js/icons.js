@@ -11,6 +11,11 @@ const PATHS = {
   announcements: ['M4 5h16v6H4z', 'M4 15h16v4H4z'],
   applications: ['M4 6h16v12H4z', 'M4 7l8 6 8-6'],
   post: ['M12 5v14', 'M5 12h14'],
+  messages: ['M4 5h16v11H9l-5 4z', 'M8 9h8', 'M8 12h6'],
+  attach: ['M8 12l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l8-8'],
+  send: ['M3 4l18 8-18 8 4-8z', 'M7 12h14'],
+  file: ['M6 3h8l4 4v14H6z', 'M14 3v5h4', 'M9 12h6', 'M9 16h6'],
+  download: ['M12 3v12', 'M7 10l5 5 5-5', 'M4 19h16'],
   user: ['M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M5 20a7 7 0 0 1 14 0'],
 };
 

@@ -1,27 +1,31 @@
 import { MESSAGES, PHOTOS, PLATFORMS, TYPES } from './config.js';
-import { MAX_OTHER_LINKS, profileLink, webLink } from './links.js';
-import { SAMPLE } from './sample.js';
+import { isWebLink, MAX_OTHER_LINKS, otherProfileLink, profileLink } from './links.js';
+import { hasContact, hasContactInFileName } from './contact.js';
+import { clearFiles, MAX_FILES, MAX_FILE_BYTES, removeFiles, saveFiles, withChatWrite } from './chat-files.js';
+import { SAMPLE, SAMPLE_CHAT_PHOTOS, SAMPLE_CHATS } from './sample.js';
 
-const STORAGE_KEY = 'briefina-demo-v2';
-// The old version's record: only its language is read, it is never written or removed.
-const OLD_STORAGE_KEY = 'briefina-demo-v1';
-const VERSION = 2;
+const STORAGE_KEY = 'briefina-demo-v3';
+const OLD_STORAGE_KEYS = ['briefina-demo-v2', 'briefina-demo-v1'];
+const VERSION = 3;
+export const MAX_MESSAGE_CHARS = 1000;
+const CHAT_ROLES = ['brand', 'influencer'];
 // About 120 KB of picture, as a data address.
 export const MAX_PHOTO_CHARS = 164000;
 const PHOTO_DATA = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
-const AVATAR = /^a[1-8]$/;
+const AVATAR = /^(?:a[1-8]|b[1-9])$/;
 const PLANS = ['monthly', 'yearly'];
 const STATUS_ORDER = ['pending', 'accepted', 'declined'];
 const FIT_STATUS = { pending: 'applied', accepted: 'accepted', declined: 'declined' };
 const listeners = new Set();
 const saveFailureListeners = new Set();
 
-let state = freshState();
 let storage;
+let memoryOnly = false; // no storage from the start: everything lives in this page
 let windowSource;
 let onChange;
 let lastRecord = null;
 let clock = () => new Date();
+let state = freshState();
 
 function copy(value) {
   return JSON.parse(JSON.stringify(value));
@@ -36,6 +40,7 @@ function freshState(lang = 'en') {
   }
   return {
     version: VERSION,
+    round: 0, // how often the demo started over: sample conversations have the same id every time
     nextId: 1,
     settings: { lang },
     brandId: null,
@@ -46,8 +51,31 @@ function freshState(lang = 'en') {
     influencers,
     announcements,
     applications,
+    chats: sampleChats(applications),
     drafts: {},
   };
+}
+
+function newChat(id, createdAt) {
+  return { id, createdAt, messages: [], read: { brand: 0, influencer: 0 } };
+}
+
+// On the day of the application, so everything is over by yesterday.
+function sampleChats(applications) {
+  return applications.filter(app => app.status === 'accepted').map(app => {
+    const day = offsetDate(clock(), -app.ago);
+    const photo = SAMPLE_CHAT_PHOTOS[app.id];
+    const messages = SAMPLE_CHATS[app.id].map(({ from, hour, minute, text, withPhoto }, i) => ({
+      id: `example-${app.id}-${i}`,
+      from,
+      at: new Date(day).setHours(hour, minute),
+      text: Object.fromEntries(Object.entries(MESSAGES).map(([lang, strings]) => [lang, strings[text]])),
+      files: withPhoto ? [{ id: `photo-${app.id}`, name: `${photo.photo}.webp`, type: 'image/webp', size: photo.size }] : [],
+    }));
+    return {
+      ...newChat(app.id, messages[0].at), messages, read: { brand: messages.length, influencer: messages.length },
+    };
+  });
 }
 
 function parseDate(value) {
@@ -94,7 +122,7 @@ function isAvatar(value) {
 function validProfile({ links, other, photo, avatar, sample }) {
   return isObject(links)
     && Object.entries(links).every(([platform, url]) => PLATFORMS.includes(platform) && profileLink(platform, url).url === url)
-    && Array.isArray(other) && other.length <= MAX_OTHER_LINKS && other.every(url => webLink(url).url === url)
+    && Array.isArray(other) && other.length <= MAX_OTHER_LINKS && other.every(isWebLink)
     && (photo === undefined || isPhoto(photo))
     && (avatar === undefined || isAvatar(avatar))
     && (sample === undefined || (Array.isArray(sample) && sample.every(platform => PLATFORMS.includes(platform))));
@@ -105,19 +133,52 @@ function validList(list, validate) {
     && new Set(list.map(row => row.id)).size === list.length;
 }
 
+// A saved record is only checked for its form. What a text may say is checked where it is written:
+// a rule that changes later must not throw away the whole record.
+function validFile(file) {
+  return fieldsAreStrings(file, ['id', 'name', 'type']) && file.id.length > 0 && file.name.length > 0
+    && file.name.length <= 255 && file.type.length <= 128
+    && isCount(file.size) && file.size > 0 && file.size <= MAX_FILE_BYTES;
+}
+
+function validMessageText(text) {
+  return typeof text === 'string' && [...text].length <= MAX_MESSAGE_CHARS;
+}
+
+function validMessage(message) {
+  return CHAT_ROLES.includes(message.from) && validTime(message.at) && isCopy(message.text)
+    && (typeof message.text === 'string' ? validMessageText(message.text)
+      : Object.values(message.text).every(validMessageText))
+    && Array.isArray(message.files) && message.files.length <= MAX_FILES && validList(message.files, validFile)
+    && (typeof message.text === 'string' ? Boolean(message.text.trim()) || message.files.length > 0
+      : Boolean(message.text.en.trim()));
+}
+
+function validTime(value) {
+  return Number.isFinite(value) && Math.abs(value) <= 8.64e15;
+}
+
+function validTypes(types) {
+  return Array.isArray(types) && types.length > 0 && types.every(type => TYPES.includes(type))
+    && new Set(types).size === types.length;
+}
+
+// In the order of the list, without anything unknown.
+function pickedTypes(types) {
+  return TYPES.filter(type => Array.isArray(types) && types.includes(type));
+}
+
 function validState(record) {
-  if (!isObject(record) || record.version !== VERSION || !isCount(record.nextId) || record.nextId < 1
+  if (!isObject(record) || record.version !== VERSION || !isCount(record.round) || !isCount(record.nextId) || record.nextId < 1
     || !isObject(record.settings) || typeof record.settings.lang !== 'string'
     || !Object.hasOwn(MESSAGES, record.settings.lang)
     || !isObject(record.drafts) || !Object.values(record.drafts).every(isObject)) return false;
 
   if (!validList(record.brands, brand => fieldsAreStrings(brand, ['name', 'city', 'email'])
-    && TYPES.includes(brand.sector) && (brand.plan === null || PLANS.includes(brand.plan))
+    && validTypes(brand.types) && (brand.plan === null || PLANS.includes(brand.plan))
     && validProfile(brand))) return false;
   if (!validList(record.influencers, influencer => fieldsAreStrings(influencer, ['name', 'city', 'email'])
-    && Array.isArray(influencer.types) && influencer.types.length > 0
-    && influencer.types.every(type => TYPES.includes(type))
-    && new Set(influencer.types).size === influencer.types.length
+    && validTypes(influencer.types)
     && validProfile(influencer) && isObject(influencer.followers)
     && Object.entries(influencer.followers).every(([platform, count]) => PLATFORMS.includes(platform) && isCount(count)))) {
     return false;
@@ -133,7 +194,7 @@ function validState(record) {
     || (record.ownInfluencerId !== null && !influencers.has(record.ownInfluencerId))) return false;
 
   if (!validList(record.announcements, ann => brands.has(ann.brandId) && isCopy(ann.title) && isCopy(ann.desc)
-    && PLATFORMS.includes(ann.platform) && TYPES.includes(ann.type) && PHOTOS.includes(ann.photo)
+    && PLATFORMS.includes(ann.platform) && validTypes(ann.types) && PHOTOS.includes(ann.photo)
     && isCount(ann.min) && Number.isFinite(ann.budget) && typeof ann.closed === 'boolean'
     && (ann.deadlineIn === undefined
       ? parseDate(ann.deadline) !== null && Number.isFinite(ann.createdAt)
@@ -141,40 +202,51 @@ function validState(record) {
 
   const announcements = new Set(record.announcements.map(ann => ann.id));
   const pairs = new Set();
+  const apps = new Map();
   return SAMPLE.announcements.every(ann => announcements.has(ann.id))
     && validList(record.applications, app => {
       const pair = JSON.stringify([app.annId, app.infId]);
       if (pairs.has(pair)) return false;
       pairs.add(pair);
+      apps.set(app.id, app.status);
       return announcements.has(app.annId) && influencers.has(app.infId)
         && STATUS_ORDER.includes(app.status) && isCopy(app.note) && typeof app.seenByBrand === 'boolean'
         && (app.seenByInfluencer === undefined || typeof app.seenByInfluencer === 'boolean')
         && (app.ago === undefined ? Number.isFinite(app.createdAt) : isCount(app.ago));
-    });
+    })
+    && validList(record.chats, chat => apps.has(chat.id) && validTime(chat.createdAt)
+      && validList(chat.messages, validMessage) && isObject(chat.read)
+      && CHAT_ROLES.every(role => isCount(chat.read[role]) && chat.read[role] <= chat.messages.length))
+    && [...apps].every(([id, status]) => status !== 'accepted' || record.chats.some(chat => chat.id === id))
+    && Object.entries(record.drafts).every(([key, draft]) => !key.startsWith('chat:')
+      || (typeof draft.text === 'string' && [...draft.text].length <= MAX_MESSAGE_CHARS));
 }
 
 function loadRecord(raw) {
+  let record;
   try {
-    const record = JSON.parse(raw);
+    record = JSON.parse(raw);
     if (isObject(record)) {
+      record.round ??= 0;
       // Records saved before own accounts were kept: the open account is the own one.
       if (record.ownBrandId === undefined) record.ownBrandId = record.brandId;
       if (record.ownInfluencerId === undefined) record.ownInfluencerId = record.influencerId;
     }
     if (validState(record)) return record;
   } catch { /* Invalid record. */ }
-  return freshState();
+  const lang = record?.settings?.lang;
+  return freshState(typeof lang === 'string' && Object.hasOwn(MESSAGES, lang) ? lang : oldLang());
 }
 
 // The language picked in the old version, as long as this one has saved nothing.
 function oldLang() {
-  try {
-    if (storage.getItem(STORAGE_KEY) !== null) return undefined;
-    const lang = JSON.parse(storage.getItem(OLD_STORAGE_KEY))?.settings?.lang;
-    return typeof lang === 'string' && Object.hasOwn(MESSAGES, lang) ? lang : undefined;
-  } catch {
-    return undefined;
+  for (const key of OLD_STORAGE_KEYS) {
+    try {
+      const lang = JSON.parse(storage?.getItem(key) ?? 'null')?.settings?.lang;
+      if (typeof lang === 'string' && Object.hasOwn(MESSAGES, lang)) return lang;
+    } catch { /* Try the next older record. */ }
   }
+  return undefined;
 }
 
 // external: the change includes something another window wrote.
@@ -227,6 +299,7 @@ export function init(options = {}) {
   lastRecord = null;
   state = freshState(oldLang());
   refresh();
+  memoryOnly = !storage;
   windowSource?.addEventListener('storage', onStorage);
 }
 
@@ -244,8 +317,10 @@ export function subscribe(fn) {
   return () => listeners.delete(fn);
 }
 
-function update(mutate) {
+function update(mutate, { requireSave = false } = {}) {
   const refreshed = refresh();
+  if (requireSave && !storage && !memoryOnly) return null;
+  const before = requireSave ? copy(state) : null;
   const result = mutate();
   if (result !== false) {
     if (storage) {
@@ -254,6 +329,11 @@ function update(mutate) {
         storage.setItem(STORAGE_KEY, raw);
         lastRecord = raw;
       } catch {
+        if (requireSave) {
+          state = before;
+          if (refreshed) notify(true);
+          return null;
+        }
         storage = undefined;
         // After the screen that made the change has said what it has to say.
         setTimeout(() => { for (const listener of saveFailureListeners) listener(); }, 0);
@@ -389,7 +469,7 @@ function profileDetails({ links, other, photo, avatar }) {
     links: Object.fromEntries(PLATFORMS
       .map(platform => [platform, profileLink(platform, links?.[platform]).url])
       .filter(([, url]) => url)),
-    other: [...new Set((Array.isArray(other) ? other : []).map(value => webLink(value).url).filter(Boolean))]
+    other: [...new Set((Array.isArray(other) ? other : []).map(value => otherProfileLink(value).url).filter(Boolean))]
       .slice(0, MAX_OTHER_LINKS),
   };
   if (isPhoto(photo)) details.photo = photo;
@@ -405,9 +485,10 @@ function replaceDetails(record, details) {
 }
 
 function brandDetails(input) {
-  const { name, sector, city, email } = input;
-  const details = { name, sector, city, email };
-  if (!TYPES.includes(sector) || !fieldsAreStrings(details, ['name', 'city', 'email'])) return null;
+  const { name, types, city, email } = input;
+  const details = { name, types: pickedTypes(types), city, email };
+  if (!details.types.length || !fieldsAreStrings(details, ['name', 'city', 'email'])
+    || hasContact(name) || hasContact(city)) return null;
   return { ...details, ...profileDetails(input) };
 }
 
@@ -445,8 +526,9 @@ export function hasMembership() {
 
 function influencerDetails(input) {
   const { name, city, email, types, followers } = input;
-  const details = { name, city, email, types: TYPES.filter(type => Array.isArray(types) && types.includes(type)) };
-  if (!details.types.length || !fieldsAreStrings(details, ['name', 'city', 'email']) || !isObject(followers)) return null;
+  const details = { name, city, email, types: pickedTypes(types) };
+  if (!details.types.length || !fieldsAreStrings(details, ['name', 'city', 'email']) || !isObject(followers)
+    || hasContact(name) || hasContact(city)) return null;
   Object.assign(details, profileDetails(input));
   details.followers = Object.fromEntries(PLATFORMS
     .filter(platform => isCount(followers[platform]))
@@ -483,9 +565,9 @@ function isOpen(ann, today) {
 }
 
 function announcementItem(ann, today) {
-  const { id, brandId, photo, type, platform, min, budget, title, desc } = ann;
+  const { id, brandId, photo, types, platform, min, budget, title, desc } = ann;
   return {
-    id, brand: brandById(brandId), photo, type, platform, min, budget,
+    id, brand: brandById(brandId), photo, types: [...types], platform, min, budget,
     deadline: deadlineFor(ann, today), title: copy(title), desc: copy(desc),
     open: isOpen(ann, today), own: brandId === state.brandId,
   };
@@ -498,7 +580,7 @@ function announcementTime(ann, today) {
 export function announcements({ type, platform, minBudget, maxNeed, onlyFit } = {}) {
   const today = offsetDate(clock(), 0);
   return state.announcements.filter(ann => isOpen(ann, today)
-    && (!type || ann.type === type) && (!platform || ann.platform === platform)
+    && (!type || ann.types.includes(type)) && (!platform || ann.platform === platform)
     && (minBudget == null || ann.budget >= minBudget) && (maxNeed == null || ann.min <= maxNeed)
     && (!onlyFit || fitFor(ann, today).state === 'yes'))
     .sort((a, b) => announcementTime(b, today) - announcementTime(a, today))
@@ -526,14 +608,15 @@ export function myAnnouncements() {
     });
 }
 
-export function addAnnouncement({ type, platform, min, title, desc, photo, budget, deadline }) {
+export function addAnnouncement({ types, platform, min, title, desc, photo, budget, deadline }) {
   return update(() => {
-    if (!hasMembership() || !TYPES.includes(type) || !PLATFORMS.includes(platform) || !PHOTOS.includes(photo)
+    const picked = pickedTypes(types);
+    if (!hasMembership() || !picked.length || !PLATFORMS.includes(platform) || !PHOTOS.includes(photo)
       || !isCount(min) || !Number.isFinite(budget) || typeof title !== 'string' || typeof desc !== 'string'
-      || !parseDate(deadline)) return false;
+      || hasContact(title) || hasContact(desc) || !parseDate(deadline)) return false;
     const id = newId('ann', state.announcements);
     state.announcements.unshift({
-      id, brandId: state.brandId, type, platform, min, title, desc, photo, budget, deadline,
+      id, brandId: state.brandId, types: picked, platform, min, title, desc, photo, budget, deadline,
       createdAt: +new Date(clock()), closed: false,
     });
     return id;
@@ -603,6 +686,10 @@ export function applicationsFor(annId) {
 export function apply(annId, note) {
   let reason;
   const applied = update(() => {
+    if (hasContact(note)) {
+      reason = 'contact';
+      return false;
+    }
     const now = new Date(clock());
     const result = fitFor(search(state.announcements, annId), offsetDate(now, 0));
     if (result.state !== 'yes') {
@@ -619,12 +706,21 @@ export function apply(annId, note) {
 }
 
 export function withdraw(appId) {
-  return update(() => {
-    const index = state.applications.findIndex(app =>
-      app.id === appId && app.infId === state.influencerId && app.status === 'pending');
-    if (index === -1) return false;
-    state.applications.splice(index, 1);
-    return true;
+  return withChatWrite(async () => {
+    let attachments = [];
+    const withdrawn = update(() => {
+      const index = state.applications.findIndex(app =>
+        app.id === appId && app.infId === state.influencerId && app.status === 'pending');
+      if (index === -1) return false;
+      const chat = search(state.chats, appId);
+      attachments = chat?.messages.flatMap(message => message.files.map(file => file.id)) ?? [];
+      state.chats = state.chats.filter(item => item.id !== appId);
+      for (const role of CHAT_ROLES) delete state.drafts[chatDraftKey(role, appId)];
+      state.applications.splice(index, 1);
+      return true;
+    });
+    if (withdrawn && attachments.length) await removeFiles(attachments);
+    return withdrawn;
   });
 }
 
@@ -635,6 +731,9 @@ export function setStatus(appId, status, from) {
     if (from !== undefined && app?.status !== from) return false;
     if (!app || !ownedAnnouncement(app.annId) || !STATUS_ORDER.includes(status) || app.status === status) return false;
     app.status = status;
+    if (status === 'accepted' && !search(state.chats, appId)) {
+      state.chats.push(newChat(appId, +clock()));
+    }
     app.seenByBrand = true;
     app.seenByInfluencer = status === 'pending';
     return true;
@@ -648,6 +747,7 @@ export function myApplications() {
       id: app.id, announcement: announcementItem(search(state.announcements, app.annId), today),
       note: copy(app.note), status: app.status, date: applicationDate(app, today),
       seenByInfluencer: app.seenByInfluencer ?? app.status === 'pending',
+      hasChat: Boolean(search(state.chats, app.id)),
     }))
     .sort((a, b) => b.date - a.date);
 }
@@ -701,8 +801,146 @@ export function clearDraft(name) {
   });
 }
 
+function openAccount(role) {
+  return role === 'brand' ? state.brandId : state.influencerId;
+}
+
+function chatFor(role, appId, account = openAccount(role)) {
+  const app = search(state.applications, appId);
+  if (!app || app.status === 'pending') return null;
+  const ann = search(state.announcements, app.annId);
+  if (!CHAT_ROLES.includes(role) || (role === 'brand' ? ann.brandId : app.infId) !== account) return null;
+  const chat = search(state.chats, appId);
+  return chat ? { chat, app, ann } : null;
+}
+
+function unreadMessages(chat, role) {
+  return chat.messages.slice(chat.read[role]).filter(message => message.from !== role).length;
+}
+
+export function getChat(role, id) {
+  const found = chatFor(role, id);
+  if (!found) return null;
+  const { chat, app, ann } = found;
+  return {
+    ...copy(chat),
+    active: app.status === 'accepted',
+    person: role === 'brand' ? influencerById(app.infId) : brandById(ann.brandId),
+    announcement: { id: ann.id, title: copy(ann.title) },
+    unread: unreadMessages(chat, role),
+  };
+}
+
+export function hasChat(role, id) {
+  return Boolean(chatFor(role, id));
+}
+
+export function listChats(role) {
+  return state.chats.map(chat => getChat(role, chat.id)).filter(Boolean)
+    .sort((a, b) => (b.messages.at(-1)?.at ?? b.createdAt) - (a.messages.at(-1)?.at ?? a.createdAt));
+}
+
+export function unseenMessages(role, account) {
+  return state.chats.reduce((count, { id }) => {
+    const found = chatFor(role, id, account);
+    return count + (found ? unreadMessages(found.chat, role) : 0);
+  }, 0);
+}
+
+// Whether something can still be sent, no matter which account is open.
+export function isChatOpen(id) {
+  return search(state.applications, id)?.status === 'accepted' && Boolean(search(state.chats, id));
+}
+
+// Changes when the demo starts over, in this window or another one.
+export function demoRound() {
+  return state.round;
+}
+
+function chatDraftKey(role, id) {
+  return `chat:${role}:${id}`;
+}
+
+export function getChatDraft(role, id) {
+  return getDraft(chatDraftKey(role, id))?.text ?? '';
+}
+
+export function setChatDraft(role, id, text) {
+  const key = chatDraftKey(role, id);
+  return update(() => {
+    if (!chatFor(role, id) || state.drafts[key]?.text === text || (!text && !state.drafts[key])) return false;
+    if (text) state.drafts[key] = { text };
+    else delete state.drafts[key];
+    return true;
+  }, { requireSave: true });
+}
+
+export function markChatRead(role, id, through) {
+  return withChatWrite(() => update(() => {
+    const found = chatFor(role, id);
+    if (!found || through > found.chat.messages.length || through <= found.chat.read[role]) return false;
+    found.chat.read[role] = through;
+    return true;
+  }, { requireSave: true }));
+}
+
+// Goes on when the visitor leaves the conversation or opens another account. Nothing is written when the
+// application is withdrawn or declined meanwhile, or when the demo starts over.
+export async function sendChat(role, id, draft, blobs) {
+  const text = draft.trim();
+  if (hasContact(draft)) return 'err.contact';
+  if (!validMessageText(draft)) return 'err.long';
+  if (!text && !blobs.length) return null;
+  if (blobs.length > MAX_FILES) return 'chat.tooMany';
+  for (const file of blobs) {
+    if (hasContactInFileName(file.name)) return 'chat.fileName';
+    if (!file.size) return 'chat.emptyFile';
+    if (file.size > MAX_FILE_BYTES) return 'chat.tooBig';
+  }
+  if (!chatFor(role, id)) return 'chat.readOnly';
+  const { round } = state;
+  const canSend = () => state.round === round && isChatOpen(id);
+
+  const send = async () => {
+    sync();
+    if (!canSend()) return 'chat.readOnly';
+    const messageId = globalThis.crypto?.randomUUID?.() ?? `message-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const files = blobs.map((file, i) => ({
+      id: `${messageId}-${i}`, name: file.name, type: file.type, size: file.size,
+    }));
+    const ids = files.map(file => file.id);
+    if (!files.every(validFile)) return 'chat.fileFailed';
+    if (ids.length) await saveFiles(blobs.map((file, i) => [ids[i], file]));
+    const saved = update(() => {
+      if (!canSend()) return false;
+      search(state.chats, id).messages.push({ id: messageId, from: role, at: +clock(), text, files });
+      const key = chatDraftKey(role, id);
+      if (state.drafts[key]?.text === draft) delete state.drafts[key];
+      return true;
+    }, { requireSave: true });
+    if (saved === true) return null;
+    if (ids.length) await removeFiles(ids);
+    return saved === false ? 'chat.readOnly' : 'err.notSaved';
+  };
+
+  try {
+    return await withChatWrite(send);
+  } catch (error) {
+    return error?.name === 'QuotaExceededError' ? 'chat.fileQuota' : 'chat.fileFailed';
+  }
+}
+
+// The record always starts over. The answer is whether the sent files could be deleted as well.
 export function restart() {
-  update(() => {
-    state = freshState(state.settings.lang);
+  return withChatWrite(async () => {
+    update(() => { state = { ...freshState(state.settings.lang), round: state.round + 1 }; });
+    if (!windowSource || !globalThis.indexedDB) return true;
+    try {
+      await clearFiles();
+      return true;
+    } catch {
+      // Without file storage, or when it refuses: the caller tells the visitor.
+      return false;
+    }
   });
 }

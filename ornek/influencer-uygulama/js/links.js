@@ -1,3 +1,5 @@
+import { hasContact } from './contact.js';
+
 // Reads what somebody typed as a link. Every address that reaches an href is rebuilt here.
 
 export const MAX_OTHER_LINKS = 5;
@@ -115,6 +117,34 @@ export function webLink(value) {
   return { url: url.href };
 }
 
+// Known sites number their profiles themselves: profile.php?id=100012345678901, /in/lina-morvane-123456789.
+// Such a number is left out before looking for a phone number, unless it starts like one ("0" or "+")
+// or stands next to more numbers.
+function withoutProfileIds(address) {
+  const [, path, rest] = /^([^?#]*)(.*)$/s.exec(address);
+  const parts = path.split('/');
+  const isNumber = (part) => /^[\d\s.()+-]+$/.test(part ?? '');
+  return parts.map((part, i) => {
+    if (/^@?[1-9]\d*$/.test(part)) return isNumber(parts[i - 1]) || isNumber(parts[i + 1]) ? part : '';
+    return part.replace(/(?<=\p{L}[\p{L}\p{M}\p{N}]*)-[1-9]\d*$/u, '');
+  }).join('/') + rest.replace(/([?&]id=)[1-9]\d*(?=[&#]|$)/, '$1');
+}
+
+export function otherProfileLink(value) {
+  const result = webLink(value);
+  if (result.error && /^https:\/\/[^/?#]*:[^/?#]*@/i.test(value)) return result;
+  if (result.error) return hasContact(value) ? { error: 'err.contact' } : result;
+  // Both what was typed and what is saved; "%E2%80%93" is a dash and no number.
+  const seen = [value.trim(), result.url].map(text => text.replace(/(?:%[\da-f]{2})+/gi, code => decode(code) || code));
+  const known = knownSite(result.url);
+  return seen.some(text => hasContact(known ? withoutProfileIds(text) : text)) ? { error: 'err.contact' } : result;
+}
+
+// Whether a saved address is still written the way webLink writes it.
+export function isWebLink(url) {
+  return webLink(url).url === url;
+}
+
 const NAMES = [
   ['Facebook', 'facebook.com', 'fb.com', 'fb.me'],
   ['X', 'x.com', 'twitter.com'],
@@ -128,8 +158,15 @@ const NAMES = [
   ['YouTube', 'youtube.com', 'youtu.be'],
 ];
 
+function hostOf(url) {
+  return new URL(url).hostname.replace(/^(www|m)\./, '');
+}
+
+function knownSite(url) {
+  const host = hostOf(url);
+  return NAMES.find(([, ...domains]) => domains.some(domain => host === domain || host.endsWith(`.${domain}`)));
+}
+
 export function linkName(url) {
-  const host = new URL(url).hostname.replace(/^(www|m)\./, '');
-  const known = NAMES.find(([, ...domains]) => domains.some(domain => host === domain || host.endsWith(`.${domain}`)));
-  return known ? known[0] : host;
+  return knownSite(url)?.[0] ?? hostOf(url);
 }
