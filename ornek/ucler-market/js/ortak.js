@@ -720,6 +720,10 @@
           return Number.isInteger(sayi) ? sayi : NaN;
         }
 
+        function stokUyarisi() {
+          return 'Stokta ' + miktar(urun.birim, urun.stok) + ' var.';
+        }
+
         function ozetGuncelle() {
           var deger = cozumle(girdi.value);
           var dugmeler = el.querySelectorAll('[data-hazir]');
@@ -730,7 +734,12 @@
           if (Number.isFinite(deger) && deger > 0) {
             var yuvarlak = kgMi ? Math.max(50, Math.round(deger / 50) * 50) : deger;
             var tutar = kgMi ? Math.round(urun.fiyat * yuvarlak / 1000) : urun.fiyat * yuvarlak;
-            tutarEl.textContent = para(tutar);
+            if (yuvarlak > urun.stok) {
+              tutarEl.textContent = '';
+              hataGoster(stokUyarisi());
+            } else {
+              tutarEl.textContent = para(tutar);
+            }
           } else {
             tutarEl.textContent = '';
           }
@@ -785,7 +794,7 @@
           }
           var nihai = kgMi ? Math.max(50, Math.round(deger / 50) * 50) : deger;
           if (nihai > urun.stok) {
-            hataGoster('Stokta ' + miktar(urun.birim, urun.stok) + ' var.');
+            hataGoster(stokUyarisi());
             girdi.focus();
             return;
           }

@@ -150,7 +150,48 @@ function mountPhoneApp(container, lockedRole) {
     toastPaused = false;
     keepToastOnNextNav = false;
     toastHost.replaceChildren();
+    toastHost.style.top = '';
+    toastHost.style.bottom = '';
   };
+
+  // The toast stays at the bottom unless it covers a visible decision button; then it goes under the top bars.
+  const placeToast = (isFirst = false) => {
+    const toast = toastHost.firstElementChild;
+    if (!toast) return;
+    const view = scrollEl.getBoundingClientRect();
+    const buttons = [...scrollEl.querySelectorAll('.btn-row .btn')].map(btn => btn.getBoundingClientRect());
+    const coveredArea = () => {
+      const box = toast.getBoundingClientRect();
+      return buttons.reduce((sum, r) => sum
+        + Math.max(0, Math.min(box.right, r.right) - Math.max(box.left, r.left))
+        * Math.max(0, Math.min(box.bottom, r.bottom, view.bottom) - Math.max(box.top, r.top, view.top)), 0);
+    };
+    const moveTo = (top) => {
+      toastHost.style.top = top;
+      toastHost.style.bottom = top ? 'auto' : '';
+    };
+    const underBars = () => {
+      const header = scrollEl.querySelector('.top-nav');
+      return `${Math.max(view.top, header ? header.getBoundingClientRect().bottom : 0) + 8}px`;
+    };
+    const wasOnTop = Boolean(toastHost.style.top);
+    if (wasOnTop) moveTo(underBars()); // the screen header scrolls with the content
+    const current = toastHost.style.top;
+    const covered = coveredArea();
+    if (!covered) return; // do not switch sides without a reason
+    moveTo(current ? '' : underBars());
+    if (coveredArea() >= covered) moveTo(current);
+    // A later switch can pull Undo away and put a decision button under the finger.
+    if (!isFirst && Boolean(toastHost.style.top) !== wasOnTop) holdTaps();
+  };
+
+  let placeFrame = 0;
+  const queuePlaceToast = () => {
+    cancelAnimationFrame(placeFrame);
+    placeFrame = requestAnimationFrame(() => placeToast());
+  };
+  scrollEl.addEventListener('scroll', queuePlaceToast, { passive: true });
+  window.addEventListener('resize', queuePlaceToast);
 
   const startToastTimer = () => {
     if (toastPaused || toastRemaining <= 0) return;
@@ -228,6 +269,8 @@ function mountPhoneApp(container, lockedRole) {
     });
 
     toastHost.replaceChildren(toastEl);
+    placeToast(true);
+    queuePlaceToast();
     toastRemaining = actionLabel ? 8000 : 3500;
     startToastTimer();
   };
@@ -861,6 +904,8 @@ function mountPhoneApp(container, lockedRole) {
       scrollEl.scrollTop = 0;
     }
 
+    queuePlaceToast();
+
     // Restore horizontal chip scroller positions and ensure selected chip is visible
     for (const scroller of scrollEl.querySelectorAll('.chip-scroller')) {
       const key = scroller.dataset.scrollerKey;
@@ -1109,6 +1154,7 @@ function mountPhoneApp(container, lockedRole) {
 
   return () => {
     clearToast();
+    window.removeEventListener('resize', queuePlaceToast);
     window.removeEventListener('popstate', onPopState);
     window.removeEventListener('hashchange', onHashChange);
     window.removeEventListener('message', onMessage);

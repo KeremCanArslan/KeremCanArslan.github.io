@@ -32,6 +32,7 @@
   var odemeSuruyor = false;
   var sonVerilenSiparisKod = null;
   var tekrarSuruyor = false;
+  var bildirimTasinsin = false;
   var izlenenSiparisDurum = { kod: null, durum: null };
   var dokunusSinirlari = new WeakMap();
   var sonBasis = null;
@@ -2535,6 +2536,9 @@
     var cubukGizliydi = mobilCubukEl.hidden;
 
     if (rotaDegisti) {
+      // Eski ekranın bildirimi yeni ekrana taşınmaz; gezinmeyle birlikte verilen kalır
+      if (!bildirimTasinsin) O.bildirimKapat();
+      bildirimTasinsin = false;
       if (rota.ad === 'odeme') O.basisiBeklet(1000);
       if (sonRotaKaydi) kaydirmaKonumlari[sonRotaKaydi] = globalThis.scrollY || 0;
       yalnizStokta = false;
@@ -2940,6 +2944,7 @@
         } else if (sonuc.eklenen > 0) {
           O.bildirim('Ürünler sepete eklendi.');
         }
+        bildirimTasinsin = true;
         location.hash = '#/sepet';
       } catch (e) {
         O.bildirim(e && e.message ? e.message : 'Sipariş tekrarlanamadı.');

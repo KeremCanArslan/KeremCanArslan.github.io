@@ -110,6 +110,7 @@
   var urunSuzgec = 'hepsi'; // 'hepsi' | 'stokta-yok' | 'fotografli' | 'gizli'
   var sonMikroDegisenler = new Set();
   var sonMikroOzetMetin = '';
+  var mikroKorumaSonu = 0;
 
   // Teslimat ücreti taslak durumu
   var teslimatTaslak = null;
@@ -2361,6 +2362,9 @@
     }
 
     if (islem === 'mikro-guncelle') {
+      // Yavaş çift basış ikinci güncellemeyi başlatmasın; yalnız bu düğme 1 sn bekler
+      if (performance.now() < mikroKorumaSonu) return;
+      mikroKorumaSonu = performance.now() + 1000;
       O.basisiBeklet();
       mikrodanGuncelleCalistir();
       return;
