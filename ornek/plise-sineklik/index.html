@@ -6,6 +6,12 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
     />
+    <script>
+      if (CSS.supports('-webkit-touch-callout', 'none')) {
+        const viewport = document.querySelector('meta[name="viewport"]');
+        viewport.content = viewport.content.replace('resizes-content', 'resizes-visual');
+      }
+    </script>
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#FAF9F6" />
     <meta
@@ -358,6 +364,6 @@
       </section>
     </main>
 
-    <script type="module" src="uygulama.js?v=663596195c"></script>
+    <script type="module" src="uygulama.js?v=4a0f54cf8c"></script>
   </body>
 </html>
