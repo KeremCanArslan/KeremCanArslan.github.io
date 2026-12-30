@@ -10,7 +10,7 @@ import {
   secimAnahtari,
   secimOzeti,
   kesimFisiHesapla,
-} from './hesap.js';
+} from './hesap.js?v=cd22b45d14';
 
 const DEPOLAMA_ANAHTARI = 'plise_sineklik_sepet_v1';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1658,7 +1658,9 @@ function sepeteEkle() {
 function mobilKlavyeYonetimiKur() {
   const root = document.documentElement;
   const viewport = window.visualViewport;
+  const satinKapsayici = document.querySelector('.satin-kapsayici');
   let frame = 0;
+  let kaydirmaIstendi = false;
 
   const duzenlenebilirMi = (oge) =>
     oge instanceof HTMLElement &&
@@ -1666,26 +1668,45 @@ function mobilKlavyeYonetimiKur() {
 
   const guncelle = () => {
     frame = 0;
+    const kaydir = kaydirmaIstendi;
+    kaydirmaIstendi = false;
     const gorunenH = viewport?.height ?? window.innerHeight;
     const ust = viewport?.offsetTop ?? 0;
     const duzenH = window.innerHeight;
     const alt = Math.max(0, duzenH - gorunenH - ust);
-    const klavyeAcik = duzenlenebilirMi(document.activeElement) && alt > 140;
+    const aktif = document.activeElement;
+    const klavyeAcik = window.innerWidth < 768 && duzenlenebilirMi(aktif) && duzenH - gorunenH > 140;
+    const olcuOdakta = aktif === el.enGirdi || aktif === el.boyGirdi;
+    const cubukGizli = klavyeAcik && (!olcuOdakta || gorunenH < 260);
 
     root.style.setProperty('--vv-height', `${gorunenH}px`);
     root.style.setProperty('--vv-top', `${ust}px`);
     root.style.setProperty('--vv-bottom', `${alt}px`);
     root.dataset.keyboardOpen = klavyeAcik ? 'true' : 'false';
+    root.toggleAttribute('data-satin-gizli', cubukGizli);
+
+    if (kaydir && olcuOdakta && window.innerWidth < 768) {
+      const kutu = aktif.getBoundingClientRect();
+      const mesajAlt = el.olcuMesajlari?.getBoundingClientRect().bottom ?? 0;
+      const cubukH = cubukGizli ? 0 : satinKapsayici?.getBoundingClientRect().height ?? 0;
+      const sinir = ust + gorunenH - cubukH;
+      const tasma = Math.max(kutu.bottom, mesajAlt) + 8 - sinir;
+      const mesafe = Math.min(tasma, kutu.top - ust - 8);
+      if (mesafe > 0) window.scrollBy(0, mesafe);
+    }
   };
 
-  const planla = () => {
+  const planla = (kaydir = true) => {
+    kaydirmaIstendi ||= kaydir;
     if (!frame) frame = requestAnimationFrame(guncelle);
   };
 
   guncelle();
   viewport?.addEventListener('resize', planla);
-  viewport?.addEventListener('scroll', planla);
+  viewport?.addEventListener('scroll', () => planla(false));
   window.addEventListener('resize', planla);
+  el.enGirdi?.addEventListener('input', planla);
+  el.boyGirdi?.addEventListener('input', planla);
   document.addEventListener('focusin', (olay) => {
     planla();
     setTimeout(planla, 150);
@@ -1699,8 +1720,8 @@ function mobilKlavyeYonetimiKur() {
     }
   });
   document.addEventListener('focusout', () => {
-    planla();
-    setTimeout(planla, 180);
+    planla(false);
+    setTimeout(planla, 180, false);
   });
 
   // Boş alana dokununca sayı/ondalık klavyesini kapat (iOS geri/Bitti tuşu yok)
@@ -1801,7 +1822,10 @@ function olaylariBagla() {
   // Geri / ileri önbelleğinden dönüşte kutular ve ekran aynı şeyi göstersin
   window.addEventListener('pageshow', (olay) => {
     if (!olay.persisted) return;
-    durum.sepet = sepetiYukle();
+    if (depolamaAktif) {
+      durum.sepet = sepetiYukle();
+      durum.sonSilinen = null;
+    }
     formdanDurumaEsitle();
     ekraniGuncelle();
   });

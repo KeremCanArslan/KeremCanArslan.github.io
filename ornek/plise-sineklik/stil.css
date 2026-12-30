@@ -1199,10 +1199,6 @@ fieldset {
     gap: 16px;
   }
 
-  html[data-keyboard-open="true"] .sayfa {
-    padding-bottom: 24px;
-  }
-
   .tasarimci {
     grid-template-columns: minmax(0, 1fr);
     border: 0;
@@ -1294,7 +1290,7 @@ fieldset {
     position: fixed;
     left: 0;
     right: 0;
-    bottom: 0;
+    bottom: var(--vv-bottom, 0px);
     z-index: 30;
   }
 
@@ -1325,23 +1321,12 @@ fieldset {
     padding: 0 14px;
   }
 
-  html[data-keyboard-open="true"] .satin-kapsayici {
-    position: static;
+  html[data-satin-gizli] .satin-kapsayici {
+    visibility: hidden;
   }
 
   html[data-keyboard-open="true"] .satin-satiri {
-    border-top: 1px solid var(--kenar-yumusak);
-    padding: 14px 0 0;
-    box-shadow: none;
-    background: transparent;
-  }
-
-  html[data-keyboard-open="true"] .sepet-bildirim {
-    position: static;
-  }
-
-  html[data-keyboard-open="true"] .sepet-bildirim.acik {
-    margin-top: 10px;
+    padding-bottom: 10px;
   }
 
   .fiyat-deger {
