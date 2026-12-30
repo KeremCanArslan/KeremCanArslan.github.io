@@ -535,6 +535,9 @@
 .atama-listesi, .satici-odemeler ul { list-style: none; }
 
 .satici-odemeler .siparis-toplami { flex-wrap: wrap; margin-block-start: 8px; border-block-end: 1px solid var(--cizgi); }
+.bayi-sayfa.satici-odemeler .siparis-toplami { flex-wrap: nowrap; }
+.bayi-sayfa.satici-odemeler .siparis-notu { margin-block-start: 12px; }
+.bayi-sayfa.satici-odemeler .urun-satiri p { font-size: var(--yazi-yardimci); line-height: 1.33; }
 .satici-odemeler section { margin-block-start: 24px; }
 .satici-odemeler section > p { margin-block-start: 8px; color: var(--ikinci); }
 .satici-odeme-satiri { padding-block-end: 12px; border-block-end: 1px solid var(--cizgi); }

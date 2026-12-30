@@ -182,7 +182,8 @@
   const saticiSiparisYolu = (kod, hesap) => '/satici/siparis/' + encodeURIComponent(kod) +
     (hesap ? '?' + new URLSearchParams({ hesap }) : '');
   const bayiIsYolu = (hesapId, kod) => '/bayi?' + new URLSearchParams(kod ? { hesap: hesapId, kod } : { hesap: hesapId });
-  const siparisUrunAdi = siparis => siparis.urunAd + ', ' + siparis.miktar + (siparis.adet > 1 ? ' ×' + siparis.adet : '');
+  const siparisUrunAdi = (siparis, { miktarli = true } = {}) =>
+    siparis.urunAd + (miktarli ? ', ' + siparis.miktar : '') + (siparis.adet > 1 ? ' ×' + siparis.adet : '');
 
   function urunleriAyir(urunler) {
     const yeni = [];

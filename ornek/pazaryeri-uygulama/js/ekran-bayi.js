@@ -2,7 +2,7 @@
   'use strict';
 
   const { ekran, motor, hesapId, hesapSec, gec, pencereAc, pencereKapat, kisaBildirim } = globalThis.BayiArayuz;
-  const { kacir, baslik, ustBaslik, secimDugmesi, secimSatiri, dugme, onayDugmeleri, alan, para, gun,
+  const { kacir, baslik, ustBaslik, secimDugmesi, secimSatiri, dugme, onayDugmeleri, alan, para, gun, zamanEtiketi,
     urunSatiri, tutarSatiri, siparisUrunAdi, siparisSatiri, adimlar, adimCizgisi, bayiHatasi, bayiEki,
     bayiIsYolu, saticiSiparisYolu } = globalThis.BayiOrtak;
   const { bayiler } = globalThis.BayiVeri;
@@ -108,7 +108,7 @@
       const bayi = motor.bayi(siparis.saticiBayisiId);
       return { metin: tutar + ' ' + bayiEki(bayi.ad, 'yonelme') + ' geçti', baglanti: {
         metin: bayi.ad + '’ni aç',
-        yol: '/bayi/yolculuk/' + encodeURIComponent(siparis.kod) + '?' + new URLSearchParams({ hesap: bayi.id })
+        yol: odemelerYolu + '?' + new URLSearchParams({ hesap: bayi.id })
       } };
     }
     if (eylem === 'uygun-degil') return { metin: 'Ürün satıcıya geri verildi' };
@@ -165,7 +165,8 @@
 
   function gecmisMetni(olay, siparis, kaynak) {
     if (olay.olay === 'incelendi') {
-      const tutar = hesapTutariMetni(siparis, olay.bayiId);
+      const hareket = hesapHareketi(siparis, olay.bayiId);
+      const tutar = hareket ? (hareket.gecti ? gun(hareket.zaman) + ' ' : '') + hesapTutariMetni(hareket) : '';
       return 'İncelendi, paketlendi' + (tutar ? ' · ' + tutar : '');
     }
     if (olay.olay === 'uygun-degil') return 'Ürün satıcıya geri verildi';
@@ -251,12 +252,12 @@
     return { siparis, gecti, zaman, incelemeZamani: inceleme.zaman };
   }
 
-  function hesapTutariMetni(siparis, hesap) {
-    const hareket = hesapHareketi(siparis, hesap);
-    if (!hareket) return '';
-    return para(siparis.tutar) + (hareket.gecti ?
+  function hesapTutariMetni(hareket) {
+    return para(hareket.siparis.tutar) + (hareket.gecti ?
       ' hesabınıza geçti' : ', alıcı teslim alınca hesabınıza geçecek');
   }
+
+  const onayBekliyor = 'Satıcının onayı bekleniyor';
 
   function odemeBolumu(baslik, satirlar, bosMetin) {
     return '<section><h2>' + baslik + '</h2>' + (satirlar.length ?
@@ -275,26 +276,31 @@
     const toplam = liste => liste.reduce((kurus, h) => kurus + Math.round(h.siparis.tutar * 100), 0) / 100;
     const satir = (siparis, durum, durumZamani) => '<li class="satici-odeme-satiri">' + urunSatiri(siparis, {
       yol: '/bayi/yolculuk/' + encodeURIComponent(siparis.kod) + '?' + new URLSearchParams({ hesap }),
-      alt: siparis.kod, durum, durumZamani
+      ad: siparisUrunAdi(siparis, { miktarli: false }), alt: siparis.kod, durum, durumZamani
     }) + '</li>';
-    return '<div class="sayfa bayi-sayfa satici-odemeler">' + hesapDugmesi() + baslik('Ödemeler') +
+    return '<div class="sayfa bayi-sayfa satici-odemeler">' + hesapDugmesi() + baslik('Bakiye') +
       tutarSatiri('Hesabınıza geçen', toplam(gecenler)) +
       tutarSatiri('Geçecek', toplam(gececekler)) +
       tutarSatiri('Satıcılara ödediğiniz', toplam(odenenler)) +
+      (hareketler.length ? '' : '<p class="siparis-notu">Para, ürünü satıcıdan alıp parasını ödeyen bayinin hesabına geçer.</p>') +
       odemeBolumu('Alıcı teslim alınca geçecekler', gececekler.map(h => satir(h.siparis, 'İncelendi', h.zaman)),
         'Bekleyen ödemeniz yok.') +
       odemeBolumu('Hesabınıza geçenler', gecenler.map(h => satir(h.siparis, 'Teslim edildi', h.zaman)),
         'Henüz hesabınıza ödeme geçmedi.') +
-      odemeBolumu('Satıcılara ödedikleriniz', [
-        ...odenecekler.map(h => satir(h.siparis, 'Ödenecek', h.incelemeZamani)),
-        ...odenenler.map(h => satir(h.siparis, 'Ödendi', h.siparis.paraAlindi))
-      ], 'Satıcılara ödemeniz yok.') + '</div>';
+      (odenecekler.length ? odemeBolumu('Satıcılara ödenecekler',
+        odenecekler.map(h => satir(h.siparis, onayBekliyor, h.incelemeZamani))) : '') +
+      odemeBolumu('Satıcılara ödedikleriniz',
+        odenenler.map(h => satir(h.siparis, 'Ödendi', h.siparis.paraAlindi)), 'Satıcılara ödemeniz yok.') + '</div>';
   }
 
   function bayiHesapTutari(siparis, hesap) {
     if (siparis.durum === 'iade') return '<p class="siparis-toplami">Satıcıya ödeme yapılmadı.</p>';
-    const metin = hesapTutariMetni(siparis, hesap);
-    return metin ? '<p class="siparis-toplami">' + kacir(metin) + '</p>' : '';
+    const hareket = hesapHareketi(siparis, hesap);
+    if (!hareket) return '';
+    const odeme = siparis.paraAlindi == null ? onayBekliyor :
+      'Satıcıya ' + para(siparis.tutar) + ' ödendi · ' + zamanEtiketi(siparis.paraAlindi, { tarihli: true });
+    return '<p class="siparis-toplami">' + kacir(hesapTutariMetni(hareket)) + '</p>' +
+      '<p class="siparis-notu">' + odeme + '</p>';
   }
 
   const hesapOlaylari = { 'bayi-hesaplari': hesaplariAc };
@@ -318,7 +324,7 @@
     }
   });
   ekran(odemelerYolu, {
-    rol, sekme: odemelerYolu, baslik: 'Ödemeler', ciz: odemeler, olaylar: { click: hesapOlaylari }
+    rol, sekme: odemelerYolu, baslik: 'Bakiye', ciz: odemeler, olaylar: { click: hesapOlaylari }
   });
   ekran('/bayi/yolculuk/:kod', { rol, geri: gecmisYolu, baslik: 'Siparişin yolculuğu', ciz: yolculuk });
 

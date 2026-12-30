@@ -14,7 +14,7 @@
     alici: [['/alici', 'Ana sayfa', 'ev'], ['/alici/urunler', 'Ürünler', 'sepet'],
       ['/alici/siparislerim', 'Siparişlerim', 'liste'], ['/alici/bildirimler', 'Bildirimler', 'zil']],
     satici: [['/satici', 'Siparişler', 'liste'], ['/satici/urunler', 'Ürünlerim', 'canta'], ['/satici/odemeler', 'Ödemeler', 'odeme']],
-    bayi: [['/bayi', 'Bugün', 'takvim'], ['/bayi/gecmis', 'Geçmiş', 'gecmis'], ['/bayi/odemeler', 'Ödemeler', 'odeme']]
+    bayi: [['/bayi', 'Bugün', 'takvim'], ['/bayi/gecmis', 'Geçmiş', 'gecmis'], ['/bayi/odemeler', 'Bakiye', 'odeme']]
   };
   const adNotu = 'BırakAl geçici addır, adınız ve logonuz buraya gelecek.';
   const demoNotu = 'Ürünler, satıcılar, bayiler ve fiyatlar örnektir.';
