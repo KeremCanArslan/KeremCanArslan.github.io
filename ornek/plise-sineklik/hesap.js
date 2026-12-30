@@ -300,6 +300,11 @@ export function olcuKontrol({ yon, enHam, boyHam }) {
   };
 }
 
+/** Yazım sürerken uyarı bekletilir: boş kutu ve yarım kalmış küçük sayı. */
+export function olcuYarimMi(sonuc) {
+  return ['bos', 'kucuk', 'negatif_veya_sifir'].includes(sonuc.durum);
+}
+
 export function birimFiyatHesapla({ yon, en, boy, renk, tul }) {
   const gercekM2 = (en * boy) / 10000;
   const faturalananM2 = Math.max(AYAR.fiyat.minM2, gercekM2);
@@ -547,4 +552,13 @@ export function kesimFisiHesapla({ yon, en, boy, adet = 1 }, paylar = AYAR.varsa
       ? 'Tül kanattan uzun çıkıyor, tül payını kontrol edin'
       : '',
   };
+}
+
+const PAY_SATIRI = { kasaEni: 'kasa_yatay', kasaBoyu: 'kasa_dikey', kanat: 'kanat', tul: 'tul' };
+
+/** Payın değiştirdiği fiş satırı; fiş hesaplanamıyorsa sayı yerine null döner. */
+export function paySonucu(urun, paylar, pay) {
+  const satir = kesimFisiHesapla(urun, paylar).satirlar.find((s) => s.id === PAY_SATIRI[pay]);
+  const payHatali = Object.values(paylar).some((d) => !Number.isFinite(d) || d < 0);
+  return { parca: satir.parca, netMetin: payHatali || satir.hatali ? null : satir.netMetin };
 }

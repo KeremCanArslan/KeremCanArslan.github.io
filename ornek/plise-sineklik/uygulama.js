@@ -5,6 +5,7 @@ import {
   hassasSayiBicimle,
   tlBicimle,
   olcuKontrol,
+  olcuYarimMi,
   fiyatHesapla,
   sepetHesapla,
   sepetAdediDegistir,
@@ -13,7 +14,8 @@ import {
   secimAnahtari,
   secimOzeti,
   kesimFisiHesapla,
-} from './hesap.js?v=9f4617ea11';
+  paySonucu,
+} from './hesap.js?v=27eb5bfeaa';
 
 const DEPOLAMA_ANAHTARI = 'plise_sineklik_sepet_v1';
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -74,6 +76,8 @@ const el = {
   kesimTabloKapsayici: document.getElementById('kesim-tablo-kapsayici'),
   kesimTabloGovde: document.getElementById('kesim-tablo-govde'),
   yazdirDugme: document.getElementById('yazdir-dugme'),
+  paySonucParca: document.getElementById('pay-sonuc-parca'),
+  paySonucDeger: document.getElementById('pay-sonuc-deger'),
   payGirdileri: {
     kasaEni: document.getElementById('pay-kasa-eni'),
     kasaBoyu: document.getElementById('pay-kasa-boyu'),
@@ -1147,8 +1151,7 @@ function alanMesajImzasi(goster, sonuc) {
 }
 
 function olcuUyarisiBekliyor(girdi, sonuc) {
-  return bekleyenOlcu === girdi && document.activeElement === girdi &&
-    (sonuc.durum === 'kucuk' || sonuc.durum === 'negatif_veya_sifir');
+  return bekleyenOlcu === girdi && document.activeElement === girdi && olcuYarimMi(sonuc);
 }
 
 function olcuBeklemesiniBitir() {
@@ -1188,7 +1191,7 @@ function paneliGuncelle(kontrol, enBekliyor, boyBekliyor, fiyatBekliyor) {
   if (kontrol.gecerli || fiyatBekliyor) {
     const fiyat = fiyatHesapla(durum.sonGecerliSecim);
     el.fiyatDeger.textContent = fiyat.bicimliToplam;
-    el.fiyatDeger.classList.remove('hatali');
+    el.fiyatDeger.classList.remove('hatali', 'bos');
     el.fiyatNot.hidden = false;
     el.sepeteEkleDugme.disabled = false;
 
@@ -1210,8 +1213,10 @@ function paneliGuncelle(kontrol, enBekliyor, boyBekliyor, fiyatBekliyor) {
       el.fiyatTabanNot.hidden = true;
     }
   } else {
-    el.fiyatDeger.textContent = 'Ölçüyü düzeltin';
+    const yalnizBos = [kontrol.en, kontrol.boy].every((sonuc) => sonuc.gecerli || sonuc.sessiz);
+    el.fiyatDeger.textContent = yalnizBos ? 'Ölçü bekleniyor' : 'Ölçüyü düzeltin';
     el.fiyatDeger.classList.add('hatali');
+    el.fiyatDeger.classList.toggle('bos', yalnizBos);
     el.fiyatNot.hidden = true;
     el.sepeteEkleDugme.disabled = true;
     el.fiyatAltBilgi.textContent = enBekliyor ? kontrol.boy.mesaj : kontrol.ozetNeden;
@@ -1326,6 +1331,7 @@ function sepetiGuncelle() {
       dugme.setAttribute('aria-label', etiket);
       if (fark < 0 && satir.adet === 1) dugme.setAttribute('aria-disabled', 'true');
       dugme.addEventListener('click', () => {
+        sepetBildirimiGizle();
         const yeniSepet = sepetAdediDegistir(durum.sepet, indeks, fark);
         if (yeniSepet === durum.sepet) return;
         durum.sepet = yeniSepet;
@@ -1367,6 +1373,7 @@ function sepetiGuncelle() {
     silBtn.textContent = 'Sil';
     silBtn.setAttribute('aria-label', `${secimOzeti(satir)} satırını sil`);
     silBtn.addEventListener('click', () => {
+      sepetBildirimiGizle();
       const silinen = durum.sepet.splice(indeks, 1)[0];
       durum.sonSilinen = { satir: silinen, indeks };
       if (durum.kesimKaynak === silinen.anahtar) {
@@ -1426,6 +1433,14 @@ function kesimHedefiBul() {
     kaynakTip: 'secim',
     urun: durum.sonGecerliSecim,
   };
+}
+
+function paySonucunuGuncelle(urun, paylar, olcuGecersiz) {
+  const odakli = Object.entries(el.payGirdileri).find(([, girdi]) => girdi === document.activeElement);
+  if (!odakli) return;
+  const sonuc = paySonucu(urun, paylar, odakli[0]);
+  el.paySonucParca.textContent = sonuc.parca;
+  el.paySonucDeger.textContent = (!olcuGecersiz && sonuc.netMetin) || 'Hesaplanamadı';
 }
 
 function kesimFisiniGuncelle(mevcutKontrol, olcuBekliyor = false) {
@@ -1528,6 +1543,7 @@ function kesimFisiniGuncelle(mevcutKontrol, olcuBekliyor = false) {
   }
 
   const olcuGecersiz = kaynakTip === 'secim' && !kontrol.gecerli;
+  paySonucunuGuncelle(urun, payCozum.degerler, olcuGecersiz);
   if (olcuGecersiz) {
     el.kesimUrunOzeti.textContent = 'Ekrandaki seçim';
   } else {
@@ -1623,18 +1639,22 @@ function sepetBildirimiKapat() {
     clearTimeout(bildirimZamanlayici);
     bildirimZamanlayici = 0;
   }
-  el.sepetBildirim.classList.remove('acik');
+  el.sepetBildirim.classList.remove('acik', 'gizli');
   el.sepetBildirim.replaceChildren();
 }
 
-function sepetBildirimiGoster(toplamAdet) {
+function sepetBildirimiGizle() {
+  el.sepetBildirim.classList.add('gizli');
+}
+
+function sepetBildirimiGoster(eklenenAdet) {
   if (bildirimZamanlayici) {
     clearTimeout(bildirimZamanlayici);
   }
 
   const metin = document.createElement('span');
   metin.className = 'sepet-bildirim-metin';
-  metin.textContent = `Sepete eklendi, ${toplamAdet} adet`;
+  metin.textContent = `${eklenenAdet} adet sepete eklendi`;
 
   const gorDugme = document.createElement('button');
   gorDugme.type = 'button';
@@ -1650,6 +1670,7 @@ function sepetBildirimiGoster(toplamAdet) {
   });
 
   el.sepetBildirim.replaceChildren(metin, gorDugme);
+  el.sepetBildirim.classList.remove('gizli');
   el.sepetBildirim.classList.add('acik');
 
   bildirimZamanlayici = window.setTimeout(() => {
@@ -1690,8 +1711,7 @@ function sepeteEkle() {
   durum.kesimKaynak = yeniUrun.anahtar;
   sepetiKaydet();
   ekraniGuncelle();
-  const toplamAdet = sepetHesapla(durum.sepet).toplamAdet;
-  sepetBildirimiGoster(toplamAdet);
+  sepetBildirimiGoster(yeniUrun.adet);
 }
 
 /**
@@ -1713,6 +1733,8 @@ function mobilKlavyeYonetimiKur() {
   let klavyeKapandi = false;
   let sonEn = root.clientWidth;
   let enBuyukBoy = root.clientHeight;
+  let gosterZamanlayicisi = 0;
+  let sonOdakCikisi = -Infinity;
 
   const duzenlenebilirMi = (oge) =>
     oge instanceof HTMLElement &&
@@ -1746,18 +1768,20 @@ function mobilKlavyeYonetimiKur() {
       (duzenH - gorunenH > 140 || sayfaKisaldi);
     const olcuOdakta = aktif === el.enGirdi || aktif === el.boyGirdi;
     const cubukGizli = klavyeAcik && (!olcuOdakta || gorunenH < 260);
+    const paySonucAcik = klavyeAcik && payGirdileri.includes(aktif) && gorunenH >= 260;
 
     root.style.setProperty('--vv-height', `${gorunenH}px`);
     root.style.setProperty('--vv-top', `${ust}px`);
     root.style.setProperty('--vv-bottom', `${alt}px`);
     root.dataset.keyboardOpen = klavyeAcik ? 'true' : 'false';
     root.toggleAttribute('data-satin-gizli', cubukGizli);
+    root.toggleAttribute('data-pay-sonuc', paySonucAcik);
 
     if (!kaydir || !yaziOdakta || window.innerWidth >= 768) return;
 
     // Safari'de offsetTop ile kutu aynı koordinat sisteminde olmayabilir.
     const gorunenUst = viewport ? viewport.pageTop + root.getBoundingClientRect().top : 0;
-    const cubukH = cubukGizli ? 0 : satinKapsayici?.getBoundingClientRect().height ?? 0;
+    const cubukH = cubukGizli && !paySonucAcik ? 0 : satinKapsayici?.getBoundingClientRect().height ?? 0;
     const kullanilabilirBoy = gorunenH - cubukH;
     if (kullanilabilirBoy <= 0) return;
 
@@ -1816,6 +1840,21 @@ function mobilKlavyeYonetimiKur() {
     if (durulmaZamanlayicisi) durulmayiBekle();
   };
 
+  // Alt çubuğun arkasında kalan açıklamayı, üstü ekrandan çıkmadan yukarı alır.
+  const cubugunUstuneAl = (oge) => {
+    clearTimeout(gosterZamanlayicisi);
+    const klavyeIniyor = performance.now() - sonOdakCikisi < 350;
+    gosterZamanlayicisi = setTimeout(() => {
+      const kutu = oge.getBoundingClientRect();
+      if (window.innerWidth >= 768 || kutu.height === 0) return;
+      const altFark = kutu.bottom + 8 - satinKapsayici.getBoundingClientRect().top;
+      const fark = Math.min(altFark, kutu.top - 8);
+      if (fark <= 0) return;
+      const azalt = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: fark, behavior: azalt ? 'auto' : 'smooth' });
+    }, klavyeIniyor ? 350 : 0);
+  };
+
   const boyDegisti = () => {
     const gorunenBoy = viewport?.height ?? window.innerHeight;
     sayfaBoyunuOlc(duzenlenebilirMi(document.activeElement), gorunenBoy);
@@ -1847,14 +1886,20 @@ function mobilKlavyeYonetimiKur() {
     elleKaydirildi = false;
     planla(!durulmaZamanlayicisi);
   });
-  document.addEventListener('focusin', () => {
+  document.addEventListener('focusin', (olay) => {
     elleKaydirildi = false;
+    if (duzenlenebilirMi(olay.target)) clearTimeout(gosterZamanlayicisi);
     durulmayiBekle();
   });
   document.addEventListener('touchmove', () => {
     elleKaydirildi = true;
+    clearTimeout(gosterZamanlayicisi);
     odakOlcumleriniIptalEt();
   }, { passive: true });
+  // Yakalama aşaması: kutunun kendi blur işleyicisinden önce yazılır.
+  document.addEventListener('blur', (olay) => {
+    if (duzenlenebilirMi(olay.target)) sonOdakCikisi = performance.now();
+  }, true);
   document.addEventListener('focusout', () => {
     odakOlcumleriniIptalEt();
     planla(false);
@@ -1876,16 +1921,20 @@ function mobilKlavyeYonetimiKur() {
     aktif.blur();
   });
 
-  return () => {
-    if (!elleKaydirildi) planla(true);
+  return {
+    mobilOdakKonumunuGuncelle: () => {
+      if (!elleKaydirildi) planla(true);
+    },
+    cubugunUstuneAl,
   };
 }
 
-function olaylariBagla(mobilOdakKonumunuGuncelle) {
+function olaylariBagla({ mobilOdakKonumunuGuncelle, cubugunUstuneAl }) {
   el.olcuYardimDugme.addEventListener('click', () => {
     const acik = el.olcuYardimSema.hidden;
     el.olcuYardimSema.hidden = !acik;
     el.olcuYardimDugme.setAttribute('aria-expanded', String(acik));
+    if (acik) cubugunUstuneAl(el.olcuYardimSema);
   });
 
   // Yön, renk, tül radyo değişimleri
@@ -1896,6 +1945,7 @@ function olaylariBagla(mobilOdakKonumunuGuncelle) {
       durum.yon = hedef.value;
       durum.kesimKaynak = 'secim';
       ekraniGuncelle();
+      cubugunUstuneAl(el.olcuMesajlari);
     } else if (hedef.name === 'renk') {
       durum.renk = hedef.value;
       durum.kesimKaynak = 'secim';
@@ -1926,6 +1976,7 @@ function olaylariBagla(mobilOdakKonumunuGuncelle) {
     girdi.addEventListener('blur', () => {
       olcuBeklemesiniBitir();
       ekraniGuncelle();
+      cubugunUstuneAl(el.olcuMesajlari);
     });
     girdi.addEventListener('keydown', (olay) => {
       if (olay.key === 'Enter') {
@@ -1997,6 +2048,7 @@ function olaylariBagla(mobilOdakKonumunuGuncelle) {
       durum.payHam[anahtar] = girdi.value;
       kesimFisiniGuncelle();
     });
+    girdi.addEventListener('focus', () => kesimFisiniGuncelle());
     girdi.addEventListener('keydown', (olay) => {
       if (olay.key === 'Enter') {
         olay.preventDefault();
@@ -2059,9 +2111,9 @@ function formdanDurumaEsitle() {
 function baslat() {
   formuBaslangicaDondur();
   durum.sepet = sepetiYukle();
-  const mobilOdakKonumunuGuncelle = mobilKlavyeYonetimiKur();
+  const mobilKlavye = mobilKlavyeYonetimiKur();
   cizimBoyutIzleyiciKur();
-  olaylariBagla(mobilOdakKonumunuGuncelle);
+  olaylariBagla(mobilKlavye);
   ekraniGuncelle();
 }
 

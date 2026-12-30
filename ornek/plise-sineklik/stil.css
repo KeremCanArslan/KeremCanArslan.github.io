@@ -312,7 +312,7 @@ fieldset {
 .olcu-yardim-satiri {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0 4px;
   color: var(--metin-ikincil);
@@ -321,12 +321,16 @@ fieldset {
 }
 
 .olcu-yardim-dugme {
-  min-height: 24px;
+  min-height: 44px;
+  /* Basma alanı satır aralığına taşar, yerleşimi az uzatır. */
+  margin-block: -6px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--kenar-secili);
+  font-size: 0.875rem;
   font-weight: 600;
+  letter-spacing: -0.015em;
   text-decoration: underline;
   text-underline-offset: 0.15em;
   cursor: pointer;
@@ -737,6 +741,10 @@ fieldset {
   letter-spacing: 0;
 }
 
+.fiyat-deger.hatali.bos {
+  color: var(--metin);
+}
+
 .fiyat-not {
   font-size: 0.875rem;
   color: var(--metin-ikincil);
@@ -772,6 +780,11 @@ fieldset {
   color: var(--metin-ikincil);
 }
 
+/* Pay yazarken klavyenin üstünde duran fiş satırı (yalnız telefonda) */
+.pay-sonuc {
+  display: none;
+}
+
 /* Sepete eklendi bildirimi */
 .sepet-bildirim {
   display: flex;
@@ -805,6 +818,11 @@ fieldset {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+
+/* Yer korunur: sepette basılan düğme parmağın altından kaymaz. */
+.sepet-bildirim.gizli {
+  visibility: hidden;
 }
 
 .sepet-bildirim-metin {
@@ -1450,6 +1468,30 @@ fieldset {
 
   html[data-satin-gizli] .satin-kapsayici {
     visibility: hidden;
+  }
+
+  html[data-pay-sonuc] .satin-satiri {
+    display: none;
+  }
+
+  /* Uzun telefonda sayfa sonu gelmeden kutu satırın üstüne çıkabilsin. */
+  html[data-pay-sonuc] .sayfa {
+    padding-bottom: calc(206px + env(safe-area-inset-bottom));
+  }
+
+  html[data-pay-sonuc] .pay-sonuc {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 9px 16px;
+    border-top: 1px solid var(--kenar);
+    background: var(--bg-kart);
+    box-shadow: 0 -4px 16px rgba(28, 27, 24, 0.08);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    visibility: visible;
   }
 
   html[data-keyboard-open="true"] .satin-satiri {
