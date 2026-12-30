@@ -75,6 +75,10 @@ const sayiBicimci = new Intl.NumberFormat('tr-TR', {
   maximumFractionDigits: 1,
 });
 
+const hassasSayiBicimci = new Intl.NumberFormat('tr-TR', {
+  maximumFractionDigits: 2,
+});
+
 export function yuvarla1(deger) {
   return Math.round((deger + Number.EPSILON) * 10) / 10;
 }
@@ -88,17 +92,21 @@ export function sayiBicimle(deger) {
   return sayiBicimci.format(Object.is(yuvarlak, -0) ? 0 : yuvarlak);
 }
 
+export function hassasSayiBicimle(deger) {
+  return hassasSayiBicimci.format(deger === 0 ? 0 : deger);
+}
+
 /**
- * Kullanıcı girişini çözer. Virgül ve nokta kabul eder, en çok 1 ondalık basamak ister.
+ * Virgül ve nokta kabul eder. Ölçüde bir, payda iki ondalık basamak kullanılır.
  */
-export function sayiCoz(ham) {
+export function sayiCoz(ham, ondalikBasamak = 1) {
   if (typeof ham === 'number') {
     if (!Number.isFinite(ham)) {
       return { durum: 'gecersiz', deger: null };
     }
     const metin = String(ham);
     const parcalar = metin.split('.');
-    if (parcalar[1] && parcalar[1].length > 1) {
+    if (parcalar[1] && parcalar[1].length > ondalikBasamak) {
       return { durum: 'fazla_ondalik', deger: null };
     }
     return { durum: 'gecerli', deger: ham };
@@ -109,12 +117,13 @@ export function sayiCoz(ham) {
     return { durum: 'bos', deger: null };
   }
 
-  if (/^-?\d+[.,]\d{2,}$/.test(temiz)) {
-    return { durum: 'fazla_ondalik', deger: null };
+  const parcalar = temiz.match(/^-?\d+(?:[.,](\d*))?$/);
+  if (!parcalar) {
+    return { durum: 'gecersiz', deger: null };
   }
 
-  if (!/^-?\d+(?:[.,]\d?)?$/.test(temiz)) {
-    return { durum: 'gecersiz', deger: null };
+  if (parcalar[1]?.length > ondalikBasamak) {
+    return { durum: 'fazla_ondalik', deger: null };
   }
 
   const deger = Number(temiz.replace(',', '.'));
@@ -130,7 +139,9 @@ function tekOlcuKontrol({ alan, yon, ham }) {
   const min = alan === 'en' ? sinir.enMin : sinir.boyMin;
   const max = alan === 'en' ? sinir.enMax : sinir.boyMax;
   const alanAdi = alan === 'en' ? 'En' : 'Boy';
-  const cozum = sayiCoz(ham);
+  const temiz = typeof ham === 'string' ? ham.trim() : ham;
+  const binlikNokta = typeof temiz === 'string' && /^-?\d+\.\d{3}$/.test(temiz);
+  const cozum = sayiCoz(binlikNokta ? temiz.replace('.', '') : temiz);
 
   if (cozum.durum === 'bos') {
     return {
@@ -379,6 +390,20 @@ export function secimAnahtari({ yon, en, boy, renk, tul }) {
   return `${yon}|${yuvarla1(en)}|${yuvarla1(boy)}|${renk}|${tul}`;
 }
 
+export function sepetEklemeTekrarMi(onceki, anahtar, zaman) {
+  return onceki?.anahtar === anahtar && zaman - onceki.zaman < 600;
+}
+
+export function sepetAdediDegistir(satirlar, indeks, fark) {
+  const satir = satirlar[indeks];
+  if (!satir) return satirlar;
+  const adet = Math.max(1, satir.adet + fark);
+  if (adet === satir.adet) return satirlar;
+  const yeniSatirlar = satirlar.slice();
+  yeniSatirlar[indeks] = { ...satir, adet };
+  return yeniSatirlar;
+}
+
 export function sepetSatirlariTemizle(liste) {
   if (!Array.isArray(liste)) return [];
   const birlesik = new Map();
@@ -423,6 +448,11 @@ export function secimOzeti({ yon, en, boy, renk, tul }) {
   return `Plise, ${yonAd}, ${sayiBicimle(en)} x ${sayiBicimle(boy)} cm, ${renkAd}, ${tulAd}`;
 }
 
+function netOlcuHesapla(olcu, pay, bolen = 1) {
+  const fark = Math.round(olcu * 100) - Math.round(pay * 100);
+  return Math.round(fark / bolen) / 100;
+}
+
 export function kesimFisiHesapla({ yon, en, boy, adet = 1 }, paylar = AYAR.varsayilanPaylar) {
   const guvenliAdet = Math.max(1, Math.floor(Number(adet) || 1));
   const kasaEniPay = Number(paylar.kasaEni);
@@ -430,54 +460,67 @@ export function kesimFisiHesapla({ yon, en, boy, adet = 1 }, paylar = AYAR.varsa
   const kanatPay = Number(paylar.kanat);
   const tulPay = Number(paylar.tul);
 
-  const kasaYatayNet = yuvarla1(en - kasaEniPay);
-  const kasaDikeyNet = yuvarla1(boy - kasaBoyuPay);
+  const kasaYatayNet = netOlcuHesapla(en, kasaEniPay);
+  const kasaDikeyNet = netOlcuHesapla(boy, kasaBoyuPay);
 
-  const kanatBaz = yon === 'dikey' ? en : boy;
-  const kanatNet = yuvarla1(kanatBaz - kanatPay);
-  const kanatBirimAdet = yon === 'ortadan' ? 2 : 1;
+  const dikey = yon === 'dikey';
+  const ortadan = yon === 'ortadan';
+  const kanatBaz = dikey ? en : boy;
+  const kanatNet = netOlcuHesapla(kanatBaz, kanatPay);
+  const kanatBirimAdet = ortadan ? 2 : 1;
 
-  const tulBaz = yon === 'dikey' ? en : boy;
-  const tulNet = yuvarla1(tulBaz - tulPay);
-  const tulBirimAdet = yon === 'ortadan' ? 2 : 1;
-  const tulParcaAdi = yon === 'dikey' ? 'Tül (en)' : 'Tül (boy)';
+  const tulNet = netOlcuHesapla(kanatBaz, tulPay);
+  const tulParcaAdi = dikey ? 'Tül (en)' : 'Tül (boy)';
+  const digerBaz = dikey ? boy : en;
+  const digerPay = dikey ? kasaBoyuPay : kasaEniPay;
+  const digerNet = netOlcuHesapla(digerBaz, digerPay, kanatBirimAdet);
+  const digerHesap = `${sayiBicimle(digerBaz)} − ${hassasSayiBicimle(digerPay)}`;
 
   const satirlar = [
     {
       id: 'kasa_yatay',
-      parca: 'Kasa yatay profil',
-      hesap: `${sayiBicimle(en)} − ${sayiBicimle(kasaEniPay)}`,
+      parca: 'Kasa eni profili',
+      hesap: `${sayiBicimle(en)} − ${hassasSayiBicimle(kasaEniPay)}`,
       netOlcu: kasaYatayNet,
-      netMetin: `${sayiBicimle(kasaYatayNet)} cm`,
+      netMetin: `${hassasSayiBicimle(kasaYatayNet)} cm`,
       adet: 2 * guvenliAdet,
       hatali: !Number.isFinite(kasaYatayNet) || kasaYatayNet <= 0,
     },
     {
       id: 'kasa_dikey',
-      parca: 'Kasa dikey profil',
-      hesap: `${sayiBicimle(boy)} − ${sayiBicimle(kasaBoyuPay)}`,
+      parca: 'Kasa boyu profili',
+      hesap: `${sayiBicimle(boy)} − ${hassasSayiBicimle(kasaBoyuPay)}`,
       netOlcu: kasaDikeyNet,
-      netMetin: `${sayiBicimle(kasaDikeyNet)} cm`,
+      netMetin: `${hassasSayiBicimle(kasaDikeyNet)} cm`,
       adet: 2 * guvenliAdet,
       hatali: !Number.isFinite(kasaDikeyNet) || kasaDikeyNet <= 0,
     },
     {
       id: 'kanat',
       parca: 'Kanat profili',
-      hesap: `${sayiBicimle(kanatBaz)} − ${sayiBicimle(kanatPay)}`,
+      hesap: `${sayiBicimle(kanatBaz)} − ${hassasSayiBicimle(kanatPay)}`,
       netOlcu: kanatNet,
-      netMetin: `${sayiBicimle(kanatNet)} cm`,
+      netMetin: `${hassasSayiBicimle(kanatNet)} cm`,
       adet: kanatBirimAdet * guvenliAdet,
       hatali: !Number.isFinite(kanatNet) || kanatNet <= 0,
     },
     {
       id: 'tul',
       parca: tulParcaAdi,
-      hesap: `${sayiBicimle(tulBaz)} − ${sayiBicimle(tulPay)}`,
+      hesap: `${sayiBicimle(kanatBaz)} − ${hassasSayiBicimle(tulPay)}`,
       netOlcu: tulNet,
-      netMetin: `${sayiBicimle(tulNet)} cm`,
-      adet: tulBirimAdet * guvenliAdet,
+      netMetin: `${hassasSayiBicimle(tulNet)} cm`,
+      adet: kanatBirimAdet * guvenliAdet,
       hatali: !Number.isFinite(tulNet) || tulNet <= 0,
+    },
+    {
+      id: 'tul_diger',
+      parca: ortadan ? 'Tül (en, kanat başına)' : dikey ? 'Tül (boy)' : 'Tül (en)',
+      hesap: ortadan ? `(${digerHesap}) ÷ 2` : digerHesap,
+      netOlcu: digerNet,
+      netMetin: `${hassasSayiBicimle(digerNet)} cm`,
+      adet: kanatBirimAdet * guvenliAdet,
+      hatali: !Number.isFinite(digerNet) || digerNet <= 0,
     },
     {
       id: 'kose_takozu',
@@ -500,5 +543,8 @@ export function kesimFisiHesapla({ yon, en, boy, adet = 1 }, paylar = AYAR.varsa
     satirlar,
     uyariVar,
     uyariMesaji,
+    tulUzunUyarisi: tulNet > kanatNet
+      ? 'Tül kanattan uzun çıkıyor, tül payını kontrol edin'
+      : '',
   };
 }

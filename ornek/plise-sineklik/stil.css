@@ -309,6 +309,58 @@ fieldset {
   gap: 12px;
 }
 
+.olcu-yardim-satiri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 4px;
+  color: var(--metin-ikincil);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.olcu-yardim-dugme {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--kenar-secili);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  cursor: pointer;
+}
+
+.olcu-yardim-dugme:hover {
+  color: var(--metin);
+}
+
+.olcu-yardim-dugme:focus-visible {
+  outline: 2px solid var(--odak);
+  outline-offset: 2px;
+}
+
+.olcu-yardim-sema {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--kenar-yumusak);
+  border-radius: var(--yaricap-kontrol);
+  color: var(--metin-ikincil);
+  font-size: 0.8125rem;
+}
+
+.olcu-yardim-sema svg {
+  flex: none;
+  color: var(--kenar-secili);
+}
+
+.olcu-yardim-sema p {
+  margin: 0;
+}
+
 .alan {
   display: flex;
   flex-direction: column;
@@ -368,6 +420,16 @@ fieldset {
 
 .olcu-mesajlari:empty {
   display: none;
+}
+
+.cizim-cerceve.soluk .cizim-svg,
+.satin-mini-cizim.soluk,
+.fiyat-sutun.soluk {
+  opacity: 0.55;
+}
+
+.cizim-cerceve[data-olcu-hatali] .cizim-olculeri text {
+  visibility: hidden;
 }
 
 .olcu-uyari-satir {
@@ -627,6 +689,22 @@ fieldset {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.satin-mini-cizim {
+  display: none;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  background: var(--bg-duvar);
+  overflow: hidden;
+}
+
+.satin-mini-cizim svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .fiyat-sutun {
@@ -944,6 +1022,25 @@ fieldset {
   font-variant-numeric: tabular-nums;
 }
 
+.sepet-adet-kontrol {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sepet-adet-kontrol .satir-dugme {
+  min-width: 44px;
+  font-size: 1rem;
+}
+
+.sepet-adet-kontrol .satir-dugme[aria-disabled="true"] {
+  background: var(--bg-kart);
+  border-color: var(--kenar);
+  color: var(--metin-ikincil);
+  cursor: not-allowed;
+}
+
 .sepet-islemler {
   display: flex;
   align-items: center;
@@ -1050,6 +1147,10 @@ fieldset {
   font-variant-numeric: tabular-nums;
 }
 
+.kesim-yazdir-bilgi {
+  display: none;
+}
+
 .kesim-kaynak-cubugu {
   display: flex;
   flex-wrap: wrap;
@@ -1113,6 +1214,18 @@ fieldset {
   color: var(--hata);
   font-size: 0.875rem;
   font-weight: 500;
+}
+
+.kesim-uyari.tul-uzun {
+  border-color: var(--uyari-kenar);
+  background: var(--uyari-bg);
+  color: var(--uyari-metin);
+}
+
+.kesim-notu {
+  margin: 8px 0 0;
+  font-size: 0.8125rem;
+  color: var(--metin-ikincil);
 }
 
 .tablo-kapsayici {
@@ -1266,6 +1379,10 @@ fieldset {
     gap: 10px;
   }
 
+  .olcu-yardim-satiri {
+    font-size: 0.75rem;
+  }
+
   .renk-izgara {
     display: flex;
     justify-content: space-between;
@@ -1339,6 +1456,24 @@ fieldset {
     padding-bottom: 10px;
   }
 
+  html[data-keyboard-open="true"]:not([data-satin-gizli]) .satin-satiri {
+    /* Küçük çizime yer açarken fiyat sütununun enini koru. */
+    gap: 4px;
+    padding-inline: 6px;
+  }
+
+  html[data-keyboard-open="true"]:not([data-satin-gizli]) .satin-satiri .birincil-dugme {
+    padding-inline: 7px;
+  }
+
+  html[data-keyboard-open="true"]:not([data-satin-gizli]) .satin-mini-cizim {
+    display: block;
+  }
+
+  html[data-keyboard-open="true"] .fiyat-sutun {
+    flex: 1;
+  }
+
   .fiyat-deger {
     font-size: 1.25rem;
   }
@@ -1398,6 +1533,18 @@ fieldset {
   }
 }
 
+@media (max-width: 360px) {
+  .olcu-yardim-satiri {
+    margin-inline: -4px;
+    font-size: 0.6875rem;
+    letter-spacing: -0.015em;
+  }
+
+  .olcu-yardim-dugme {
+    letter-spacing: inherit;
+  }
+}
+
 /* Yazdırma: yalnız kesim fişi, A4, siyah-beyaz okunur */
 @page {
   size: A4 portrait;
@@ -1446,6 +1593,10 @@ fieldset {
   .kesim-ozet {
     color: #000000;
     font-size: 10.5pt;
+  }
+
+  .kesim-yazdir-bilgi {
+    display: inline;
   }
 
   .kesim-yazdir-pay-ozeti {

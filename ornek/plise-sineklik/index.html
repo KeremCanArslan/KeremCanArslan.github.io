@@ -18,13 +18,20 @@
       name="description"
       content="Özel ölçülü plise sineklik fiyat hesaplama, canlı teknik çizim ve imalat kesim fişi örnek ekranı."
     />
+    <meta property="og:title" content="Plise sineklik, örnek ekran" />
+    <meta property="og:description" content="Plise sineklik için ölçü girin, örnek fiyatı, canlı çizimi ve kesim fişini görün." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://keremcanarslan.github.io/ornek/plise-sineklik/" />
+    <meta property="og:image" content="https://keremcanarslan.github.io/ornek/plise-sineklik/gorsel/onizleme.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' rx='4' fill='%23FAF9F6' stroke='%233B4046' stroke-width='3'/%3E%3Cpath d='M9 5v22M14 5v22M19 5v22' stroke='%2348543E' stroke-width='1.5'/%3E%3C/svg%3E"
     />
     <title>Plise sineklik, örnek ekran</title>
-    <link rel="stylesheet" href="stil.css?v=6094ed41a2" />
+    <link rel="stylesheet" href="stil.css?v=9f4617ea11" />
   </head>
   <body>
     <a class="atla-baglanti" href="#ana-icerik">İçeriğe geç</a>
@@ -110,7 +117,7 @@
                   enterkeyhint="done"
                   value="120"
                   placeholder="120…"
-                  aria-describedby="olcu-mesajlari"
+                  aria-describedby="olcu-yardim-metni olcu-mesajlari"
                 />
               </div>
               <div class="alan">
@@ -126,8 +133,22 @@
                   enterkeyhint="done"
                   value="140"
                   placeholder="140…"
-                  aria-describedby="olcu-mesajlari"
+                  aria-describedby="olcu-yardim-metni olcu-mesajlari"
                 />
+              </div>
+            </div>
+            <div class="olcu-yardim-satiri">
+              <span id="olcu-yardim-metni">Pencere boşluğunun ölçüsünü yazın</span>
+              <button type="button" id="olcu-yardim-dugme" class="olcu-yardim-dugme" aria-expanded="false" aria-controls="olcu-yardim-sema">Nereden ölçeceğim?</button>
+            </div>
+            <div id="olcu-yardim-sema" class="olcu-yardim-sema" hidden>
+              <svg width="68" height="52" viewBox="0 0 68 52" fill="none" aria-hidden="true">
+                <path d="M2 2h64v48H2zM7 7h54v38H7z" stroke="currentColor" />
+                <path d="M8 17h52m-47-4-5 4 5 4m42-8 5 4-5 4M23 8v36m-4-31 4-5 4 5m-8 26 4 5 4-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              <div>
+                <p>En: boşluğun soldan sağa iç ölçüsü</p>
+                <p>Boy: boşluğun yukarıdan aşağı iç ölçüsü</p>
               </div>
             </div>
             <div id="olcu-mesajlari" class="olcu-mesajlari" aria-live="polite"></div>
@@ -227,6 +248,7 @@
 
           <div class="satin-kapsayici" id="satin-kapsayici">
             <div class="satin-satiri" id="satin-satiri">
+              <div id="satin-mini-cizim" class="satin-mini-cizim" aria-hidden="true"></div>
               <div class="fiyat-sutun">
                 <div class="fiyat-ust">
                   <strong id="fiyat-deger" class="fiyat-deger">1.512 TL</strong>
@@ -273,7 +295,7 @@
           <div>
             <h2 id="kesim-baslik" class="bolum-baslik">Kesim fişi</h2>
             <p id="kesim-urun-ozeti" class="kesim-ozet">
-              Yatay, 120 x 140 cm, antrasit, standart, 1 adet
+              <span class="kesim-yazdir-bilgi">Plise, </span><span id="kesim-secim-ozeti">Yatay, 120 x 140 cm, antrasit, standart, 1 adet</span><span id="kesim-yazdir-tarihi" class="kesim-yazdir-bilgi"></span>
             </p>
           </div>
           <button type="button" id="yazdir-dugme" class="ikincil-dugme yazdir-dugme">
@@ -360,10 +382,11 @@
             </thead>
             <tbody id="kesim-tablo-govde"></tbody>
           </table>
+          <p class="kesim-notu">Pile sayısı ve ip boyu tülünüze göre eklenir</p>
         </div>
       </section>
     </main>
 
-    <script type="module" src="uygulama.js?v=83855b3c1c"></script>
+    <script type="module" src="uygulama.js?v=9f4617ea11"></script>
   </body>
 </html>
