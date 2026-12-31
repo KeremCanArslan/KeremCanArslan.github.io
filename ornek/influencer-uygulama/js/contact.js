@@ -36,16 +36,45 @@ const APP = 'whatsapp|telegram|signal|viber';
 const PROVIDER = 'gmail|googlemail|hotmail|yahoo|icloud|protonmail|yandex|gmx|aol|msn|laposte|wanadoo';
 const HANDLE = String.raw`[\p{L}\p{M}\p{N}_](?:[\p{L}\p{M}\p{N}_.-]*[\p{L}\p{M}\p{N}_])?`;
 const NAMED_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:(${APP})|${PROVIDER}|outlook)\s*[:=]\s*(@?${HANDLE})`, 'giu');
-// The next three are for texts, not for file names.
+// From here down to FILE_ENDING: for texts, not for file names.
+// A name still ends its line with only thanks or an emoji behind it.
+const THANKS = String.raw`((?:[^\p{L}\p{N}\n]*(?:thanks|thank you|thx|please|merci|svp|s['’]il (?:te|vous) pla[iî]t`
+  + String.raw`|teşekkürler|tesekkurler|lütfen|lutfen)(?![\p{L}\p{N}_]))*)`;
+const LINE_END = String.raw`(?![\p{L}\p{N}_])${THANKS}(?![^\p{L}\p{N}\n]*[\p{L}\p{N}_])`;
 // A word without a dot or a digit is a handle after ":" or "=" at the end of its line. "hayır" is none: handles
 // have no such letters. Not "outlook": "Outlook: positive".
-const WORD_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:${APP}|${PROVIDER})\s*[:=]\s*[a-z]{5,}(?![^\p{L}\p{N}\n]*[\p{L}\p{N}_])`, 'iu');
+const WORD_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:${APP}|${PROVIDER})\s*[:=]\s*([a-z]{5,})${LINE_END}`, 'giu');
+// With nothing in between only a longer word that is not known, or an "@" name.
+const BARE_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:${APP}|gmail)(?:[ \t]+(?:is|est|ad[ıi]m|adres[iİ]m|hesab[ıi]m))?`
+  + String.raw`[ \t]+(?:@(?=\p{L})${HANDLE}|([a-z]{7,}))${LINE_END}`, 'giu');
+// Words that are no name, by their ending (English, French, Turkish typed without its letters) or listed. In
+// doubt it is a word: stopping a work sentence is worse than missing a name.
+const WORD_ENDING = new RegExp('(?:ing|ed|er|est|ly|ness|less|ful|ment|[ts]ion|ity|ive|ous|ism|ist|i[sz]e|ic|al|self|ward|load|out|'
+  + '[ae]nt|[ae]nce|[ae]nte|s|x|z|el|if|euse|ette|eur|age|ee|ait|oir|ir|onne|ont|rai|eau|ue|ie|'
+  + 'yor|l[ae]r[iu]?|l[iu]k|m[ae]k|m[iu]s|[dt][iu]k|[ae]c[ae]k|[dt][iu]r|[nlry]d[iu]|[ae]d[iu]|[aeiou]s[iu]|[aeiu]m[iu]|m[ae]m|'
+  + 'm[ae]l[iu]|[mn][iu]z[aeiu]|[iu]n[aeiu]|ip|[iu]nc[ae]|[dlmry][ae]|y[iu]|[aeiu]n|[iu]m)$');
+const KNOWN_WORDS = new Set(('email video group voice audio photo media today sorry maybe please account contact support website '
+  + 'instead already tomorrow tonight through private privacy strength campaign perfect network update '
+  + 'problem someone holiday weekend yesterday monday tuesday thursday saturday template platform connect '
+  + 'confirm invite company product contract invoice instagram facebook youtube android desktop groupchat '
+  + 'broadcast chatbot giveaway gratuit interdit bientot complet ensuite bonjour produit contrat dimanche '
+  + 'accepte numaram gecerli engelli kullanici password discount screenshot delivery thumbnail storyboard '
+  + 'marketplace restart preview publish history fashion million english annonce adresse cherche telefon '
+  + 'birlikte yeterli kontrol seyahat catalog great hello salut yasak kapali degil pardon refuse beaucoup '
+  + 'pourquoi withdraw withdrawn director creator sponsor').split(' '));
+
 // After a dash or "is" the handle has to be written like one. Behind "mail" it needs a dot or an underscore,
 // and a file name is none: "Mail: brief.pdf is attached".
 const JOINT = String.raw`(?:[ \t]+\p{Pd}[ \t]+|[ \t]+(?:is|adres[iİ]m|hesab[ıi]m)(?:[ \t]*[:=][ \t]*|[ \t]+))`;
 const JOINED_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:${APP}|${PROVIDER})${JOINT}(${HANDLE})`, 'giu');
 const MAIL_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:(?:e-?)?mail|e-?posta)(?:\s*[:=]\s*|${JOINT})(${HANDLE})`, 'giu');
 const FILE_ENDING = /\.(?:pdf|docx?|xlsx?|pptx?|txt|csv|zip|rar|jpe?g|png|gif|webp|heic|svg|psd|mp4|mov|avi|mkv|mp3|wav|m4a)$/i;
+// A mail address without its ending: a name, "@", "(at)" or "arobase", and a known provider. "tag @gmail" is a
+// mention, and with the plain word "at" the name has to look like one: "look at Gmail".
+const ENDLESS_PROVIDER = String.raw`(?:${PROVIDER}|outlook)(?![\p{L}\p{M}\p{N}_-])`;
+const SHORT_ADDRESS = new RegExp(String.raw`[\p{L}\p{M}\p{N}_](?:@[ \t]*|[ \t]+@[ \t]+|${WRITTEN_AT}`
+  + String.raw`|\s*[(\[]?\s*\barobas(?:e|es)?\b\s*[)\]]?\s*)${ENDLESS_PROVIDER}`, 'iu');
+const AT_ADDRESS = new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}_.-])(${HANDLE})[ \t]+at[ \t]+${ENDLESS_PROVIDER}`, 'giu');
 
 const NUMBER = /(?<![\p{L}\p{M}\p{N}_@])(?:\+[ ]*|\([ ]*)?\p{Nd}+(?:[ .()\p{Pd}]*\p{Nd}+)*\)?/gu;
 // Any separator, line breaks too, but only for a number that starts like one: "0…" or "+…".
@@ -98,6 +127,26 @@ const FULL_PHONE = /^(?:905\d{9}|33[67]\d{8})$/;
 // Two counts after "story views", three after "views" alone: two could be a phone number cut in half.
 const STORY_COUNTS = /(?<![\p{L}\p{M}\p{N}_])(story +)?views(?: +are)?(?: *[:#] *| +)[1-9]\d{3,7}(?!\p{N})(?: +[1-9]\d{3,7}(?!\p{N}))+/giu;
 
+// Numbers written in words, looked up without their accents: "bes yuz otuz iki". No "bin", "mille" or
+// "thousand": prices and years stop there.
+const NUMBER_WORDS = new Map(Object.entries({
+  zero: 0, oh: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18,
+  nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12,
+  treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50,
+  soixante: 60,
+  sifir: 0, bir: 1, iki: 2, uc: 3, dort: 4, bes: 5, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10, yirmi: 20, otuz: 30,
+  kirk: 40, elli: 50, altmis: 60, yetmis: 70, seksen: 80, doksan: 90, yuz: 100,
+}));
+const REPEATS = new Map([['double', 2], ['triple', 3]]);
+// "on" is ten only in Turkish: "on one page" is English.
+const AFTER_ON = /^(?:bir|iki|uc|dort|bes|alti|yedi|sekiz|dokuz|yuz|on|yirmi|otuz|kirk|elli|altmis|yetmis|seksen|doksan|sifir)$/;
+const FRENCH_TEENS = /^(?:dix|onze|douze|treize|quatorze|quinze|seize)$/;
+const RUN_GAP = /^[\s,.\p{Pd}]+$/u;
+// A comma, a dot or a new line ends a number: "thirty, four" is not 34.
+const WORD_GAP = /^(?:[^\S\n]|\p{Pd})+$/u;
+
 const REMOVED = '#';
 
 function hasUnit(before, after) {
@@ -121,6 +170,67 @@ function cleaned(value) {
     .replace(/%(?:40|2e|3a|2b|20)/gi, code => decodeURIComponent(code));
 }
 
+function fold(word) {
+  return word.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i');
+}
+
+// The number two words make together: 30 4, "beş yüz", "quatre-vingt-dix". Nothing when they are two numbers.
+function joined(last, lastWord, value, word) {
+  if (value === 100) return last > 0 && last < 10 ? last * 100 : undefined;
+  if (lastWord === 'quatre' && value === 20) return 80;
+  if (value > 0 && value < 100 && last >= 100 && last % 100 === 0) return last + value;
+  if (value > 0 && value < 10 && last % 10 === 0 && last % 100) return last + value;
+  if (FRENCH_TEENS.test(word) && (last % 100 === 60 || last % 100 === 80)) return last + value;
+  return undefined;
+}
+
+// Two or more number words in a row become digits: "zero six twelve" is "0 6 12".
+function spelledOut(text) {
+  const runs = [];
+  let run;
+  for (const { 0: typed, index } of text.matchAll(/\p{L}+/gu)) {
+    const word = fold(typed);
+    const value = NUMBER_WORDS.get(word);
+    const times = REPEATS.get(word);
+    const end = index + typed.length;
+    const gap = run && text.slice(run.end, index);
+    if (run && (!RUN_GAP.test(gap) || (run.word === 'on' && run.words === 1 && !AFTER_ON.test(word)))) run = undefined;
+    if (value === undefined && !times) {
+      // "vingt et un", "soixante et onze"
+      if (run && word === 'et' && run.last >= 20) run.end = end;
+      else run = undefined;
+      continue;
+    }
+    if (!run) runs.push(run = { from: index, groups: [], words: 0 });
+    if (times) run.times = times;
+    else if (run.times) {
+      run.groups.push(String(value).repeat(run.times));
+      run.times = run.last = 0;
+    } else {
+      const sum = run.last !== undefined && WORD_GAP.test(gap) ? joined(run.last, run.word, value, word) : undefined;
+      if (sum === undefined) run.groups.push(value);
+      else run.groups[run.groups.length - 1] = sum;
+      run.last = sum ?? value;
+    }
+    run.word = word;
+    run.words++;
+    run.end = run.to = end;
+  }
+  let result = '';
+  let done = 0;
+  for (const { from, to, groups, words } of runs) {
+    if (words < 2) continue;
+    result += text.slice(done, from) + groups.join(' ');
+    done = to;
+  }
+  return result + text.slice(done);
+}
+
+function isWord(name) {
+  const word = name.toLowerCase();
+  return WORD_ENDING.test(word) || KNOWN_WORDS.has(word);
+}
+
 // Written like a handle: not a count ("2k") and not a short word ("e.g").
 function isHandle(name) {
   return name.length >= 5 && /^\p{L}/u.test(name) && /[._\p{N}]/u.test(name);
@@ -137,7 +247,13 @@ function hasAddress(text) {
 
 // Handles written less clearly.
 function hasLooseHandle(text) {
-  if (WORD_HANDLE.test(text)) return true;
+  if (SHORT_ADDRESS.test(text)) return true;
+  for (const [, name] of text.matchAll(AT_ADDRESS)) {
+    if (/\p{L}/u.test(name) && (/[._\p{N}]/u.test(name) || (/^[a-z]{7,}$/i.test(name) && !isWord(name)))) return true;
+  }
+  // With thanks behind it, a known word is still a word: "WhatsApp: stickers please".
+  for (const [, name, thanks] of text.matchAll(WORD_HANDLE)) if (!thanks || !isWord(name)) return true;
+  for (const [, name] of text.matchAll(BARE_HANDLE)) if (!name || !isWord(name)) return true;
   for (const [, name] of text.matchAll(JOINED_HANDLE)) if (isHandle(name)) return true;
   for (const [, name] of text.matchAll(MAIL_HANDLE)) {
     if (/[._]/.test(name) && isHandle(name) && !FILE_ENDING.test(name)) return true;
@@ -150,12 +266,14 @@ function hasLooseHandle(text) {
 function findContact(text) {
   if (hasAddress(text) || hasLooseHandle(text)) return true;
 
-  const numbers = text.replace(/\r\n?/g, '\n').replace(/[^\S\n]/g, ' ')
+  const typed = text.replace(/\r\n?/g, '\n').replace(/[^\S\n]/g, ' ')
     .replace(REFERENCE_NUMBER, (match, digits) => PHONE_SHAPE.test(digits) ? match : REMOVED)
     .replace(FRENCH_NUMBER, match => FULL_PHONE.test(match.replace(/\D/g, '')) ? match : REMOVED)
     // Counts that together spell a phone number with its country code are one.
     .replace(STORY_COUNTS, (match, story) => FULL_PHONE.test(match.replace(/\D/g, ''))
-      || (!story && match.match(/\d+/g).length < 3) ? match : REMOVED)
+      || (!story && match.match(/\d+/g).length < 3) ? match : REMOVED);
+  // Only now: "order no 4567891230 twenty five days" keeps its order number.
+  const numbers = spelledOut(typed)
     .replace(DATE, REMOVED)
     .replace(TIME, REMOVED)
     .replace(TIME_RANGE, REMOVED)
