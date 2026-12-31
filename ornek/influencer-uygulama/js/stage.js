@@ -132,8 +132,8 @@ export function mountStage(root, mode, initialHash) {
     const brandCaption = el('div', { class: 'phone-col__caption' });
     const infCaption = el('div', { class: 'phone-col__caption' });
     phonesEl.append(
-      makePhone('brand', '#/brand/mine', brandCaption),
-      makePhone('influencer', '#/influencer/find', infCaption),
+      makePhone('brand', '#/brand/home', brandCaption),
+      makePhone('influencer', '#/influencer/home', infCaption),
     );
   } else {
     phonesEl.append(makePhone('app', initialHash || '#/', null));

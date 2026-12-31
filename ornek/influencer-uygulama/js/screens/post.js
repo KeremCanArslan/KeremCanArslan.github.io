@@ -1,5 +1,6 @@
-import { PHOTOS, PLATFORMS, TYPES } from '../config.js';
-import { day, followers, money, number, parseNumber, t } from '../i18n.js';
+import { rewardEl } from '../cards.js';
+import { GIVES, PHOTOS, PLATFORMS, TYPES } from '../config.js';
+import { day, followers, number, parseNumber, t } from '../i18n.js';
 import * as store from '../store.js';
 import * as validate from '../validate.js';
 import { goTo, topicField } from '../fields.js';
@@ -350,7 +351,8 @@ export function renderPostStep(ctx, step) {
     return { title: t('post.s2Title'), isForm: true, showDemoBar: true, tabs: null, content, dock };
   }
 
-  // Step 3: Budget, deadline, live card preview
+  // Step 3: what the brand gives, deadline, live card preview
+  draft.gives = Array.isArray(draft.gives) ? GIVES.filter(give => draft.gives.includes(give)) : ['money'];
   if (!draft.deadline && !draft.deadlinePreset) {
     draft.deadlinePreset = 'd2';
   }
@@ -381,6 +383,76 @@ export function renderPostStep(ctx, step) {
     value: draft.budgetText || '',
   });
 
+  const budgetField = el('div', { class: 'field' }, [
+    el('label', { class: 'field__label', for: 'p3-budget', text: t('post.budget') }),
+    el('div', { class: 'input-prefix' }, [
+      el('span', { class: 'input-prefix__sym', 'aria-hidden': 'true', text: currencySymbol() }),
+      budgetInput,
+    ]),
+    budgetErr,
+  ]);
+
+  const perkErr = el('p', { id: 'p3-perk-err', class: 'field__err', role: 'alert' });
+  const perkInput = el('input', {
+    id: 'p3-perk',
+    name: 'perk',
+    type: 'text',
+    autocomplete: 'off',
+    enterkeyhint: 'done',
+    class: 'input',
+    value: draft.perk || '',
+    onInput: () => {
+      draft.perk = perkInput.value;
+      save();
+      updatePreview();
+      if (perkErr.textContent && !validate.perk(draft.perk)) setFieldError(perkInput, perkErr, null);
+    },
+  });
+  const perkField = el('div', { class: 'field' }, [
+    el('label', { class: 'field__label', for: 'p3-perk', text: t('give.perk') }),
+    perkInput,
+    perkErr,
+  ]);
+
+  const givesErr = el('p', { id: 'p3-gives-err', class: 'field__err', role: 'alert' });
+  // The first thing next to the money names the example.
+  const syncGives = () => {
+    const thing = draft.gives.find(give => give !== 'money');
+    budgetField.hidden = !draft.gives.includes('money');
+    perkField.hidden = !thing;
+    if (thing) perkInput.placeholder = t(`give.ph.${thing}`);
+  };
+  const giveBtns = GIVES.map(give => el('button', {
+    type: 'button',
+    class: 'chip',
+    'aria-pressed': String(draft.gives.includes(give)),
+    text: t(`give.${give}`),
+    onClick: (e) => {
+      const picked = !draft.gives.includes(give);
+      draft.gives = GIVES.filter(item => (item === give ? picked : draft.gives.includes(item)));
+      e.currentTarget.setAttribute('aria-pressed', String(picked));
+      save();
+      if (draft.gives.length) givesErr.textContent = '';
+      // A message about a box that is gone would come back with it.
+      if (give === 'money') setFieldError(budgetInput, budgetErr, null);
+      else if (!picked) setFieldError(perkInput, perkErr, null);
+      syncGives();
+      updatePreview();
+    },
+  }));
+  syncGives();
+  const givesField = el('div', { class: 'field' }, [
+    el('span', { id: 'p3-gives-label', class: 'field__label', text: t('give.title') }),
+    el('p', { id: 'p3-gives-hint', class: 'field__hint', text: t('infJoin.typeHint') }),
+    el('div', {
+      class: 'chip-wrap',
+      role: 'group',
+      'aria-labelledby': 'p3-gives-label',
+      'aria-describedby': 'p3-gives-hint p3-gives-err',
+    }, giveBtns),
+    givesErr,
+  ]);
+
   const dateErr = el('p', { id: 'p3-date-err', class: 'field__err', role: 'alert' });
   const dateInput = el('input', {
     id: 'p3-date',
@@ -397,19 +469,20 @@ export function renderPostStep(ctx, step) {
 
   const previewMetaSlot = el('div');
   const updatePreview = () => {
-    const parsedBudget = parseNumber(draft.budgetText || '');
     const parsedMin = parseNumber(draft.minText || '') ?? 0;
     const deadlineDate = validate.deadline(draft.deadline) === null
       ? new Date(`${draft.deadline}T00:00:00`)
       : null;
 
-    const items = [];
-    if (parsedBudget && parsedBudget >= 1) items.push(t('find.budgetShort', { x: money(parsedBudget) }));
-    items.push(t('find.minShort', { x: followers(parsedMin) }));
+    const items = [t('find.minShort', { x: followers(parsedMin) })];
     if (draft.platform) items.push(t(`platform.${draft.platform}`));
     if (deadlineDate) items.push(t('find.byShort', { x: day(deadlineDate) }));
     items.push(...draft.types.map(type => t(`type.${type}`)));
-    previewMetaSlot.replaceChildren(metaListEl(items));
+    previewMetaSlot.replaceChildren(rewardEl({
+      gives: draft.gives,
+      budget: parseNumber(draft.budgetText || ''),
+      perk: draft.gives.some(give => give !== 'money') ? (draft.perk || '').trim() : '',
+    }), metaListEl(items));
   };
 
   budgetInput.addEventListener('input', () => {
@@ -490,11 +563,18 @@ export function renderPostStep(ctx, step) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (submitting) return;
-    const eBudget = validate.budget(draft.budgetText);
+    const paysMoney = draft.gives.includes('money');
+    const givesMore = draft.gives.some(give => give !== 'money');
+    const eBudget = paysMoney ? validate.budget(draft.budgetText) : null;
+    const ePerk = givesMore ? validate.perk(draft.perk) : null;
     const eDate = validate.deadline(draft.deadline);
+    givesErr.textContent = draft.gives.length ? '' : t('err.chooseTopic');
     setFieldError(budgetInput, budgetErr, eBudget);
+    setFieldError(perkInput, perkErr, ePerk, { max: 100 });
     setFieldError(dateInput, dateErr, eDate);
-    if (eBudget) { budgetInput.focus(); return; }
+    if (!draft.gives.length) { goTo({ control: giveBtns[0], errEl: givesErr }); return; }
+    if (eBudget) { goTo({ control: budgetInput, errEl: budgetErr }); return; }
+    if (ePerk) { goTo({ control: perkInput, errEl: perkErr }); return; }
     if (eDate) {
       draft.deadlinePreset = 'pick';
       syncDateChips();
@@ -510,7 +590,9 @@ export function renderPostStep(ctx, step) {
       title: draft.title.trim(),
       desc: draft.desc.trim(),
       photo: draft.photo,
-      budget: parseNumber(draft.budgetText),
+      gives: draft.gives,
+      budget: paysMoney ? parseNumber(draft.budgetText) : undefined,
+      perk: givesMore ? draft.perk.trim() : undefined,
       deadline: draft.deadline,
     });
     if (id) {
@@ -536,14 +618,9 @@ export function renderPostStep(ctx, step) {
       el('h1', { class: 'page-title', tabindex: '-1', text: t('post.s3Title') }),
     ]),
     el('form', { id: formId, class: 'form-body', novalidate: true, onSubmit: handleSubmit }, [
-      el('div', { class: 'field' }, [
-        el('label', { class: 'field__label', for: 'p3-budget', text: t('post.budget') }),
-        el('div', { class: 'input-prefix' }, [
-          el('span', { class: 'input-prefix__sym', 'aria-hidden': 'true', text: currencySymbol() }),
-          budgetInput,
-        ]),
-        budgetErr,
-      ]),
+      givesField,
+      budgetField,
+      perkField,
       el('div', { class: 'field' }, [
         el('span', { id: 'p3-date-label', class: 'field__label', text: t('post.deadline') }),
         dateChipWrap,

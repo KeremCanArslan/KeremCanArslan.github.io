@@ -1,22 +1,27 @@
-import { MESSAGES, PHOTOS, PLATFORMS, TYPES } from './config.js';
+import { GIVES, MESSAGES, PHOTOS, PLATFORMS, TYPES } from './config.js';
 import { isWebLink, MAX_OTHER_LINKS, otherProfileLink, profileLink } from './links.js';
 import { hasContact, hasContactInFileName } from './contact.js';
 import { clearFiles, MAX_FILES, MAX_FILE_BYTES, removeFiles, saveFiles, withChatWrite } from './chat-files.js';
-import { SAMPLE, SAMPLE_CHAT_PHOTOS, SAMPLE_CHATS } from './sample.js';
+import { CITY_NAMES, SAMPLE, SAMPLE_CHAT_PHOTOS, SAMPLE_CHATS } from './sample.js';
 
-const STORAGE_KEY = 'briefina-demo-v3';
-const OLD_STORAGE_KEYS = ['briefina-demo-v2', 'briefina-demo-v1'];
-const VERSION = 3;
+const STORAGE_KEY = 'briefina-demo-v4';
+// Its content is taken over; from the ones before only the language is.
+const PREVIOUS_KEY = 'briefina-demo-v3';
+const OLD_STORAGE_KEYS = [PREVIOUS_KEY, 'briefina-demo-v2', 'briefina-demo-v1'];
+const VERSION = 4;
+const HOUR = 3_600_000;
+const MAX_POST_TEXT = 200;
 export const MAX_MESSAGE_CHARS = 1000;
 const CHAT_ROLES = ['brand', 'influencer'];
 // About 120 KB of picture, as a data address.
 export const MAX_PHOTO_CHARS = 164000;
 const PHOTO_DATA = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
-const AVATAR = /^(?:a[1-8]|b[1-9])$/;
+const AVATAR = /^(?:a[1-8]|b(?:[1-9]|10))$/;
 const PLANS = ['monthly', 'yearly'];
 const STATUS_ORDER = ['pending', 'accepted', 'declined'];
 const FIT_STATUS = { pending: 'applied', accepted: 'accepted', declined: 'declined' };
 const SHARED_APPLICATION = SAMPLE.applications.find(app => app.id === 'p10');
+const SAMPLE_CITIES = new Map([...SAMPLE.brands, ...SAMPLE.influencers].map(({ id, city }) => [id, city]));
 const listeners = new Set();
 const saveFailureListeners = new Set();
 
@@ -33,7 +38,12 @@ function copy(value) {
 }
 
 function freshState(lang = 'en') {
-  const { brands, influencers, announcements, applications } = copy(SAMPLE);
+  const { brands, influencers, announcements, applications, posts } = copy(SAMPLE);
+  const now = +clock();
+  for (const row of [...announcements, ...posts]) {
+    row.createdAt = now - row.hoursAgo * HOUR;
+    delete row.hoursAgo;
+  }
   for (const brand of brands) brand.plan ??= 'monthly';
   for (const profile of [...brands, ...influencers]) {
     profile.links ??= {};
@@ -54,6 +64,8 @@ function freshState(lang = 'en') {
     announcements,
     applications,
     chats: sampleChats(applications),
+    posts,
+    notices: {}, // for each influencer: which announcements were read, and which were shown on arrival
     drafts: {},
   };
 }
@@ -170,6 +182,26 @@ function pickedTypes(types) {
   return TYPES.filter(type => Array.isArray(types) && types.includes(type));
 }
 
+function isSubset(list, all) {
+  return Array.isArray(list) && list.every(item => all.includes(item)) && new Set(list).size === list.length;
+}
+
+// Money goes with an amount, everything else with a line that says what it is.
+function validReward({ gives, budget, perk }) {
+  return isSubset(gives, GIVES) && gives.length > 0
+    && (gives.includes('money') ? Number.isFinite(budget) : budget === undefined)
+    && (gives.some(give => give !== 'money') ? isCopy(perk) : perk === undefined);
+}
+
+function validPost(post, owners, brands) {
+  return CHAT_ROLES.includes(post.role) && owners[post.role].has(post.ownerId) && Number.isFinite(post.createdAt)
+    && isCopy(post.text) && (post.forBrand === undefined || brands.has(post.forBrand))
+    && (post.forName === undefined || typeof post.forName === 'string')
+    && (post.file === undefined
+      ? PHOTOS.includes(post.photo ?? post.video)
+      : isObject(post.file) && fieldsAreStrings(post.file, ['id', 'type']) && Number.isFinite(post.ratio) && post.ratio > 0);
+}
+
 function validState(record) {
   if (!isObject(record) || record.version !== VERSION || !isCount(record.round) || !isCount(record.nextId) || record.nextId < 1
     || !isObject(record.settings) || typeof record.settings.lang !== 'string'
@@ -197,10 +229,12 @@ function validState(record) {
 
   if (!validList(record.announcements, ann => brands.has(ann.brandId) && isCopy(ann.title) && isCopy(ann.desc)
     && PLATFORMS.includes(ann.platform) && validTypes(ann.types) && PHOTOS.includes(ann.photo)
-    && isCount(ann.min) && Number.isFinite(ann.budget) && typeof ann.closed === 'boolean'
-    && (ann.deadlineIn === undefined
-      ? parseDate(ann.deadline) !== null && Number.isFinite(ann.createdAt)
-      : Number.isInteger(ann.deadlineIn) && isCount(ann.createdAgo)))) return false;
+    && isCount(ann.min) && validReward(ann) && typeof ann.closed === 'boolean' && Number.isFinite(ann.createdAt)
+    && (ann.deadlineIn === undefined ? parseDate(ann.deadline) !== null : Number.isInteger(ann.deadlineIn)))) return false;
+  if (!validList(record.posts, post => validPost(post, { brand: brands, influencer: influencers }, brands))
+    || !isObject(record.notices) || !Object.entries(record.notices).every(([id, seen]) => influencers.has(id)
+      && isObject(seen) && [seen.read, seen.shown].every(list => Array.isArray(list)
+        && list.every(annId => typeof annId === 'string')))) return false;
 
   const announcements = new Set(record.announcements.map(ann => ann.id));
   const pairs = new Set();
@@ -225,23 +259,63 @@ function validState(record) {
       || (typeof draft.text === 'string' && [...draft.text].length <= MAX_MESSAGE_CHARS));
 }
 
+// Version 3 knew only money and had neither posts nor notifications. What the visitor made stays;
+// the examples are the new ones, with the state the visitor left them in.
+function upgrade(record) {
+  const fresh = freshState();
+  const before = new Map(record.announcements.map(ann => [ann.id, ann]));
+  const examples = new Set(fresh.announcements.map(ann => ann.id));
+  const added = (rows, all) => all.filter(row => !rows.some(({ id }) => id === row.id));
+  return {
+    ...record,
+    version: VERSION,
+    brands: [...record.brands, ...added(record.brands, fresh.brands)],
+    influencers: [...record.influencers, ...added(record.influencers, fresh.influencers)],
+    announcements: [
+      ...record.announcements.filter(ann => !examples.has(ann.id)).map(ann => ({ ...ann, gives: ['money'] })),
+      ...fresh.announcements.map(ann => {
+        const { closed, min } = before.get(ann.id) ?? ann;
+        return { ...ann, closed, min };
+      }),
+    ],
+    // Only the ones for announcements that version 3 did not have: the visitor may have withdrawn others.
+    applications: [...record.applications, ...fresh.applications.filter(app => !before.has(app.annId))],
+    posts: fresh.posts,
+    notices: {},
+  };
+}
+
+function previousRecord() {
+  try {
+    const old = JSON.parse(storage?.getItem(PREVIOUS_KEY) ?? 'null');
+    if (old?.version !== 3) return null;
+    const record = withOwnAccounts(upgrade(old));
+    return validState(record) ? record : null;
+  } catch {
+    return null; // A damaged record starts over.
+  }
+}
+
+function withOwnAccounts(record) {
+  record.round ??= 0;
+  // Records saved before own accounts were kept: the open account is the own one.
+  if (record.ownBrandId === undefined) record.ownBrandId = record.brandId;
+  if (record.ownInfluencerId === undefined) record.ownInfluencerId = record.influencerId;
+  return record;
+}
+
 function loadRecord(raw) {
   let record;
   try {
     record = JSON.parse(raw);
-    if (isObject(record)) {
-      record.round ??= 0;
-      // Records saved before own accounts were kept: the open account is the own one.
-      if (record.ownBrandId === undefined) record.ownBrandId = record.brandId;
-      if (record.ownInfluencerId === undefined) record.ownInfluencerId = record.influencerId;
-    }
+    if (isObject(record)) withOwnAccounts(record);
     if (validState(record)) return record;
   } catch { /* Invalid record. */ }
   const lang = record?.settings?.lang;
   return freshState(typeof lang === 'string' && Object.hasOwn(MESSAGES, lang) ? lang : oldLang());
 }
 
-// The language picked in the old version, as long as this one has saved nothing.
+// The language picked in an old version, as long as this one has saved nothing.
 function oldLang() {
   for (const key of OLD_STORAGE_KEYS) {
     try {
@@ -300,9 +374,11 @@ export function init(options = {}) {
     storage = undefined;
   }
   lastRecord = null;
-  state = freshState(oldLang());
+  const previous = previousRecord();
+  state = previous ?? freshState(oldLang());
   refresh();
   memoryOnly = !storage;
+  if (previous && lastRecord === null) update(() => {}); // from here on both phones share the same copy
   if (!state.sharedChatSeeded) update(() => {
     if (state.sharedChatSeeded) return false;
     const app = SHARED_APPLICATION;
@@ -580,25 +656,24 @@ function isOpen(ann, today) {
 }
 
 function announcementItem(ann, today) {
-  const { id, brandId, photo, types, platform, min, budget, title, desc } = ann;
+  const { id, brandId, photo, types, platform, min, gives, budget, perk, title, desc, createdAt } = ann;
   return {
-    id, brand: brandById(brandId), photo, types: [...types], platform, min, budget,
-    deadline: deadlineFor(ann, today), title: copy(title), desc: copy(desc),
+    id, brand: brandById(brandId), photo, types: [...types], platform, min, gives: [...gives], budget,
+    perk: perk === undefined ? null : copy(perk),
+    deadline: deadlineFor(ann, today), title: copy(title), desc: copy(desc), at: createdAt,
     open: isOpen(ann, today), own: brandId === state.brandId,
   };
 }
 
-function announcementTime(ann, today) {
-  return ann.createdAt ?? +offsetDate(today, -ann.createdAgo);
-}
+const newestFirst = (a, b) => b.createdAt - a.createdAt;
 
-export function announcements({ type, platform, minBudget, maxNeed, onlyFit } = {}) {
+export function announcements({ type, platform, give, minBudget, maxNeed, onlyFit } = {}) {
   const today = offsetDate(clock(), 0);
   return state.announcements.filter(ann => isOpen(ann, today)
     && (!type || ann.types.includes(type)) && (!platform || ann.platform === platform)
-    && (minBudget == null || ann.budget >= minBudget) && (maxNeed == null || ann.min <= maxNeed)
+    && (!give || ann.gives.includes(give)) && (minBudget == null || ann.budget >= minBudget) && (maxNeed == null || ann.min <= maxNeed)
     && (!onlyFit || fitFor(ann, today).state === 'yes'))
-    .sort((a, b) => announcementTime(b, today) - announcementTime(a, today))
+    .sort(newestFirst)
     .map(ann => announcementItem(ann, today));
 }
 
@@ -610,7 +685,7 @@ export function announcement(id) {
 export function myAnnouncements() {
   const today = offsetDate(clock(), 0);
   return state.announcements.filter(ann => ann.brandId === state.brandId)
-    .sort((a, b) => announcementTime(b, today) - announcementTime(a, today))
+    .sort(newestFirst)
     .map(ann => {
       const counts = { total: 0, waiting: 0, accepted: 0, declined: 0, unseen: 0 };
       for (const app of state.applications) {
@@ -623,16 +698,17 @@ export function myAnnouncements() {
     });
 }
 
-export function addAnnouncement({ types, platform, min, title, desc, photo, budget, deadline }) {
+export function addAnnouncement({ types, platform, min, title, desc, photo, gives, budget, perk, deadline }) {
   return update(() => {
     const picked = pickedTypes(types);
     if (!hasMembership() || !picked.length || !PLATFORMS.includes(platform) || !PHOTOS.includes(photo)
-      || !isCount(min) || !Number.isFinite(budget) || typeof title !== 'string' || typeof desc !== 'string'
-      || hasContact(title) || hasContact(desc) || !parseDate(deadline)) return false;
+      || !isCount(min) || typeof title !== 'string' || typeof desc !== 'string' || !validReward({ gives, budget, perk })
+      || hasContact(title) || hasContact(desc) || hasContact(perk) || !parseDate(deadline)) return false;
     const id = newId('ann', state.announcements);
     state.announcements.unshift({
-      id, brandId: state.brandId, types: picked, platform, min, title, desc, photo, budget, deadline,
-      createdAt: +new Date(clock()), closed: false,
+      id, brandId: state.brandId, types: picked, platform, min, title, desc, photo,
+      gives: GIVES.filter(give => gives.includes(give)), budget, perk, deadline,
+      createdAt: +new Date(clock()), notify: true, closed: false,
     });
     return id;
   }) || null;
@@ -816,6 +892,147 @@ export function clearDraft(name) {
   });
 }
 
+function seenNotices(influencerId = state.influencerId) {
+  return state.notices[influencerId] ?? { read: [], shown: [] };
+}
+
+function markNotices(list, ids) {
+  const seen = copy(seenNotices());
+  const fresh = ids.filter(id => !seen[list].includes(id));
+  if (!state.influencerId || !fresh.length) return false;
+  seen[list].push(...fresh);
+  state.notices[state.influencerId] = seen;
+  return true;
+}
+
+function noticeRows() {
+  return state.announcements.filter(ann => ann.notify).sort(newestFirst);
+}
+
+// Every announcement that is posted reaches every influencer, whatever the topics are.
+export function notices() {
+  const today = offsetDate(clock(), 0);
+  const { read } = seenNotices();
+  return noticeRows().map(ann => ({ announcement: announcementItem(ann, today), read: read.includes(ann.id) }));
+}
+
+export function unreadNotices() {
+  const { read } = seenNotices();
+  return noticeRows().filter(ann => !read.includes(ann.id)).length;
+}
+
+export function markNoticeRead(annId) {
+  update(() => Boolean(search(state.announcements, annId)?.notify) && markNotices('read', [annId]));
+}
+
+export function markAllNoticesRead() {
+  update(() => markNotices('read', noticeRows().map(ann => ann.id)));
+}
+
+// The newest announcement this influencer has not been told about yet; the older ones count as told.
+export function takeNotice() {
+  const today = offsetDate(clock(), 0);
+  const { read, shown } = seenNotices();
+  // The examples are in the list from the start, without an arrival of their own.
+  const waiting = noticeRows().filter(ann => ann.deadlineIn === undefined && !shown.includes(ann.id));
+  if (!state.influencerId || !waiting.length) return null;
+  update(() => markNotices('shown', waiting.map(ann => ann.id)));
+  const newest = waiting.find(ann => !read.includes(ann.id) && isOpen(ann, today));
+  return newest ? announcementItem(newest, today) : null;
+}
+
+function postItem({ ownerId, forBrand, ...post }) {
+  return {
+    ...copy(post),
+    owner: post.role === 'brand' ? brandById(ownerId) : influencerById(ownerId),
+    forBrand: forBrand ? brandById(forBrand) : null,
+  };
+}
+
+export function posts({ role, ownerId } = {}) {
+  return state.posts.filter(post => !role || (post.role === role && post.ownerId === ownerId))
+    .sort(newestFirst).map(postItem);
+}
+
+export function post(id) {
+  const found = search(state.posts, id);
+  return found ? postItem(found) : null;
+}
+
+export function isOwnAccount(role) {
+  return role === 'brand' ? state.brandId !== null && state.brandId === state.ownBrandId
+    : state.influencerId !== null && state.influencerId === state.ownInfluencerId;
+}
+
+// Whether this side may delete it: only what the own account shared.
+export function ownsPost(role, id) {
+  const found = search(state.posts, id);
+  return Boolean(found && found.role === role && isOwnAccount(role) && found.ownerId === openAccount(role));
+}
+
+// The photo or video is kept like the files of a conversation. Answers with an error key, or null.
+export async function sharePost(role, { text, forBrand, forName, ratio }, blob) {
+  if (hasContact(text) || hasContact(forName)) return 'err.contact';
+  if ([...text].length > MAX_POST_TEXT || [...forName ?? ''].length > 60) return 'err.long';
+  if (!blob.size) return 'chat.emptyFile';
+  if (blob.size > MAX_FILE_BYTES) return 'chat.tooBig';
+  const ownerId = openAccount(role);
+  const { round } = state;
+  const canShare = () => state.round === round && isOwnAccount(role) && openAccount(role) === ownerId;
+
+  const share = async () => {
+    sync();
+    if (!canShare()) return 'chat.fileFailed';
+    const fileId = `post-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
+    await saveFiles([[fileId, blob]]);
+    const saved = update(() => {
+      if (!canShare()) return false;
+      state.posts.unshift({
+        id: newId('post', state.posts), role, ownerId, createdAt: +clock(), text,
+        ...(search(state.brands, forBrand) ? { forBrand } : {}), ...(forName ? { forName } : {}),
+        file: { id: fileId, type: blob.type }, ratio,
+      });
+      return true;
+    }, { requireSave: true });
+    if (saved === true) return null;
+    await removeFiles([fileId]);
+    return saved === false ? 'chat.fileFailed' : 'err.notSaved';
+  };
+
+  try {
+    return await withChatWrite(share);
+  } catch (error) {
+    return error?.name === 'QuotaExceededError' ? 'chat.fileQuota' : 'chat.fileFailed';
+  }
+}
+
+export function deletePost(role, id) {
+  return withChatWrite(async () => {
+    let fileId;
+    const deleted = update(() => {
+      if (!ownsPost(role, id)) return false;
+      fileId = search(state.posts, id).file?.id;
+      state.posts = state.posts.filter(item => item.id !== id);
+      return true;
+    });
+    if (deleted && fileId) await removeFiles([fileId]);
+    return deleted;
+  });
+}
+
+// The city of an example in every language. What a visitor typed stays as it is.
+export function cityNames({ id, city }) {
+  return (SAMPLE_CITIES.get(id) === city && CITY_NAMES[city]) || city;
+}
+
+// Everybody who has joined. A brand joins with its membership.
+export function people() {
+  return [
+    ...state.influencers.map(person => ({ role: 'influencer', person: copy(person) })),
+    ...state.brands.filter(brand => brand.plan).map(person => ({ role: 'brand', person: copy(person) })),
+  ].sort((a, b) => a.person.name.localeCompare(b.person.name, state.settings.lang));
+}
+
 function openAccount(role) {
   return role === 'brand' ? state.brandId : state.influencerId;
 }
@@ -955,6 +1172,9 @@ export async function sendChat(role, id, draft, blobs) {
 export function restart() {
   return withChatWrite(async () => {
     update(() => { state = { ...freshState(state.settings.lang), round: state.round + 1 }; });
+    try {
+      storage?.removeItem(PREVIOUS_KEY);
+    } catch { /* The record that counts is the new one. */ }
     if (!windowSource || !globalThis.indexedDB) return true;
     try {
       await clearFiles();

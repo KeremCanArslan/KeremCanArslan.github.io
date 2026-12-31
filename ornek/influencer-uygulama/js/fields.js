@@ -20,7 +20,7 @@ const LINK_ATTRS = {
   enterkeyhint: 'next',
 };
 
-function loadImage(url) {
+export function loadImage(url) {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);

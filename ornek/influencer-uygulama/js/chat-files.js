@@ -1,5 +1,7 @@
 export const MAX_FILES = 5;
 export const MAX_FILE_BYTES = 100_000_000;
+export const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp']);
+export const VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime']);
 
 const DB_NAME = 'briefina-demo-v3-files';
 const STORE = 'files';

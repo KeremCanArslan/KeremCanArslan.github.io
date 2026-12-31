@@ -1,8 +1,8 @@
-import { APP_NAME } from './config.js';
-import { t, tn } from './i18n.js';
+import { APP_NAME, OWN_PAGE } from './config.js';
+import { pick, t, tn } from './i18n.js';
 import * as store from './store.js';
 import { icon } from './icons.js';
-import { el } from './ui.js';
+import { avatarEl, el } from './ui.js';
 import { renderSheetContent } from './sheets.js';
 import { mountStage } from './stage.js';
 import { renderChat, renderMessages } from './screens/chat.js';
@@ -13,10 +13,13 @@ import {
 } from './screens/brand.js';
 import { isPostStep1Valid, isPostStep2Valid, postDraftKey, renderPostStep } from './screens/post.js';
 import {
-  clearInfluencerUiState, isInfJoinStep1Valid, renderInfApplications, renderInfBrand, renderInfDetail,
+  clearInfluencerUiState, isInfJoinStep1Valid, renderAnnouncement, renderInfApplications,
   renderInfFind, renderInfJoinStep1, renderInfJoinStep2, renderInfProfile, renderInfProfileEdit,
   renderInfSent,
 } from './screens/influencer.js';
+import {
+  clearSocialUiState, renderHome, renderNotices, renderPerson, renderPost, renderSearch, renderShare,
+} from './screens/social.js';
 
 store.init();
 
@@ -25,6 +28,8 @@ const params = new URLSearchParams(location.search);
 const viewParam = params.get('view'); // 'app' | 'brand' | 'influencer' | null
 
 const TAB_ROOTS = new Set([
+  '/brand/home',
+  '/influencer/home',
   '/brand/mine',
   '/brand/account',
   '/brand/messages',
@@ -70,6 +75,7 @@ function safeDecode(text) {
   }
 }
 
+const JOIN_INFLUENCER = /^\/influencer\/join(?:\/2)?$/;
 const CHAT_PATH = /^\/(brand|influencer)\/chat(?:\/(.*))?$/;
 
 // Safari pans the visual viewport over the app when its on-screen keyboard opens.
@@ -81,9 +87,9 @@ if (navigator.maxTouchPoints > 0 && CSS.supports('-webkit-touch-callout', 'none'
 function mountPhoneApp(container, lockedRole) {
   const isLocked = Boolean(lockedRole);
   const defaultPath = lockedRole === 'brand'
-    ? '/brand/mine'
+    ? '/brand/home'
     : lockedRole === 'influencer'
-      ? '/influencer/find'
+      ? '/influencer/home'
       : '/';
 
   // Locked phones always need an account. Returns true when one had to be opened.
@@ -141,6 +147,7 @@ function mountPhoneApp(container, lockedRole) {
     'aria-live': 'polite',
     'aria-atomic': 'true',
   });
+  const noticeHost = el('div', { class: 'notice-host', role: 'status', 'aria-live': 'polite' });
   const dialogEl = el('dialog', { class: 'sheet' });
 
   const shell = el('div', { class: 'app-shell' }, [
@@ -150,6 +157,7 @@ function mountPhoneApp(container, lockedRole) {
     dockSlot,
     tabBarSlot,
     toastHost,
+    noticeHost,
     dialogEl,
   ]);
   container.replaceChildren(shell);
@@ -309,18 +317,112 @@ function mountPhoneApp(container, lockedRole) {
     startToastTimer();
   };
 
+  const releaseStoreEvents = () => {
+    suppressStoreEvents--;
+    // A silent write also reads the newest record: what another window added still has to be drawn.
+    if (suppressStoreEvents === 0 && missedExternalChange) {
+      missedExternalChange = false;
+      queueMicrotask(() => onStoreChange(true));
+    }
+  };
+
   const silentStore = (fn) => {
     suppressStoreEvents++;
     try {
       return fn();
     } finally {
-      suppressStoreEvents--;
-      // A silent write also reads the newest record: what another window added still has to be drawn.
-      if (suppressStoreEvents === 0 && missedExternalChange) {
-        missedExternalChange = false;
-        queueMicrotask(() => onStoreChange(true));
-      }
+      releaseStoreEvents();
     }
+  };
+
+  // For a change that takes a moment and moves on by itself when it is done.
+  const quietly = async (fn) => {
+    suppressStoreEvents++;
+    try {
+      return await fn();
+    } finally {
+      releaseStoreEvents();
+    }
+  };
+
+  // A new announcement comes down from the top like the notifications of the phone. It never takes the focus.
+  let noticeTimer = null;
+  const hideNotice = () => {
+    clearTimeout(noticeTimer);
+    noticeTimer = null;
+    noticeHost.replaceChildren();
+  };
+  const checkNotice = () => {
+    if (activeRoleForPath(currentPath || '') !== 'influencer') {
+      hideNotice();
+      return;
+    }
+    if (document.querySelector('dialog[open]')) {
+      // It would lie behind the sheet.
+      if (!noticeTimer) noticeTimer = setTimeout(() => { noticeTimer = null; checkNotice(); }, 1000);
+      return;
+    }
+    const ann = silentStore(store.takeNotice);
+    if (ann) showNotice(ann);
+  };
+  // Leaves the way it came.
+  const sendNoticeUp = () => {
+    const card = noticeHost.firstElementChild;
+    if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      hideNotice();
+      return;
+    }
+    card.animate({ translate: ['0 0', '0 -140%'] }, { duration: 160, easing: 'ease-out', fill: 'forwards' })
+      .addEventListener('finish', () => { if (card.isConnected) hideNotice(); });
+  };
+  const showNotice = (ann) => {
+    hideNotice();
+    let startY = null;
+    let swiped = false;
+    const card = el('div', {
+      class: 'notice',
+      onPointerdown: (e) => {
+        startY = e.clientY;
+        swiped = false;
+      },
+      onPointermove: (e) => {
+        if (startY === null) return;
+        const up = Math.min(0, e.clientY - startY);
+        if (up < -8) swiped = true;
+        card.style.transform = `translateY(${up}px)`;
+      },
+      onPointerup: (e) => {
+        if (startY !== null && e.clientY - startY < -24) sendNoticeUp();
+        else card.style.transform = '';
+        startY = null;
+      },
+      onPointercancel: () => {
+        startY = null;
+        card.style.transform = '';
+      },
+    }, [
+      el('button', {
+        type: 'button',
+        class: 'notice__open',
+        onClick: () => {
+          if (swiped) return;
+          hideNotice();
+          document.activeElement?.blur();
+          navigate(`/influencer/a/${encodeURIComponent(ann.id)}`);
+        },
+      }, [
+        avatarEl(ann.brand, { pink: true }),
+        el('span', { class: 'notice__copy' }, [
+          el('span', { class: 'notice__text', text: t('notice.text', { brand: ann.brand.name }) }),
+          el('span', { class: 'notice__title', text: pick(ann.title) }),
+        ]),
+      ]),
+      el('button', {
+        type: 'button', class: 'icon-btn', 'aria-label': t('common.close'), onClick: hideNotice,
+      }, icon('close', 18)),
+    ]);
+    noticeHost.append(card);
+    noticeTimer = setTimeout(sendNoticeUp, 5000);
   };
 
   const saveCurrentScroll = () => {
@@ -409,8 +511,15 @@ function mountPhoneApp(container, lockedRole) {
     else navigate(path, null, { replace: true });
   };
 
+  // What was just shared is the first thing on the home screens.
+  const homeFromTop = () => {
+    scrollByTabRoot.delete('/brand/home');
+    scrollByTabRoot.delete('/influencer/home');
+  };
+
   // After saving, the visitor's own page opens at its top, where the change shows.
   const returnAfterSave = (path) => {
+    homeFromTop();
     if (TAB_ROOTS.has(path)) {
       scrollByTabRoot.delete(path);
       if (previousHash() === buildHash(path, null)) {
@@ -512,6 +621,8 @@ function mountPhoneApp(container, lockedRole) {
     internalStack.length = 0;
     clearBrandUiState();
     clearInfluencerUiState();
+    clearSocialUiState();
+    hideNotice();
     scrollByTabRoot.clear();
     scrollByIdx.clear();
     silentStore(ensureLockedAccount);
@@ -575,6 +686,7 @@ function mountPhoneApp(container, lockedRole) {
   // Compared with clientHeight: innerHeight loses what Safari scrolled the page up for the keyboard.
   const viewport = window.visualViewport;
   const syncVisibleArea = () => {
+    noticeHost.style.setProperty('--notice-top', `${viewport?.offsetTop ?? 0}px`);
     const overlay = viewport && Math.abs(viewport.scale - 1) < 0.01
       && viewport.height < document.documentElement.clientHeight - 1;
     if (overlay && currentScreen?.chat) {
@@ -653,6 +765,7 @@ function mountPhoneApp(container, lockedRole) {
     showToast,
     holdTaps,
     silentStore,
+    quietly,
     writeDraft(name, obj) {
       silentStore(() => store.setDraft(name, obj));
     },
@@ -667,6 +780,9 @@ function mountPhoneApp(container, lockedRole) {
       }
     },
     enterRole,
+    activeRole() {
+      return activeRoleForPath(currentPath || '');
+    },
     getFilters() {
       return filters;
     },
@@ -684,6 +800,7 @@ function mountPhoneApp(container, lockedRole) {
       return m ? safeDecode(m[1]) : null;
     },
     markJustPosted() {
+      homeFromTop();
       justPosted = true;
     },
     clearJustPosted() {
@@ -715,11 +832,11 @@ function mountPhoneApp(container, lockedRole) {
       silentStore(() => store.returnToOwnBrand());
       if (!store.getBrand()) navigate('/brand/join');
       else if (!store.hasMembership()) navigate('/brand/join/plan');
-      else navigate('/brand/mine');
+      else navigate('/brand/home');
     } else {
       silentStore(() => store.returnToOwnInfluencer());
       if (!store.getInfluencer()) navigate('/influencer/join');
-      else navigate('/influencer/find');
+      else navigate('/influencer/home');
     }
   }
 
@@ -833,17 +950,16 @@ function mountPhoneApp(container, lockedRole) {
       iconName: 'messages', badge: unread, badgeLabel: tn('chat.unread', unread) };
     const items = mode === 'brand'
       ? [
-        { key: 'mine', path: '/brand/mine', label: t('tab.mine'), iconName: 'announcements', badge: unseenB, badgeLabel: tn('hint.newApp', unseenB) },
-        { key: 'post', path: '/brand/new/1', label: t('tab.post'), iconName: 'post', badge: 0, badgeLabel: null },
-        { key: 'account', path: '/brand/account', label: t('tab.account'), iconName: 'user', badge: 0, badgeLabel: null },
+        { key: 'announcements', path: '/brand/mine', label: t('tab.announcements'), iconName: 'announcements', badge: unseenB, badgeLabel: tn('hint.newApp', unseenB) },
         messages,
+        { key: 'profile', path: '/brand/account', label: t('tab.profile'), iconName: 'user', badge: 0, badgeLabel: null },
       ]
       : [
-        { key: 'find', path: '/influencer/find', label: t('tab.announcements'), iconName: 'announcements', badge: 0, badgeLabel: null },
-        { key: 'applications', path: '/influencer/applications', label: t('tab.applications'), iconName: 'applications', badge: unseenI, badgeLabel: tn('hint.newAnswer', unseenI) },
-        { key: 'profile', path: '/influencer/profile', label: t('tab.profile'), iconName: 'user', badge: 0, badgeLabel: null },
+        { key: 'announcements', path: '/influencer/find', label: t('tab.announcements'), iconName: 'announcements', badge: unseenI, badgeLabel: tn('hint.newAnswer', unseenI) },
         messages,
+        { key: 'profile', path: '/influencer/profile', label: t('tab.profile'), iconName: 'user', badge: 0, badgeLabel: null },
       ];
+    items.unshift({ key: 'home', path: `/${mode}/home`, label: t('tab.home'), iconName: 'home', badge: 0, badgeLabel: null });
 
     const nav = el('nav', { class: 'tab-bar', 'aria-label': APP_NAME }, items.map(item => {
       const isCurrent = currentScreen.activeTab === item.key;
@@ -853,7 +969,6 @@ function mountPhoneApp(container, lockedRole) {
         'aria-current': isCurrent ? 'page' : null,
         onClick: (e) => {
           e.preventDefault();
-          if (item.key === 'post') justPosted = false;
           navigate(item.path);
         },
       }, [
@@ -882,9 +997,13 @@ function mountPhoneApp(container, lockedRole) {
     const chat = CHAT_PATH.exec(path);
     if (chat && lockedRole && chat[1] !== lockedRole) return `/${lockedRole}/messages`;
     if (chat && !store.hasChat(chat[1], safeDecode(chat[2] || ''))) return `/${chat[1]}/messages`;
-    if (lockedRole === 'brand' && !path.startsWith('/brand')) return '/brand/mine';
-    if (lockedRole === 'influencer' && !path.startsWith('/influencer')) return '/influencer/find';
+    if (lockedRole && !path.startsWith(`/${lockedRole}`)) return `/${lockedRole}/home`;
     if (safeDecode(path) === null) return null; // shown as "not found"
+
+    // Whoever has an account gets no empty form again: it would only make a second one.
+    if (path === '/brand/join' && store.getOwnBrand()?.plan) return '/brand/account';
+    if (path === '/brand/join/plan' && store.hasMembership()) return '/brand/account';
+    if (JOIN_INFLUENCER.test(path) && store.getOwnInfluencer()) return '/influencer/home';
 
     if (path === '/brand/join/plan') {
       if (!store.getBrand()) return '/brand/join';
@@ -920,6 +1039,9 @@ function mountPhoneApp(container, lockedRole) {
     let m = /^\/brand\/(?:a|posted)\/([^/]+)$/.exec(path);
     if (m && store.announcement(safeDecode(m[1]))?.own === false) return '/brand/mine';
 
+    m = /^\/brand\/ann\/([^/]+)$/.exec(path);
+    if (m && store.announcement(safeDecode(m[1]))?.own) return `/brand/a/${m[1]}`;
+
     m = /^\/brand\/a\/([^/]+)\/p\/([^/]+)$/.exec(path);
     if (m) {
       const annId = safeDecode(m[1]);
@@ -927,8 +1049,20 @@ function mountPhoneApp(container, lockedRole) {
       if (!store.applicationsFor(annId).some(app => app.id === safeDecode(m[2]))) return `/brand/a/${m[1]}`;
     }
 
-    m = /^\/influencer\/brand\/([^/]+)$/.exec(path);
-    if (m && !store.brandById(safeDecode(m[1]))) return '/influencer/find';
+    m = /^\/(brand|influencer)\/(brand|influencer)\/([^/]+)$/.exec(path);
+    if (m && !(m[2] === 'brand' ? store.brandById : store.influencerById)(safeDecode(m[3]))) return `/${m[1]}/home`;
+
+    // Deleted, here or on the other phone: on to the screen it was opened from.
+    m = /^\/(brand|influencer)\/post\/([^/]+)$/.exec(path);
+    if (m && !store.post(safeDecode(m[2]))) {
+      const wasOwn = currentScreen?.activeTab === 'profile';
+      const usual = wasOwn ? OWN_PAGE[m[1]] : `/${m[1]}/home`;
+      const before = parseHash(previousHash(), usual).path;
+      return before === path ? usual : before;
+    }
+
+    m = /^\/(brand|influencer)\/share$/.exec(path);
+    if (m && !store.isOwnAccount(m[1])) return OWN_PAGE[m[1]];
 
     m = /^\/influencer\/sent\/([^/]+)$/.exec(path);
     if (m) {
@@ -943,18 +1077,29 @@ function mountPhoneApp(container, lockedRole) {
   const matchScreen = (path, query, isFreshVisit) => {
     if (safeDecode(path) === null) return renderNotFound(ctx);
     if (path === '/') return renderWelcome(ctx);
+    let m = /^\/(brand|influencer)\/(home|search|share)$/.exec(path);
+    if (m) return { home: renderHome, search: renderSearch, share: renderShare }[m[2]](ctx, m[1]);
+    m = /^\/(brand|influencer)\/(brand|influencer)\/([^/]+)$/.exec(path);
+    if (m) return renderPerson(ctx, m[1], m[2], decodeURIComponent(m[3])) || renderNotFound(ctx);
+    m = /^\/(brand|influencer)\/post\/([^/]+)$/.exec(path);
+    if (m) return renderPost(ctx, m[1], decodeURIComponent(m[2])) || renderNotFound(ctx);
+    if (path === '/influencer/notifications') return renderNotices(ctx);
+
     if (path === '/brand/messages') return renderMessages(ctx, 'brand');
     if (path === '/influencer/messages') return renderMessages(ctx, 'influencer');
     if (path === '/brand/join') return renderBrandJoin(ctx, { edit: false });
     if (path === '/brand/account/edit') return renderBrandJoin(ctx, { edit: true });
-    if (path === '/brand/join/plan') return renderBrandPlan(ctx, { isFreshVisit });
+    if (path === '/brand/join/plan' || path === '/brand/account/plan') return renderBrandPlan(ctx, { isFreshVisit });
     if (path === '/brand/mine') return renderBrandMine(ctx);
     if (path === '/brand/new/1') return renderPostStep(ctx, 1);
     if (path === '/brand/new/2') return renderPostStep(ctx, 2);
     if (path === '/brand/new/3') return renderPostStep(ctx, 3);
     if (path === '/brand/account') return renderBrandAccount(ctx);
 
-    let m = /^\/brand\/posted\/([^/]+)$/.exec(path);
+    m = /^\/brand\/ann\/([^/]+)$/.exec(path);
+    if (m) return renderAnnouncement(ctx, decodeURIComponent(m[1]), 'brand') || renderNotFound(ctx);
+
+    m = /^\/brand\/posted\/([^/]+)$/.exec(path);
     if (m) return renderBrandPosted(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
 
     m = /^\/brand\/a\/([^/]+)\/p\/([^/]+)$/.exec(path);
@@ -973,11 +1118,8 @@ function mountPhoneApp(container, lockedRole) {
     if (path === '/influencer/profile') return renderInfProfile(ctx);
     if (path === '/influencer/profile/edit') return renderInfProfileEdit(ctx, query.get('return'));
 
-    m = /^\/influencer\/brand\/([^/]+)$/.exec(path);
-    if (m) return renderInfBrand(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
-
     m = /^\/influencer\/a\/([^/]+)$/.exec(path);
-    if (m) return renderInfDetail(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
+    if (m) return renderAnnouncement(ctx, decodeURIComponent(m[1]), 'influencer') || renderNotFound(ctx);
 
     m = /^\/influencer\/sent\/([^/]+)$/.exec(path);
     if (m) return renderInfSent(ctx, decodeURIComponent(m[1])) || renderNotFound(ctx);
@@ -1136,12 +1278,15 @@ function mountPhoneApp(container, lockedRole) {
     const redirect = applyGuards(path);
     if (redirect) {
       const target = buildHash(redirect, null);
+      const isJoin = path === '/brand/join' || JOIN_INFLUENCER.test(path);
+      const isHere = isJoin && redirect === currentPath;
+      replaceEntry(target, false);
       // Going back to a screen that now leads to the one before it: skip it instead of listing that one twice.
-      if (direction === 'back' && previousHash() === target) {
+      // The same for a finished sign-up form that leads to where the visitor just was.
+      if (direction === 'back' && (previousHash() === target || isHere)) {
         goBack(redirect);
         return;
       }
-      replaceEntry(target, false);
       handleRoute({ direction: 'replace', force, focusHeading });
       return;
     }
@@ -1186,6 +1331,7 @@ function mountPhoneApp(container, lockedRole) {
     syncSheet(query);
     if (!isLocked) currentScreen?.syncPhoto?.(restorePhoto ? history.state?.briefinaPhoto : null);
     currentScreen?.markRead?.();
+    checkNotice();
   };
 
   function onStoreChange(external) {
@@ -1244,7 +1390,10 @@ function mountPhoneApp(container, lockedRole) {
       return;
     }
 
-    if (currentScreen?.isForm) {
+    // Somebody types on the other phone: a feed that would look the same stays, and its video plays on.
+    const isSame = currentScreen?.isFeed
+      && matchScreen(currentPath, currentQuery, false).content.outerHTML === currentScreen.content.outerHTML;
+    if (currentScreen?.isForm || isSame) {
       renderBars();
     } else {
       renderScreen(currentPath, currentQuery, {
@@ -1310,6 +1459,12 @@ function mountPhoneApp(container, lockedRole) {
   window.addEventListener('hashchange', onHashChange);
   window.addEventListener('message', onMessage);
   const unsub = store.subscribe(onStoreChange);
+  // Marking it as shown is a write of its own: another window finishes saving first, or its last change is lost.
+  let noticeCheck = null;
+  const unsubNotice = store.subscribe(() => {
+    clearTimeout(noticeCheck);
+    noticeCheck = setTimeout(checkNotice, 200);
+  });
   const unsubSaveFailed = store.onSaveFailed(() => showToast(t('err.notSaved')));
 
   handleRoute({ direction: 'replace', restorePhoto: false });
@@ -1332,6 +1487,9 @@ function mountPhoneApp(container, lockedRole) {
     document.removeEventListener('pointerdown', onMouseMove, true);
     for (const type of tapEvents) document.removeEventListener(type, onTouchPointer);
     unsub();
+    unsubNotice();
+    clearTimeout(noticeCheck);
+    hideNotice();
     unsubSaveFailed();
   };
 }

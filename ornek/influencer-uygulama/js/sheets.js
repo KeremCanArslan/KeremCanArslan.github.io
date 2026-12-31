@@ -1,9 +1,10 @@
-import { PLATFORMS, TYPES } from './config.js';
+import { GIVES, PLATFORMS, TYPES } from './config.js';
 import { followers, langName, LANGS, money, t, tn } from './i18n.js';
 import * as store from './store.js';
 import * as validate from './validate.js';
 import { icon } from './icons.js';
 import { el, fitInfo, setFieldError } from './ui.js';
+import { rewardEl } from './cards.js';
 
 const BUDGET_CHOICES = [null, 300, 500, 1000];
 const NEED_CHOICES = [null, 10000, 25000, 50000];
@@ -157,6 +158,13 @@ export function renderSheetContent(dialog, sheetName, query, ctx) {
       val => { draft.platform = val; },
     );
 
+    const giveGroup = makeChoiceGroup(
+      t('give.get'),
+      [{ value: null, label: t('find.any') }, ...GIVES.map(k => ({ value: k, label: t(`give.${k}`) }))],
+      draft.give ?? null,
+      val => { draft.give = val; },
+    );
+
     const budgetGroup = makeChoiceGroup(
       t('find.minBudget'),
       BUDGET_CHOICES.map(v => ({ value: v, label: v == null ? t('find.any') : money(v) })),
@@ -194,6 +202,7 @@ export function renderSheetContent(dialog, sheetName, query, ctx) {
       el('div', { class: 'sheet__body' }, [
         typeGroup.node,
         platformGroup.node,
+        giveGroup.node,
         budgetGroup.node,
         needGroup.node,
         onlyFitRow,
@@ -207,11 +216,13 @@ export function renderSheetContent(dialog, sheetName, query, ctx) {
           onClick: () => {
             draft.type = null;
             draft.platform = null;
+            draft.give = null;
             draft.minBudget = null;
             draft.maxNeed = null;
             draft.onlyFit = false;
             typeGroup.reset(null);
             platformGroup.reset(null);
+            giveGroup.reset(null);
             budgetGroup.reset(null);
             needGroup.reset(null);
             fitCheckbox.checked = false;
@@ -294,6 +305,7 @@ export function renderSheetContent(dialog, sheetName, query, ctx) {
       },
     }, [
       el('div', { class: 'sheet__body' }, [
+        rewardEl(ann),
         el('div', { class: 'field' }, [
           el('div', { class: 'field__head' }, [
             el('label', { class: 'field__label', for: noteId, text: t('apply.note') }),
@@ -310,6 +322,47 @@ export function renderSheetContent(dialog, sheetName, query, ctx) {
     ]);
 
     dialog.append(head(t('apply.title', { brand: ann.brand.name })), form);
+    return true;
+  }
+
+  if (sheetName === 'delete') {
+    const id = query.get('id');
+    const role = ctx.activeRole();
+    if (!store.ownsPost(role, id)) return false;
+
+    let busy = false;
+    dialog.append(
+      head(t('posts.deleteTitle')),
+      el('div', { class: 'sheet__body' }, [
+        el('p', { class: 'body-copy', text: t('posts.deleteText') }),
+      ]),
+      el('div', { class: 'sheet__foot' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn btn--primary',
+          text: t('posts.delete'),
+          onClick: async () => {
+            if (busy) return;
+            busy = true;
+            ctx.holdTaps();
+            let message = 'posts.deleted';
+            try {
+              await ctx.quietly(() => store.deletePost(role, id));
+            } catch {
+              message = 'posts.cleanupFailed';
+            }
+            ctx.showToast(t(message), { persistNextNav: true });
+            ctx.closeSheet(); // the page of the post is gone as well: it leads on to the screen before it
+          },
+        }),
+        el('button', {
+          type: 'button',
+          class: 'btn btn--secondary',
+          text: t('common.cancel'),
+          onClick: () => ctx.closeSheet(),
+        }),
+      ]),
+    );
     return true;
   }
 

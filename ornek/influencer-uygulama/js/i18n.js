@@ -1,5 +1,5 @@
 import { CURRENCY, MESSAGES } from './config.js';
-import { getSettings } from './store.js';
+import { cityNames, getSettings } from './store.js';
 
 export const LANGS = Object.keys(MESSAGES);
 
@@ -33,6 +33,10 @@ export function tn(key, n, vars = {}) {
 export function pick(value) {
   if (typeof value === 'string') return value;
   return value?.[getSettings().lang] ?? value?.en ?? '';
+}
+
+export function cityName(person) {
+  return pick(cityNames(person));
 }
 
 function locale() {
@@ -78,6 +82,19 @@ export function day(date) {
   const options = { day: 'numeric', month: 'short' };
   if (date.getFullYear() !== new Date().getFullYear()) options.year = 'numeric';
   return new Intl.DateTimeFormat(locale(), options).format(date);
+}
+
+// How long ago: hours on the first day, then days, then the date.
+export function ago(value) {
+  const format = new Intl.RelativeTimeFormat(locale(), {
+    numeric: 'auto', style: getSettings().lang === 'en' ? 'narrow' : 'short', // short French is "il y a 2 h", narrow "-2 h"
+  });
+  const minutes = Math.max(0, Math.floor((Date.now() - value) / 60_000));
+  if (minutes < 1) return format.format(0, 'second');
+  if (minutes < 60) return format.format(-minutes, 'minute');
+  if (minutes < 24 * 60) return format.format(-Math.floor(minutes / 60), 'hour');
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(value).setHours(0, 0, 0, 0)) / 86_400_000);
+  return days < 7 ? format.format(-days, 'day') : day(new Date(value));
 }
 
 export function parseNumber(text) {

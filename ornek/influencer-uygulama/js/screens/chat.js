@@ -1,13 +1,11 @@
 import { hasContact, hasContactInFileName } from '../contact.js';
-import { MAX_FILES, MAX_FILE_BYTES, readFile } from '../chat-files.js';
+import { IMAGE_TYPES, MAX_FILES, MAX_FILE_BYTES, readFile, VIDEO_TYPES } from '../chat-files.js';
 import { day, number, pick, t, tn } from '../i18n.js';
 import { icon } from '../icons.js';
 import { SAMPLE_CHAT_PHOTOS } from '../sample.js';
 import * as store from '../store.js';
 import { avatarEl, el, setFieldError } from '../ui.js';
 
-const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif', 'image/bmp']);
-const VIDEO_TYPES = new Set(['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime']);
 const MAX = store.MAX_MESSAGE_CHARS;
 
 // What is picked and what is on its way in each conversation, as long as this page is open:
@@ -61,14 +59,14 @@ function sizeLabel(size) {
   }).format(size / divisor);
 }
 
-function routeLink(ctx, path, attrs, children) {
+export function routeLink(ctx, path, attrs, children) {
   return el('a', {
     ...attrs,
     href: `#${path}`,
     onClick: (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      if (document.activeElement?.matches('textarea')) document.activeElement.blur();
+      if (document.activeElement?.matches('textarea, input')) document.activeElement.blur();
       ctx.navigate(path);
     },
   }, children);

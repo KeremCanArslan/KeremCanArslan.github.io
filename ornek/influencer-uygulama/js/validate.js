@@ -43,7 +43,16 @@ export function note(value) {
 
 export function budget(value) {
   const amount = typeof value === 'number' ? value : parseNumber(value);
+  if (amount === 0) return 'err.budgetZero';
   return amount >= 1 && amount <= 1000000 ? null : 'err.budget';
+}
+
+export function perk(value) {
+  return lengthError(value, 2, 100, 'err.name');
+}
+
+export function postText(value) {
+  return value.trim() ? lengthError(value, 1, 200) : null;
 }
 
 export function followers(value) {

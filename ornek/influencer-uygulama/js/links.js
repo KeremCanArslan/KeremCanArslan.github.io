@@ -104,6 +104,11 @@ export function profileLink(platform, value) {
   return { url: `${home}${at}${name}` };
 }
 
+// "zz_fake" of a saved address. A channel number is no name.
+export function profileName(url) {
+  return url.includes('/channel/') ? '' : url.slice(url.lastIndexOf('/') + 1).replace(/^@/, '');
+}
+
 // Any other site: a full https address, the scheme may be left out. { url } or { error }.
 export function webLink(value) {
   const text = typeof value === 'string' ? value.trim() : '';

@@ -1,3 +1,5 @@
+// hoursAgo counts back from the moment the demo starts. Announcements with "notify" are already in the
+// influencers’ notifications.
 export const SAMPLE = {
   "brands": [
     {
@@ -80,6 +82,15 @@ export const SAMPLE = {
       "types": ["food"],
       "city": "Bologna",
       "email": "kitchen@vendri.example",
+      "sample": ["instagram", "tiktok"]
+    },
+    {
+      "id": "b10",
+      "name": "Tavorelle",
+      "avatar": "b10",
+      "types": ["food"],
+      "city": "Barcelona",
+      "email": "table@tavorelle.example",
       "sample": ["instagram", "tiktok"]
     }
   ],
@@ -197,9 +208,10 @@ export const SAMPLE = {
       "types": ["beauty"],
       "platform": "instagram",
       "min": 10000,
+      "gives": ["money", "products"],
       "budget": 800,
       "deadlineIn": 16,
-      "createdAgo": 1,
+      "hoursAgo": 50,
       "closed": false,
       "title": {
         "en": "Winter skincare launch",
@@ -210,6 +222,11 @@ export const SAMPLE = {
         "en": "Three short videos with our new night serum, filmed at home in soft light. We send the products.",
         "fr": "Trois courtes vidéos avec notre nouveau sérum de nuit, filmées chez vous en lumière douce. Nous envoyons les produits.",
         "tr": "Yeni gece serumumuzla üç kısa video. Evde, yumuşak ışıkta çekilecek. Ürünleri biz gönderiyoruz."
+      },
+      "perk": {
+        "en": "The full night serum set, yours to keep",
+        "fr": "Le coffret complet de sérums de nuit, à garder",
+        "tr": "Gece serumu setinin tamamı sizin olur"
       }
     },
     {
@@ -219,9 +236,10 @@ export const SAMPLE = {
       "types": ["food"],
       "platform": "tiktok",
       "min": 50000,
+      "gives": ["money"],
       "budget": 350,
       "deadlineIn": 9,
-      "createdAgo": 1,
+      "hoursAgo": 27,
       "closed": false,
       "title": {
         "en": "New coffee bar opening",
@@ -241,9 +259,9 @@ export const SAMPLE = {
       "types": ["fashion"],
       "platform": "instagram",
       "min": 20000,
-      "budget": 600,
+      "gives": ["products"],
       "deadlineIn": 21,
-      "createdAgo": 2,
+      "hoursAgo": 55,
       "closed": false,
       "title": {
         "en": "One bag, three outfits",
@@ -254,6 +272,11 @@ export const SAMPLE = {
         "en": "Show our green leather bag on a workday, at the weekend and in the evening. One carousel and two stories.",
         "fr": "Montrez notre sac en cuir vert au travail, le week-end et en soirée. Un carrousel et deux stories.",
         "tr": "Yeşil deri çantamızı işte, hafta sonu ve akşam gösterin. Bir kaydırmalı gönderi, iki hikâye."
+      },
+      "perk": {
+        "en": "The green leather bag, yours to keep",
+        "fr": "Le sac en cuir vert, à garder",
+        "tr": "Yeşil deri çanta sizin olur"
       }
     },
     {
@@ -263,9 +286,10 @@ export const SAMPLE = {
       "types": ["fashion", "fitness"],
       "platform": "instagram",
       "min": 15000,
+      "gives": ["money", "products"],
       "budget": 500,
       "deadlineIn": 12,
-      "createdAgo": 3,
+      "hoursAgo": 75,
       "closed": false,
       "title": {
         "en": "First ten runs in new shoes",
@@ -276,6 +300,11 @@ export const SAMPLE = {
         "en": "Run in them for two weeks, then tell people honestly how they feel. Two videos and one photo.",
         "fr": "Courez avec pendant deux semaines, puis dites franchement ce que vous en pensez. Deux vidéos et une photo.",
         "tr": "İki hafta bununla koşun, sonra nasıl olduğunu dürüstçe anlatın. İki video, bir fotoğraf."
+      },
+      "perk": {
+        "en": "The running shoes, yours to keep",
+        "fr": "Les chaussures de course, à garder",
+        "tr": "Koşu ayakkabısı sizin olur"
       }
     },
     {
@@ -285,9 +314,10 @@ export const SAMPLE = {
       "types": ["tech"],
       "platform": "youtube",
       "min": 30000,
+      "gives": ["money"],
       "budget": 1200,
       "deadlineIn": 25,
-      "createdAgo": 3,
+      "hoursAgo": 80,
       "closed": false,
       "title": {
         "en": "Headphones on a noisy commute",
@@ -303,13 +333,13 @@ export const SAMPLE = {
     {
       "id": "s6",
       "brandId": "b6",
-      "photo": "suitcase",
+      "photo": "hotelroom",
       "types": ["fashion", "travel"],
       "platform": "instagram",
       "min": 40000,
-      "budget": 1500,
+      "gives": ["stay"],
       "deadlineIn": 30,
-      "createdAgo": 4,
+      "hoursAgo": 21,
       "closed": false,
       "title": {
         "en": "A weekend by the sea",
@@ -320,6 +350,11 @@ export const SAMPLE = {
         "en": "Two nights in our small hotel with breakfast. Show the room, the walk to the beach and the morning view.",
         "fr": "Deux nuits dans notre petit hôtel, petit-déjeuner compris. Montrez la chambre, le chemin vers la plage et la vue du matin.",
         "tr": "Küçük otelimizde kahvaltı dâhil iki gece. Odayı, sahile inen yolu ve sabah manzarasını gösterin."
+      },
+      "perk": {
+        "en": "Two nights with breakfast",
+        "fr": "Deux nuits avec petit-déjeuner",
+        "tr": "Kahvaltı dâhil iki gece"
       }
     },
     {
@@ -329,9 +364,10 @@ export const SAMPLE = {
       "types": ["beauty"],
       "platform": "tiktok",
       "min": 5000,
+      "gives": ["money"],
       "budget": 450,
       "deadlineIn": 7,
-      "createdAgo": 5,
+      "hoursAgo": 122,
       "closed": false,
       "title": {
         "en": "Night cream, first impressions",
@@ -351,9 +387,9 @@ export const SAMPLE = {
       "types": ["home"],
       "platform": "instagram",
       "min": 5000,
-      "budget": 250,
+      "gives": ["products"],
       "deadlineIn": 5,
-      "createdAgo": 8,
+      "hoursAgo": 195,
       "closed": false,
       "title": {
         "en": "Warm light for small rooms",
@@ -364,6 +400,11 @@ export const SAMPLE = {
         "en": "Put our mushroom lamp in your own home and show the corner before and after.",
         "fr": "Installez notre lampe champignon chez vous et montrez le coin avant et après.",
         "tr": "Mantar lambamızı evinize koyun, köşenin önceki ve sonraki hâlini gösterin."
+      },
+      "perk": {
+        "en": "The mushroom lamp, yours to keep",
+        "fr": "La lampe champignon, à garder",
+        "tr": "Mantar lamba sizin olur"
       }
     },
     {
@@ -373,9 +414,10 @@ export const SAMPLE = {
       "types": ["home", "family"],
       "platform": "tiktok",
       "min": 5000,
+      "gives": ["money"],
       "budget": 300,
       "deadlineIn": 14,
-      "createdAgo": 6,
+      "hoursAgo": 146,
       "closed": false,
       "title": {
         "en": "Wooden blocks on a rainy Sunday",
@@ -395,9 +437,10 @@ export const SAMPLE = {
       "types": ["food"],
       "platform": "instagram",
       "min": 8000,
+      "gives": ["money"],
       "budget": 400,
       "deadlineIn": 4,
-      "createdAgo": 9,
+      "hoursAgo": 218,
       "closed": false,
       "title": {
         "en": "Fresh pasta in ten minutes",
@@ -417,9 +460,10 @@ export const SAMPLE = {
       "types": ["beauty"],
       "platform": "youtube",
       "min": 10000,
+      "gives": ["money"],
       "budget": 700,
       "deadlineIn": -3,
-      "createdAgo": 24,
+      "hoursAgo": 580,
       "closed": true,
       "title": {
         "en": "Perfume gift guide",
@@ -430,6 +474,63 @@ export const SAMPLE = {
         "en": "One video with five gift ideas. Ours is one of them.",
         "fr": "Une vidéo avec cinq idées de cadeaux, dont la nôtre.",
         "tr": "Beş hediye fikri olan tek video. Biri bizimki."
+      }
+    },
+    {
+      "id": "s12",
+      "brandId": "b6",
+      "photo": "pool",
+      "types": ["travel"],
+      "platform": "instagram",
+      "min": 15000,
+      "gives": ["money", "stay"],
+      "budget": 300,
+      "deadlineIn": 18,
+      "hoursAgo": 5,
+      "notify": true,
+      "closed": false,
+      "title": {
+        "en": "Evening light by the pool",
+        "fr": "La piscine au coucher du soleil",
+        "tr": "Havuz başında gün batımı"
+      },
+      "desc": {
+        "en": "Arrive in the afternoon and film the pool as the sun goes down. One video and three stories.",
+        "fr": "Arrivez dans l’après-midi et filmez la piscine au coucher du soleil. Une vidéo et trois stories.",
+        "tr": "Öğleden sonra gelin, gün batarken havuzu çekin. Bir video, üç hikâye."
+      },
+      "perk": {
+        "en": "One night for two with breakfast",
+        "fr": "Une nuit pour deux avec petit-déjeuner",
+        "tr": "İki kişilik bir gece, kahvaltı dâhil"
+      }
+    },
+    {
+      "id": "s13",
+      "brandId": "b10",
+      "photo": "table",
+      "types": ["food"],
+      "platform": "instagram",
+      "min": 8000,
+      "gives": ["meal"],
+      "deadlineIn": 11,
+      "hoursAgo": 2,
+      "notify": true,
+      "closed": false,
+      "title": {
+        "en": "Dinner is on us",
+        "fr": "On vous invite à dîner",
+        "tr": "Akşam yemeği bizden"
+      },
+      "desc": {
+        "en": "Come on a weekday evening, order what you like and show the room and the plates. One video and two stories.",
+        "fr": "Venez un soir de semaine, commandez ce qui vous plaît et montrez la salle et les assiettes. Une vidéo et deux stories.",
+        "tr": "Hafta içi bir akşam gelin, istediğinizi seçin, salonu ve tabakları gösterin. Bir video, iki hikâye."
+      },
+      "perk": {
+        "en": "Dinner for two, drinks included",
+        "fr": "Un dîner pour deux, boissons comprises",
+        "tr": "İçecekler dâhil iki kişilik akşam yemeği"
       }
     }
   ],
@@ -566,10 +667,203 @@ export const SAMPLE = {
         "fr": "Je filmerai la première application de la crème dans ma routine du soir.",
         "tr": "Kremi ilk kez akşam bakımımda sürerken çekeceğim."
       }
+    },
+    {
+      "id": "p11",
+      "annId": "s13",
+      "infId": "i5",
+      "status": "pending",
+      "ago": 0,
+      "seenByBrand": false,
+      "note": {
+        "en": "I film one restaurant a week. Tuesday evenings suit me best.",
+        "fr": "Je filme un restaurant par semaine. Le mardi soir me convient le mieux.",
+        "tr": "Her hafta bir restoran çekiyorum. En rahat günüm salı akşamı."
+      }
+    },
+    {
+      "id": "p12",
+      "annId": "s12",
+      "infId": "i4",
+      "status": "pending",
+      "ago": 0,
+      "seenByBrand": false,
+      "note": {
+        "en": "I live nearby and know how the light falls there in the evening.",
+        "fr": "J’habite tout près et je connais bien la lumière du soir là-bas.",
+        "tr": "Yakında oturuyorum, akşam ışığının oraya nasıl düştüğünü bilirim."
+      }
+    }
+  ],
+  "posts": [
+    {
+      "id": "w1",
+      "role": "influencer",
+      "ownerId": "i5",
+      "video": "coffee",
+      "hoursAgo": 3,
+      "forBrand": "b2",
+      "text": {
+        "en": "First pour of the morning, before the bar gets busy.",
+        "fr": "Le premier café du matin, avant le monde au comptoir.",
+        "tr": "Bar kalabalıklaşmadan günün ilk kahvesi."
+      }
+    },
+    {
+      "id": "w2",
+      "role": "influencer",
+      "ownerId": "i1",
+      "photo": "cream",
+      "hoursAgo": 7,
+      "forBrand": "b1",
+      "text": {
+        "en": "A week with this night cream. The texture is lighter than it looks.",
+        "fr": "Une semaine avec cette crème de nuit. La texture est plus légère qu’elle n’en a l’air.",
+        "tr": "Bu gece kremiyle bir hafta geçti. Dokusu göründüğünden hafif."
+      }
+    },
+    {
+      "id": "w3",
+      "role": "brand",
+      "ownerId": "b2",
+      "photo": "espresso",
+      "hoursAgo": 10,
+      "text": {
+        "en": "Our winter espresso is on the bar from today.",
+        "fr": "Notre espresso d’hiver est au comptoir dès aujourd’hui.",
+        "tr": "Kış espressomuz bugünden itibaren barda."
+      }
+    },
+    {
+      "id": "w4",
+      "role": "influencer",
+      "ownerId": "i3",
+      "photo": "shoe",
+      "hoursAgo": 25,
+      "forBrand": "b4",
+      "text": {
+        "en": "Run number ten. Still no blisters.",
+        "fr": "Dixième sortie. Toujours pas d’ampoules.",
+        "tr": "Onuncu koşu. Hâlâ su toplamadı."
+      }
+    },
+    {
+      "id": "w5",
+      "role": "influencer",
+      "ownerId": "i1",
+      "photo": "vase",
+      "hoursAgo": 31,
+      "forBrand": "b7",
+      "text": {
+        "en": "My reading corner, finally with the right light.",
+        "fr": "Mon coin lecture, enfin avec la bonne lumière.",
+        "tr": "Okuma köşem sonunda doğru ışığa kavuştu."
+      }
+    },
+    {
+      "id": "w6",
+      "role": "influencer",
+      "ownerId": "i6",
+      "video": "perfume",
+      "hoursAgo": 49,
+      "forBrand": "b1",
+      "text": {
+        "en": "Number three on my gift list this year.",
+        "fr": "Numéro trois de ma liste de cadeaux cette année.",
+        "tr": "Bu yılki hediye listemin üçüncüsü."
+      }
+    },
+    {
+      "id": "w7",
+      "role": "influencer",
+      "ownerId": "i7",
+      "photo": "blocks",
+      "hoursAgo": 53,
+      "forBrand": "b8",
+      "text": {
+        "en": "Two hours of rain, one very tall tower.",
+        "fr": "Deux heures de pluie, une très haute tour.",
+        "tr": "İki saat yağmur, çok yüksek bir kule."
+      }
+    },
+    {
+      "id": "w8",
+      "role": "influencer",
+      "ownerId": "i8",
+      "photo": "suitcase",
+      "hoursAgo": 58,
+      "text": {
+        "en": "Packed for four days, hand luggage only.",
+        "fr": "Quatre jours, un seul bagage cabine.",
+        "tr": "Dört günlük bavul, yalnız el bagajı."
+      }
+    },
+    {
+      "id": "w9",
+      "role": "influencer",
+      "ownerId": "i5",
+      "photo": "pasta",
+      "hoursAgo": 74,
+      "forBrand": "b9",
+      "text": {
+        "en": "Ten minutes from flour to plate. I timed it.",
+        "fr": "Dix minutes de la farine à l’assiette. J’ai chronométré.",
+        "tr": "Undan tabağa on dakika. Süre tuttum."
+      }
+    },
+    {
+      "id": "w10",
+      "role": "influencer",
+      "ownerId": "i4",
+      "photo": "bag",
+      "hoursAgo": 79,
+      "forBrand": "b3",
+      "text": {
+        "en": "The third outfit with the same bag is my favourite.",
+        "fr": "La troisième tenue avec ce sac est ma préférée.",
+        "tr": "Aynı çantayla yaptığım üçüncü kombin favorim."
+      }
+    },
+    {
+      "id": "w11",
+      "role": "influencer",
+      "ownerId": "i1",
+      "photo": "shirts",
+      "hoursAgo": 99,
+      "text": {
+        "en": "Sunday is for ironing and a good podcast.",
+        "fr": "Le dimanche, c’est repassage et bon podcast.",
+        "tr": "Pazar günü ütü ve güzel bir podcast demek."
+      }
+    },
+    {
+      "id": "w12",
+      "role": "influencer",
+      "ownerId": "i2",
+      "photo": "headphones",
+      "hoursAgo": 121,
+      "forBrand": "b5",
+      "text": {
+        "en": "My train is loud. This is how I edit on it.",
+        "fr": "Mon train est bruyant. Voilà comment j’y fais mes montages.",
+        "tr": "Trenim gürültülü. Yolda böyle montaj yapıyorum."
+      }
     }
   ],
   "sampleBrandAccount": "b1",
   "sampleInfluencerAccount": "i1"
+};
+
+// How each language writes the cities of the examples. The others are the same everywhere.
+export const CITY_NAMES = {
+  Barcelona: { en: 'Barcelona', fr: 'Barcelone', tr: 'Barselona' },
+  Bologna: { en: 'Bologna', fr: 'Bologne', tr: 'Bologna' },
+  Brussels: { en: 'Brussels', fr: 'Bruxelles', tr: 'Brüksel' },
+  Ghent: { en: 'Ghent', fr: 'Gand', tr: 'Gent' },
+  Istanbul: { en: 'Istanbul', fr: 'Istanbul', tr: 'İstanbul' },
+  Izmir: { en: 'Izmir', fr: 'Izmir', tr: 'İzmir' },
+  London: { en: 'London', fr: 'Londres', tr: 'Londra' },
+  Marseille: { en: 'Marseille', fr: 'Marseille', tr: 'Marsilya' },
 };
 
 // Conversations of the accepted examples, all on the day of the application. The texts are in lang/*.js.

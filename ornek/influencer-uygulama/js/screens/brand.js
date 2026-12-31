@@ -1,6 +1,7 @@
 import { openChatLink } from './chat.js';
-import { PLATFORMS, TYPES } from '../config.js';
-import { day, followers, money, number, pick, t, tn } from '../i18n.js';
+import { annSectionEl, linksSectionEl, postsSectionEl, rewardEl, shareBtnEl } from '../cards.js';
+import { TYPES } from '../config.js';
+import { cityName, day, followers, number, pick, t, tn } from '../i18n.js';
 import * as store from '../store.js';
 import * as validate from '../validate.js';
 import { goTo, otherLinksField, photoField, socialLinksField, topicField } from '../fields.js';
@@ -174,9 +175,9 @@ export function renderBrandJoin(ctx, { edit = false } = {}) {
       type: 'button',
       class: 'shortcut-card',
       onClick: () => {
-        store.useSampleBrand();
+        ctx.silentStore(store.useSampleBrand);
         ctx.clearDraftSilent(draftKey);
-        ctx.navigate('/brand/mine');
+        ctx.navigate('/brand/home', null, { replace: true });
       },
     }, [
       el('div', {}, [
@@ -275,13 +276,13 @@ export function renderBrandPlan(ctx, { isFreshVisit = false } = {}) {
   const submit = () => {
     if (busy) return;
     busy = true;
-    store.setPlan(planChoice.key);
+    ctx.silentStore(() => store.setPlan(planChoice.key));
     if (isChange) {
       ctx.showToast(t('account.changed'), { persistNextNav: true });
       ctx.returnAfterSave('/brand/account');
     } else {
       ctx.showToast(t('plan.welcome'), { persistNextNav: true });
-      ctx.navigate('/brand/mine', null, { replace: true });
+      ctx.navigate('/brand/account', null, { replace: true }); // the profile comes first, announcements when they want
     }
   };
 
@@ -384,8 +385,8 @@ export function renderBrandMine(ctx) {
           el('div', { class: 'ann-photo' }, photoEl(ann.photo, { eager: idx < 2 })),
           el('div', { class: 'ann-body' }, [
             el('h2', { class: 'ann-title', text: pick(ann.title) }),
+            rewardEl(ann),
             metaListEl([
-              t('find.budgetShort', { x: money(ann.budget) }),
               t('find.minShort', { x: followers(ann.min) }),
               t(`platform.${ann.platform}`),
               t('find.byShort', { x: day(ann.deadline) }),
@@ -402,7 +403,7 @@ export function renderBrandMine(ctx) {
     title: t('mine.title'),
     showDemoBar: true,
     tabs: 'brand',
-    activeTab: 'mine',
+    activeTab: 'announcements',
     content: el('div', {}, [header, body]),
   };
 }
@@ -429,14 +430,23 @@ export function renderBrandPosted(ctx, annId) {
     text: t('post.seeIt'),
     onClick: () => ctx.navigate(`/brand/a/${ann.id}`),
   }));
+  actions.push(el('button', {
+    type: 'button',
+    class: 'btn btn--secondary',
+    text: t('post.another'),
+    onClick: () => {
+      ctx.clearJustPosted();
+      ctx.navigate('/brand/new/1');
+    },
+  }));
 
   const preview = el('div', { class: 'preview-box' }, [
     el('div', { class: 'ann-photo' }, photoEl(ann.photo, { eager: true })),
     el('div', { class: 'ann-body' }, [
       el('div', { class: 'ann-brand', text: ann.brand.name }),
       el('div', { class: 'ann-title', text: pick(ann.title) }),
+      rewardEl(ann),
       metaListEl([
-        t('find.budgetShort', { x: money(ann.budget) }),
         t('find.minShort', { x: followers(ann.min) }),
         t(`platform.${ann.platform}`),
         t('find.byShort', { x: day(ann.deadline) }),
@@ -457,7 +467,7 @@ export function renderBrandPosted(ctx, annId) {
     title: t('post.published'),
     showDemoBar: true,
     tabs: 'brand',
-    activeTab: 'mine',
+    activeTab: 'announcements',
     content,
   };
 }
@@ -606,7 +616,7 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
             el('span', { class: 'applicant-name', text: inf.name }),
             isUnseen ? el('span', { class: 'pill pill--pink', text: t('common.new') }) : null,
           ]),
-          metaListEl([inf.city, ...inf.types.map(type => t(`type.${type}`))]),
+          metaListEl([cityName(inf), ...inf.types.map(type => t(`type.${type}`))]),
           el('span', { class: 'applicant-top__cta', text: t('profile.view') }),
         ]),
       ]),
@@ -703,8 +713,8 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
     el('div', { class: 'brand-detail-photo' }, photoEl(ann.photo, { eager: true })),
     !ann.open ? el('div', { class: 'fit-strip fit-strip--neutral', text: t('detail.closedInfo') }) : null,
     el('div', { class: 'brand-detail-facts' }, [
+      rewardEl(ann),
       metaListEl([
-        t('find.budgetShort', { x: money(ann.budget) }),
         t('find.minShort', { x: followers(ann.min) }),
         t(`platform.${ann.platform}`),
         t('find.byShort', { x: day(ann.deadline) }),
@@ -750,7 +760,7 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
     title: pick(ann.title),
     showDemoBar: true,
     tabs: 'brand',
-    activeTab: 'mine',
+    activeTab: 'announcements',
     content,
   };
 }
@@ -759,28 +769,35 @@ export function renderBrandAccount(ctx) {
   const brand = store.getBrand();
   if (!brand) return null;
 
-  const socials = PLATFORMS
-    .map(platform => profileLinkEl(ctx, {
-      url: brand.links[platform], sample: brand.sample?.includes(platform), text: t(`platform.${platform}`),
-    }))
-    .filter(Boolean);
-  const links = [...socials, ...brand.other.length ? otherLinksEl(ctx, brand.other).children : []];
+  const isOwn = brand.id === store.getOwnBrand()?.id;
+  const announcements = store.myAnnouncements();
 
   const content = el('div', {}, [
     el('div', { class: 'page-head' }, [
-      el('h1', { class: 'page-title', tabindex: '-1', text: t('account.title') }),
+      el('h1', { class: 'page-title', tabindex: '-1', text: t('profile.title') }),
     ]),
     el('div', { class: 'profile-head' }, [
       avatarEl(brand, { large: true, pink: true }),
       el('div', { class: 'applicant-info' }, [
         el('div', { class: 'ann-title', text: brand.name }),
-        metaListEl([...brand.types.map(type => t(`type.${type}`)), brand.city]),
+        metaListEl([...brand.types.map(type => t(`type.${type}`)), cityName(brand)]),
       ]),
     ]),
-    links.length ? el('section', { class: 'profile-section' }, [
-      el('h2', { class: 'section-label', text: t('links.title') }),
-      el('div', { class: 'link-wrap' }, links),
-    ]) : null,
+    linksSectionEl(ctx, 'brand', brand),
+    el('div', { class: 'profile-section' }, [
+      el('button', {
+        type: 'button',
+        class: 'btn btn--primary',
+        text: t('mine.post'),
+        onClick: () => {
+          ctx.clearJustPosted();
+          ctx.navigate('/brand/new/1');
+        },
+      }),
+      isOwn ? shareBtnEl(ctx, 'brand') : null,
+    ]),
+    announcements.length ? annSectionEl(ctx, 'brand', t('mine.title'), announcements) : null,
+    postsSectionEl(ctx, 'brand', 'brand', brand.id, { own: isOwn }),
     el('section', { class: 'profile-section' }, [
       el('h2', { class: 'section-label', text: t('account.membership') }),
       el('div', { class: 'kv-list' }, [
@@ -793,7 +810,7 @@ export function renderBrandAccount(ctx) {
         type: 'button',
         class: 'btn btn--secondary',
         text: t('account.change'),
-        onClick: () => ctx.navigate('/brand/join/plan'),
+        onClick: () => ctx.navigate('/brand/account/plan'),
       }),
     ]),
     el('section', { class: 'profile-section' }, [
@@ -809,14 +826,14 @@ export function renderBrandAccount(ctx) {
         ]),
         el('div', { class: 'kv-row' }, [
           el('dt', { class: 'kv-row__k', text: t('brandJoin.city') }),
-          el('dd', { class: 'kv-row__v', text: brand.city }),
+          el('dd', { class: 'kv-row__v', text: cityName(brand) }),
         ]),
-        brand.id === store.getOwnBrand()?.id ? el('div', { class: 'kv-row' }, [
+        isOwn ? el('div', { class: 'kv-row' }, [
           el('dt', { class: 'kv-row__k', text: t('brandJoin.email') }),
           el('dd', { class: 'kv-row__v', text: brand.email }),
         ]) : null,
       ]),
-      brand.id === store.getOwnBrand()?.id ? el('button', {
+      isOwn ? el('button', {
         type: 'button',
         class: 'btn btn--secondary',
         text: t('account.edit'),
@@ -829,10 +846,10 @@ export function renderBrandAccount(ctx) {
   ]);
 
   return {
-    title: t('account.title'),
+    title: t('profile.title'),
     showDemoBar: true,
     tabs: 'brand',
-    activeTab: 'account',
+    activeTab: 'profile',
     content,
   };
 }
@@ -860,7 +877,7 @@ export function renderBrandApplicant(ctx, annId, appId, { isFreshVisit = false }
     el('div', { class: 'profile-hero' }, [
       avatarEl(inf, { xl: true, pink: true }),
       el('h1', { class: 'page-title', tabindex: '-1', text: inf.name }),
-      metaListEl([inf.city, ...inf.types.map(type => t(`type.${type}`))]),
+      metaListEl([cityName(inf), ...inf.types.map(type => t(`type.${type}`))]),
     ]),
     el('section', { class: 'profile-section' }, [
       el('h2', { class: 'section-label', text: t('profile.followers') }),
@@ -886,7 +903,8 @@ export function renderBrandApplicant(ctx, annId, appId, { isFreshVisit = false }
       el('p', { class: noteText ? 'body-copy' : 'muted-copy', text: noteText || t('app.noNote') }),
       ...decisionRows(ctx, ann, app),
     ]),
+    postsSectionEl(ctx, 'brand', 'influencer', inf.id),
   ]);
 
-  return { title: inf.name, showDemoBar: true, tabs: 'brand', activeTab: 'mine', content };
+  return { title: inf.name, showDemoBar: true, tabs: 'brand', activeTab: 'announcements', content };
 }

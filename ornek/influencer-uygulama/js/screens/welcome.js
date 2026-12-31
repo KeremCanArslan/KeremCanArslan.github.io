@@ -48,9 +48,9 @@ export function renderWelcome(ctx) {
 
 export function renderNotFound(ctx) {
   const homePath = ctx.lockedRole === 'brand'
-    ? '/brand/mine'
+    ? '/brand/home'
     : ctx.lockedRole === 'influencer'
-      ? '/influencer/find'
+      ? '/influencer/home'
       : '/';
 
   const content = el('div', { class: 'state-screen' }, [
