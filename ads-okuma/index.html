@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Ads Okuma · Read-only Google Ads tool</title>
+<link rel="canonical" href="https://keremcanarslan.github.io/ads-okuma/">
+<style>
+  body { margin: 0; background: #fff; color: #111; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 28px 0 6px; }
+  p, li { margin: 0 0 10px; }
+  .kucuk { color: #555; font-size: 14px; }
+  a { color: #b33a12; }
+  code { overflow-wrap: anywhere; }
+  a:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Ads Okuma</h1>
+<p class="kucuk">Read-only Google Ads tool, run by Kerem Can Arslan (Ankara, Türkiye)</p>
+
+<p>Ads Okuma reads the figures in a Google Ads account so that a question from the owner of that account can be answered from the account itself. "Okuma" is Turkish for "reading", and reading is all it does.</p>
+
+<h2>What it does</h2>
+<ul>
+  <li>Lists the Google Ads accounts that the signed-in person can open.</li>
+  <li>Reads campaigns, ad groups, keywords, search terms, costs, clicks and conversions in those accounts.</li>
+</ul>
+
+<h2>What it does not do</h2>
+<ul>
+  <li>It does not create, change, pause or delete anything in an account.</li>
+  <li>It is not a public service. Only the operator signs in with it, and there is no sign-up.</li>
+</ul>
+
+<h2>Why it asks for Google access</h2>
+<ul>
+  <li>Google Ads (<code>adwords</code>): needed to read the account. Google has no read-only version of this permission, so the consent screen also mentions editing. The editing functions of the underlying program are switched off, so the tool can only read.</li>
+  <li>Google Cloud (<code>cloud-platform</code>): Google's own sign-in program (gcloud) does not complete the sign-in without it. The tool does not read or change anything in Google Cloud; its requests are counted against the operator's own Cloud project.</li>
+</ul>
+
+<p>How the data is handled is described in the <a href="/privacy/ads-okuma/">privacy policy</a>.</p>
+<p>Contact: <a href="/">keremcanarslan.github.io</a></p>
+</main>
+</body>
+</html>
