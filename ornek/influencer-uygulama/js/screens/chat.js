@@ -124,7 +124,8 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
   let transcriptVersion = 0;
   let pendingRead = false;
   let atBottom = savedScroll == null;
-  let previousSize = 0;
+  let previousViewportHeight = 0;
+  let previousContentHeight = 0;
   let outbox = outboxFor(role, id);
   let { round } = outbox;
   let validationError = outbox.error;
@@ -183,16 +184,35 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
 
   const fullPhoto = el('div', { class: 'chat-photo-full' });
   const closePhoto = el('button', { type: 'button', class: 'icon-btn',
-    onClick: () => photoDialog.close() }, icon('close'));
+    onClick: ctx.closeChatPhoto }, icon('close'));
   const photoDialog = el('dialog', { class: 'chat-photo-dialog' }, [closePhoto, fullPhoto]);
+  const photos = new Map();
+  let photoId = null;
   let photoTrigger = null;
-  photoDialog.addEventListener('close', () => {
+  function hidePhoto() {
+    if (!photoDialog.open) return;
+    photoDialog.close();
     fullPhoto.replaceChildren();
     if (!disposed) photoTrigger?.focus({ preventScroll: true });
     photoTrigger = null;
+  }
+  function syncPhoto(fileId) {
+    photoId = fileId;
+    const photo = photos.get(photoId);
+    if (!photo) { hidePhoto(); return; }
+    if (photoDialog.open) return;
+    const { zoom, url, name } = photo;
+    photoTrigger = zoom;
+    photoDialog.setAttribute('aria-label', t('chat.viewPhoto', { name }));
+    fullPhoto.replaceChildren(el('img', { src: url, width: 240, height: 135, alt: name }));
+    photoDialog.showModal();
+  }
+  photoDialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    ctx.closeChatPhoto();
   });
   photoDialog.addEventListener('click', event => {
-    if (event.target === photoDialog) photoDialog.close();
+    if (event.target === photoDialog) ctx.closeChatPhoto();
   });
 
   const content = el('div', { class: 'chat-screen' }, [
@@ -215,21 +235,21 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
   }
 
   function listChanged() {
+    previousViewportHeight = history.clientHeight;
+    previousContentHeight = history.scrollHeight;
     if (atBottom) scrollToBottom();
-    markRead();
+    queueMicrotask(markRead);
   }
 
+  const layoutChanged = () => history.clientHeight !== previousViewportHeight || history.scrollHeight !== previousContentHeight;
   const observer = new ResizeObserver(() => {
-    if (disposed || !content.isConnected) return;
-    if (history.clientHeight !== previousSize) {
-      previousSize = history.clientHeight;
-      listChanged();
-    }
+    if (!disposed && content.isConnected && layoutChanged()) listChanged();
   });
   observer.observe(history);
+  observer.observe(log);
   history.addEventListener('scroll', () => {
-    // A viewport resize can emit scroll before its ResizeObserver callback.
-    if (history.clientHeight !== previousSize) return;
+    // Layout changes can emit scroll before the resize callback.
+    if (layoutChanged()) return;
     atBottom = bottom();
     markRead();
   }, { passive: true });
@@ -361,7 +381,12 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
   function finish(draft, error) {
     validationError = error;
     if (!error) {
-      if (composer.value === draft) composer.value = '';
+      if (draft && composer.value.startsWith(draft)) {
+        const { selectionStart, selectionEnd, selectionDirection } = composer;
+        composer.value = composer.value.slice(draft.length);
+        composer.setSelectionRange(Math.max(0, selectionStart - draft.length),
+          Math.max(0, selectionEnd - draft.length), selectionDirection);
+      }
       filesError = null;
       draftError = null;
       atBottom = true;
@@ -437,6 +462,7 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
         if (disposed || version !== transcriptVersion) return;
         URL.revokeObjectURL(url);
         urls.delete(url);
+        photos.delete(file.id);
         download(blob);
       };
       if (IMAGE_TYPES.has(file.type)) {
@@ -446,20 +472,26 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
           'aria-label': t('chat.viewPhoto', { name: file.name }),
           onClick: () => {
             composer.blur();
-            photoTrigger = zoom;
-            photoDialog.setAttribute('aria-label', t('chat.viewPhoto', { name: file.name }));
-            fullPhoto.replaceChildren(el('img', { src: url, width: 240, height: 135, alt: file.name }));
-            photoDialog.showModal();
+            ctx.openChatPhoto(file.id);
           },
         }, image);
         card.replaceChildren(zoom);
+        photos.set(file.id, { zoom, url, name: file.name });
+        if (photoId === file.id) syncPhoto(file.id);
       } else {
         const video = el('video', {
           width: 240, height: 135, controls: true, playsinline: true, preload: 'metadata',
           'aria-label': file.name, onError: fallback,
         });
         if (!video.canPlayType(file.type)) { fallback(); return; }
-        video.src = url;
+        video.addEventListener('loadedmetadata', () => {
+          if (disposed || version !== transcriptVersion || video.videoHeight <= video.videoWidth || !video.videoWidth) return;
+          video.style.setProperty('--chat-video-ratio', video.videoWidth / video.videoHeight);
+          video.classList.add('chat-video--portrait');
+          listChanged();
+        });
+        // WebKit shows no frame before playback unless the address asks for a moment.
+        video.src = `${url}#t=0.001`;
         card.replaceChildren(video);
       }
       listChanged();
@@ -522,7 +554,9 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
 
     const reset = languageChanged || renderedIds.some((messageId, i) => chat.messages[i]?.id !== messageId);
     if (reset) {
-      if (photoDialog.open) photoDialog.close();
+      hidePhoto();
+      if (ctx.lockedRole) photoId = null;
+      photos.clear();
       transcriptVersion++;
       releaseUrls();
       log.replaceChildren();
@@ -531,24 +565,22 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
     }
     for (const message of chat.messages.slice(renderedIds.length)) renderMessage(message);
     currentLang = lang;
-    if (atBottom) scrollToBottom();
-    else history.scrollTop = previousScroll;
-    queueMicrotask(markRead);
+    if (!atBottom) history.scrollTop = previousScroll;
+    listChanged();
   }
 
   return {
-    title: initial.person.name, showDemoBar: false, tabs: null, content, refresh, markRead,
+    title: initial.person.name, showDemoBar: false, tabs: null, content, refresh, markRead, syncPhoto,
     mounted() {
-      previousSize = history.clientHeight;
-      if (atBottom) scrollToBottom();
-      else history.scrollTop = savedScroll;
+      if (!atBottom) history.scrollTop = savedScroll;
+      listChanged();
     },
     dispose() {
       disposed = true;
       outbox.screen = null;
       clearTimeout(progressTimer);
       composer.blur();
-      if (photoDialog.open) photoDialog.close();
+      hidePhoto();
       observer.disconnect();
       document.removeEventListener('visibilitychange', markRead);
       releaseUrls();

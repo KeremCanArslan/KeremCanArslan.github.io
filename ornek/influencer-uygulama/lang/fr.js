@@ -296,6 +296,9 @@ export default {
   "chat.lamp1": "La lampe est arrivée. Voici une photo d’essai avant d’installer le coin lecture.",
   "chat.lamp2": "Très joli. Vous pourriez filmer le coin le soir, lampe éteinte puis allumée ?",
   "chat.lamp3": "Bien sûr. Je filmerai les deux sous le même angle.",
+  "chat.cream1": "Vous avez reçu la crème de nuit ?",
+  "chat.cream2": "Oui. Je filmerai l’application et je parlerai de la sensation sur la peau.",
+  "chat.cream3": "Parfait. Montrez aussi la texture de près.",
 
   "err.required": "Remplissez ce champ.",
   "err.name": "Saisissez au moins 2 caractères.",

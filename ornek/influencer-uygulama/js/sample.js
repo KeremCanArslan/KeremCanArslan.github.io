@@ -328,7 +328,7 @@ export const SAMPLE = {
       "photo": "cream",
       "types": ["beauty"],
       "platform": "tiktok",
-      "min": 25000,
+      "min": 5000,
       "budget": 450,
       "deadlineIn": 7,
       "createdAgo": 5,
@@ -552,6 +552,20 @@ export const SAMPLE = {
         "fr": "Je ferais une sauce au citron et au beurre, cinq ingrédients en tout.",
         "tr": "Limonlu tereyağlı bir sos yaparım, toplam beş malzeme."
       }
+    },
+    {
+      "id": "p10",
+      "annId": "s7",
+      "infId": "i1",
+      "status": "accepted",
+      "ago": 1,
+      "seenByBrand": true,
+      "seenByInfluencer": true,
+      "note": {
+        "en": "I’ll film my first time using the cream in my evening routine.",
+        "fr": "Je filmerai la première application de la crème dans ma routine du soir.",
+        "tr": "Kremi ilk kez akşam bakımımda sürerken çekeceğim."
+      }
     }
   ],
   "sampleBrandAccount": "b1",
@@ -576,6 +590,11 @@ export const SAMPLE_CHATS = {
     { from: 'influencer', hour: 11, minute: 15, text: 'chat.lamp1', withPhoto: true },
     { from: 'brand', hour: 11, minute: 40, text: 'chat.lamp2' },
     { from: 'influencer', hour: 11, minute: 52, text: 'chat.lamp3' },
+  ],
+  p10: [
+    { from: 'brand', hour: 18, minute: 0, text: 'chat.cream1' },
+    { from: 'influencer', hour: 18, minute: 8, text: 'chat.cream2' },
+    { from: 'brand', hour: 18, minute: 15, text: 'chat.cream3' },
   ],
 };
 

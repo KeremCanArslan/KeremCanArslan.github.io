@@ -296,6 +296,9 @@ export default {
   "chat.lamp1": "The lamp has arrived. Here’s a test photo before I set up the reading corner.",
   "chat.lamp2": "It looks lovely. Could you film the corner in the evening, with the lamp off and then on?",
   "chat.lamp3": "Sure. I’ll film both from the same angle.",
+  "chat.cream1": "Has the night cream arrived?",
+  "chat.cream2": "Yes. I’ll film how it feels when I put it on.",
+  "chat.cream3": "Great. Show the texture up close too.",
 
   "err.required": "Fill this in.",
   "err.name": "Use at least 2 characters.",

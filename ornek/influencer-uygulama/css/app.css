@@ -1937,6 +1937,13 @@ a.applicant-top {
   font-variant-numeric: tabular-nums;
 }
 
+/* Narrow phones: a wide counter would reach past the last tab. */
+@media (max-width: 359px) {
+  .tab__icon .tab__badge {
+    left: calc(100% - 6px);
+  }
+}
+
 .tab__label {
   font-size: 0.75rem;
   line-height: 1.15;
@@ -2418,6 +2425,11 @@ dialog.sheet::backdrop {
   object-fit: cover;
 }
 
+.chat-attachment video.chat-video--portrait {
+  width: min(240px, 100%, calc(var(--chat-height, 100dvh) * 0.5 * var(--chat-video-ratio)));
+  aspect-ratio: var(--chat-video-ratio);
+}
+
 .chat-file {
   display: flex;
   align-items: center;
@@ -2516,6 +2528,7 @@ a.chat-file:hover .chat-file__name {
 
 .chat-previews {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   max-height: min(134px, calc(var(--chat-height, 100dvh) * 0.28));
   overflow: auto;
@@ -2535,6 +2548,11 @@ a.chat-file:hover .chat-file__name {
   flex: 1;
   min-width: 0;
   font-size: 0.875rem;
+}
+
+.chat-preview .chat-file-size,
+.chat-preview .icon-btn {
+  flex: none;
 }
 
 .chat-photo-dialog {

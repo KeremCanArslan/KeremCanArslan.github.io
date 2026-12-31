@@ -296,6 +296,9 @@ export default {
   "chat.lamp1": "Lamba geldi. Okuma köşesini kurmadan önce bir deneme fotoğrafı çektim.",
   "chat.lamp2": "Çok güzel görünüyor. Köşeyi akşam, önce lamba kapalı, sonra açıkken çeker misiniz?",
   "chat.lamp3": "Tabii. İkisini de aynı açıdan çekeceğim.",
+  "chat.cream1": "Gece kremi elinize ulaştı mı?",
+  "chat.cream2": "Evet. Sürerken cildimde nasıl hissettirdiğini anlatacağım.",
+  "chat.cream3": "Harika. Dokuyu da yakından gösterin.",
 
   "err.required": "Burayı doldurun.",
   "err.name": "En az 2 karakter yazın.",

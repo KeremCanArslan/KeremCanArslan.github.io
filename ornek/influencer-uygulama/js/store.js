@@ -16,6 +16,7 @@ const AVATAR = /^(?:a[1-8]|b[1-9])$/;
 const PLANS = ['monthly', 'yearly'];
 const STATUS_ORDER = ['pending', 'accepted', 'declined'];
 const FIT_STATUS = { pending: 'applied', accepted: 'accepted', declined: 'declined' };
+const SHARED_APPLICATION = SAMPLE.applications.find(app => app.id === 'p10');
 const listeners = new Set();
 const saveFailureListeners = new Set();
 
@@ -41,6 +42,7 @@ function freshState(lang = 'en') {
   return {
     version: VERSION,
     round: 0, // how often the demo started over: sample conversations have the same id every time
+    sharedChatSeeded: true,
     nextId: 1,
     settings: { lang },
     brandId: null,
@@ -203,13 +205,14 @@ function validState(record) {
   const announcements = new Set(record.announcements.map(ann => ann.id));
   const pairs = new Set();
   const apps = new Map();
-  return SAMPLE.announcements.every(ann => announcements.has(ann.id))
+  // Keep older records that lost the announcement used by the shared sample.
+  return SAMPLE.announcements.every(ann => ann.id === SHARED_APPLICATION.annId || announcements.has(ann.id))
     && validList(record.applications, app => {
       const pair = JSON.stringify([app.annId, app.infId]);
       if (pairs.has(pair)) return false;
       pairs.add(pair);
       apps.set(app.id, app.status);
-      return announcements.has(app.annId) && influencers.has(app.infId)
+      return (announcements.has(app.annId) || app.annId === SHARED_APPLICATION.annId) && influencers.has(app.infId)
         && STATUS_ORDER.includes(app.status) && isCopy(app.note) && typeof app.seenByBrand === 'boolean'
         && (app.seenByInfluencer === undefined || typeof app.seenByInfluencer === 'boolean')
         && (app.ago === undefined ? Number.isFinite(app.createdAt) : isCount(app.ago));
@@ -300,6 +303,18 @@ export function init(options = {}) {
   state = freshState(oldLang());
   refresh();
   memoryOnly = !storage;
+  if (!state.sharedChatSeeded) update(() => {
+    if (state.sharedChatSeeded) return false;
+    const app = SHARED_APPLICATION;
+    state.sharedChatSeeded = true;
+    const ann = search(state.announcements, app.annId);
+    if (ann?.brandId !== SAMPLE.sampleBrandAccount
+      || state.applications.some(item => item.id === app.id || (item.annId === app.annId && item.infId === app.infId))) return;
+    // Older records ask for more followers than the accepted sample has. A changed limit stays.
+    if (ann.min === 25000) ann.min = SAMPLE.announcements.find(item => item.id === ann.id).min;
+    state.applications.push(copy(app));
+    state.chats.push(...sampleChats([app]));
+  });
   windowSource?.addEventListener('storage', onStorage);
 }
 
@@ -742,7 +757,7 @@ export function setStatus(appId, status, from) {
 
 export function myApplications() {
   const today = offsetDate(clock(), 0);
-  return state.applications.filter(app => app.infId === state.influencerId)
+  return state.applications.filter(app => app.infId === state.influencerId && search(state.announcements, app.annId))
     .map(app => ({
       id: app.id, announcement: announcementItem(search(state.announcements, app.annId), today),
       note: copy(app.note), status: app.status, date: applicationDate(app, today),
@@ -763,7 +778,7 @@ export function markBrandSeen(annId) {
 
 function unreadDecisions(influencerId) {
   return state.applications.filter(app =>
-    app.infId === influencerId && app.status !== 'pending' && !app.seenByInfluencer);
+    app.infId === influencerId && app.status !== 'pending' && !app.seenByInfluencer && search(state.announcements, app.annId));
 }
 
 export function markInfluencerSeen() {
@@ -809,7 +824,7 @@ function chatFor(role, appId, account = openAccount(role)) {
   const app = search(state.applications, appId);
   if (!app || app.status === 'pending') return null;
   const ann = search(state.announcements, app.annId);
-  if (!CHAT_ROLES.includes(role) || (role === 'brand' ? ann.brandId : app.infId) !== account) return null;
+  if (!ann || !CHAT_ROLES.includes(role) || (role === 'brand' ? ann.brandId : app.infId) !== account) return null;
   const chat = search(state.chats, appId);
   return chat ? { chat, app, ann } : null;
 }
@@ -849,7 +864,8 @@ export function unseenMessages(role, account) {
 
 // Whether something can still be sent, no matter which account is open.
 export function isChatOpen(id) {
-  return search(state.applications, id)?.status === 'accepted' && Boolean(search(state.chats, id));
+  const app = search(state.applications, id);
+  return app?.status === 'accepted' && Boolean(search(state.announcements, app.annId) && search(state.chats, id));
 }
 
 // Changes when the demo starts over, in this window or another one.
@@ -915,7 +931,12 @@ export async function sendChat(role, id, draft, blobs) {
       if (!canSend()) return false;
       search(state.chats, id).messages.push({ id: messageId, from: role, at: +clock(), text, files });
       const key = chatDraftKey(role, id);
-      if (state.drafts[key]?.text === draft) delete state.drafts[key];
+      const savedDraft = state.drafts[key];
+      if (draft && savedDraft?.text.startsWith(draft)) {
+        const rest = savedDraft.text.slice(draft.length);
+        if (rest) savedDraft.text = rest;
+        else delete state.drafts[key];
+      }
       return true;
     }, { requireSave: true });
     if (saved === true) return null;

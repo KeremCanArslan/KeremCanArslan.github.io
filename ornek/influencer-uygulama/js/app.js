@@ -53,8 +53,8 @@ function buildHash(path, query) {
 }
 
 // prev: hash of the entry right before this one, null when unknown
-function makeHistoryState(idx, sheet, prev) {
-  return { briefinaIdx: idx, briefinaSheet: Boolean(sheet), briefinaPrev: prev ?? null };
+function makeHistoryState(idx, sheet, prev, photo) {
+  return { briefinaIdx: idx, briefinaSheet: Boolean(sheet), briefinaPrev: prev ?? null, briefinaPhoto: photo ?? null };
 }
 
 function inside(box, x, y) {
@@ -338,10 +338,10 @@ function mountPhoneApp(container, lockedRole) {
     history.replaceState(entry, '', target);
   };
 
-  const pushEntry = (target, sheet) => {
+  const pushEntry = (target, sheet, photo) => {
     const prev = buildHash(currentPath || defaultPath, currentQuery);
     histIdx += 1;
-    history.pushState(makeHistoryState(histIdx, sheet, prev), '', target);
+    history.pushState(makeHistoryState(histIdx, sheet, prev, photo), '', target);
   };
 
   const previousHash = () => {
@@ -636,6 +636,17 @@ function mountPhoneApp(container, lockedRole) {
     openSheet,
     replaceSheet,
     closeSheet,
+    openChatPhoto(id) {
+      if (!isLocked && !history.state?.briefinaPhoto) {
+        saveCurrentScroll();
+        pushEntry(location.hash, false, id);
+      }
+      currentScreen?.syncPhoto?.(id);
+    },
+    closeChatPhoto() {
+      currentScreen?.syncPhoto?.(null);
+      if (!isLocked && history.state?.briefinaPhoto) history.back();
+    },
     closeSheetAndGo,
     finishApply,
     performRestart,
@@ -1119,7 +1130,7 @@ function mountPhoneApp(container, lockedRole) {
   };
 
   const handleRoute = ({
-    direction = 'forward', restoreScroll = undefined, force = false, focusHeading = true,
+    direction = 'forward', restoreScroll = undefined, force = false, focusHeading = true, restorePhoto = true,
   } = {}) => {
     const { path, query } = parseHash(location.hash, defaultPath);
     const redirect = applyGuards(path);
@@ -1173,6 +1184,7 @@ function mountPhoneApp(container, lockedRole) {
     }
 
     syncSheet(query);
+    if (!isLocked) currentScreen?.syncPhoto?.(restorePhoto ? history.state?.briefinaPhoto : null);
     currentScreen?.markRead?.();
   };
 
@@ -1300,7 +1312,8 @@ function mountPhoneApp(container, lockedRole) {
   const unsub = store.subscribe(onStoreChange);
   const unsubSaveFailed = store.onSaveFailed(() => showToast(t('err.notSaved')));
 
-  handleRoute({ direction: 'replace' });
+  handleRoute({ direction: 'replace', restorePhoto: false });
+  if (!isLocked && history.state?.briefinaPhoto) history.back();
 
   return () => {
     currentScreen?.dispose?.();

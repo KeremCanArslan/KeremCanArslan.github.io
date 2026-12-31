@@ -29,6 +29,7 @@ const CHAT_LINK = new RegExp(String.raw`(?<![\p{L}\p{N}_’'-])(?:(?:mailto|tel)
   + String.raw`|(?:wa\s*\.\s*me|t\s*\.\s*me|api\s*\.\s*whatsapp\s*\.\s*com|chat\s*\.\s*whatsapp\s*\.\s*com`
   + String.raw`|wa\.link|telegram\.(?:me|dog)|(?:m|ig|line|viber)\.me|signal\.(?:me|group)|discord\.gg|discord(?:app)?\.com/invite)`
   + String.raw`(?![\p{L}\p{N}_-]|\.\w))`, 'iu');
+const NAMED_HANDLE = /(?<![\p{L}\p{M}\p{N}_])(?:(whatsapp|telegram|signal|viber)|gmail|googlemail|hotmail|outlook|yahoo|icloud|protonmail|yandex|gmx|aol|msn|laposte|orange|free|sfr|wanadoo)\s*[:=]\s*(@?[\p{L}\p{M}\p{N}_](?:[\p{L}\p{M}\p{N}_.-]*[\p{L}\p{M}\p{N}_])?)/giu;
 
 const NUMBER = /(?<![\p{L}\p{M}\p{N}_@])(?:\+[ ]*|\([ ]*)?\p{Nd}+(?:[ .()\p{Pd}]*\p{Nd}+)*\)?/gu;
 // Any separator, line breaks too, but only for a number that starts like one: "0…" or "+…".
@@ -66,6 +67,12 @@ const WRITTEN_RANGE = new RegExp(`${START}${WRITTEN}(?:${BETWEEN}${WRITTEN})+${A
 const SPACED_RANGE = new RegExp(`${START}${SPACED}(?:${BETWEEN}${SPACED})+${AMOUNT_END}`, 'gu');
 const RANGE_UNIT = new RegExp(String.raw`^[ ]*(?:[$€£₺]|(?:\p{L}+[ ])?(?:${CURRENCY}|${COUNT})(?!\p{L}))`, 'iu');
 const BUDGET_BEFORE = /(?<!\p{L})(?:budget|bütçe(?:miz|m)?)(?:[ ]*[:=][ ]*|[ ]+)$/iu;
+// Turkish capitals write İ, which "i" does not match. More digits after the number: it is not the whole number.
+const REFERENCE_NUMBER = /(?<![\p{L}\p{M}\p{N}_])(?:kargo +tak[iİ]p|tak[iİ]p|s[iİ]par[iİ]ş|order(?: +number)?|tracking(?: +number)?|numéro +de +suivi|commande|fatura|facture|barkod|barcode|siret)(?: *[:#] *| +)(?:(?:no\.?|n°|numaras[ıi]) *)?[:#]? *([1-9]\d{8,14})(?![\p{L}\p{M}\p{N}_]|[\s.()\p{Pd}/_*:|]*\p{Nd})/giu;
+// Written like a mobile number, with or without the country code.
+const PHONE_SHAPE = /^(?:905|33[67]|5\d{9}$|[67]\d{8}$)/;
+const FULL_PHONE = /^(?:905\d{9}|33[67]\d{8})$/;
+const STORY_COUNTS = /(?<![\p{L}\p{M}\p{N}_])story +views(?: *[:#] *| +)[1-9]\d{3,7}(?!\p{N})(?: +[1-9]\d{3,7}(?!\p{N}))+/giu;
 
 const REMOVED = '#';
 
@@ -86,11 +93,17 @@ function isPlainList(groups) {
 
 function cleaned(value) {
   return value.normalize('NFKC').replace(/[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, '')
+    .replace(/([0-9])\ufe0f?\u20e3/g, '$1')
     .replace(/%(?:40|2e|3a|2b|20)/gi, code => decodeURIComponent(code));
 }
 
 function hasAddress(text) {
-  return ADDRESS.test(text) || MAIL_HOST.test(text) || CHAT_LINK.test(text);
+  if (ADDRESS.test(text) || MAIL_HOST.test(text) || CHAT_LINK.test(text)) return true;
+  for (const [, app, name] of text.matchAll(NAMED_HANDLE)) {
+    // Digits alone are a count or a price: "Free: 2 samples".
+    if ((/[._\p{N}]/u.test(name) && /\p{L}/u.test(name)) || (app && name.startsWith('@'))) return true;
+  }
+  return false;
 }
 
 // Contact details in visible free text. Dates, times, dimensions, ranges and labelled counts are removed
@@ -99,6 +112,9 @@ function findContact(text) {
   if (hasAddress(text)) return true;
 
   const numbers = text.replace(/\r\n?/g, '\n').replace(/[^\S\n]/g, ' ')
+    .replace(REFERENCE_NUMBER, (match, digits) => PHONE_SHAPE.test(digits) ? match : REMOVED)
+    // Counts that together spell a phone number with its country code are one.
+    .replace(STORY_COUNTS, match => FULL_PHONE.test(match.replace(/\D/g, '')) ? match : REMOVED)
     .replace(DATE, REMOVED)
     .replace(TIME, REMOVED)
     .replace(TIME_RANGE, REMOVED)
