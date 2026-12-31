@@ -29,7 +29,23 @@ const CHAT_LINK = new RegExp(String.raw`(?<![\p{L}\p{N}_’'-])(?:(?:mailto|tel)
   + String.raw`|(?:wa\s*\.\s*me|t\s*\.\s*me|api\s*\.\s*whatsapp\s*\.\s*com|chat\s*\.\s*whatsapp\s*\.\s*com`
   + String.raw`|wa\.link|telegram\.(?:me|dog)|(?:m|ig|line|viber)\.me|signal\.(?:me|group)|discord\.gg|discord(?:app)?\.com/invite)`
   + String.raw`(?![\p{L}\p{N}_-]|\.\w))`, 'iu');
-const NAMED_HANDLE = /(?<![\p{L}\p{M}\p{N}_])(?:(whatsapp|telegram|signal|viber)|gmail|googlemail|hotmail|outlook|yahoo|icloud|protonmail|yandex|gmx|aol|msn|laposte|orange|free|sfr|wanadoo)\s*[:=]\s*(@?[\p{L}\p{M}\p{N}_](?:[\p{L}\p{M}\p{N}_.-]*[\p{L}\p{M}\p{N}_])?)/giu;
+// A handle behind the name of an app or a mail provider. "Free", "orange" and "sfr" are not here: MAIL_HOST
+// stops their addresses.
+const BEFORE_NAME = String.raw`(?<![\p{L}\p{M}\p{N}_])`;
+const APP = 'whatsapp|telegram|signal|viber';
+const PROVIDER = 'gmail|googlemail|hotmail|yahoo|icloud|protonmail|yandex|gmx|aol|msn|laposte|wanadoo';
+const HANDLE = String.raw`[\p{L}\p{M}\p{N}_](?:[\p{L}\p{M}\p{N}_.-]*[\p{L}\p{M}\p{N}_])?`;
+const NAMED_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:(${APP})|${PROVIDER}|outlook)\s*[:=]\s*(@?${HANDLE})`, 'giu');
+// The next three are for texts, not for file names.
+// A word without a dot or a digit is a handle after ":" or "=" at the end of its line. "hayır" is none: handles
+// have no such letters. Not "outlook": "Outlook: positive".
+const WORD_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:${APP}|${PROVIDER})\s*[:=]\s*[a-z]{5,}(?![^\p{L}\p{N}\n]*[\p{L}\p{N}_])`, 'iu');
+// After a dash or "is" the handle has to be written like one. Behind "mail" it needs a dot or an underscore,
+// and a file name is none: "Mail: brief.pdf is attached".
+const JOINT = String.raw`(?:[ \t]+\p{Pd}[ \t]+|[ \t]+(?:is|adres[iİ]m|hesab[ıi]m)(?:[ \t]*[:=][ \t]*|[ \t]+))`;
+const JOINED_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:${APP}|${PROVIDER})${JOINT}(${HANDLE})`, 'giu');
+const MAIL_HANDLE = new RegExp(String.raw`${BEFORE_NAME}(?:(?:e-?)?mail|e-?posta)(?:\s*[:=]\s*|${JOINT})(${HANDLE})`, 'giu');
+const FILE_ENDING = /\.(?:pdf|docx?|xlsx?|pptx?|txt|csv|zip|rar|jpe?g|png|gif|webp|heic|svg|psd|mp4|mov|avi|mkv|mp3|wav|m4a)$/i;
 
 const NUMBER = /(?<![\p{L}\p{M}\p{N}_@])(?:\+[ ]*|\([ ]*)?\p{Nd}+(?:[ .()\p{Pd}]*\p{Nd}+)*\)?/gu;
 // Any separator, line breaks too, but only for a number that starts like one: "0…" or "+…".
@@ -67,12 +83,20 @@ const WRITTEN_RANGE = new RegExp(`${START}${WRITTEN}(?:${BETWEEN}${WRITTEN})+${A
 const SPACED_RANGE = new RegExp(`${START}${SPACED}(?:${BETWEEN}${SPACED})+${AMOUNT_END}`, 'gu');
 const RANGE_UNIT = new RegExp(String.raw`^[ ]*(?:[$€£₺]|(?:\p{L}+[ ])?(?:${CURRENCY}|${COUNT})(?!\p{L}))`, 'iu');
 const BUDGET_BEFORE = /(?<!\p{L})(?:budget|bütçe(?:miz|m)?)(?:[ ]*[:=][ ]*|[ ]+)$/iu;
-// Turkish capitals write İ, which "i" does not match. More digits after the number: it is not the whole number.
-const REFERENCE_NUMBER = /(?<![\p{L}\p{M}\p{N}_])(?:kargo +tak[iİ]p|tak[iİ]p|s[iİ]par[iİ]ş|order(?: +number)?|tracking(?: +number)?|numéro +de +suivi|commande|fatura|facture|barkod|barcode|siret)(?: *[:#] *| +)(?:(?:no\.?|n°|numaras[ıi]) *)?[:#]? *([1-9]\d{8,14})(?![\p{L}\p{M}\p{N}_]|[\s.()\p{Pd}/_*:|]*\p{Nd})/giu;
+// A number under its own name, with nothing but these words in between: "for the order call …" is a phone
+// number. Turkish capitals write İ, which "i" does not match. More digits after it: not the whole number.
+const NUMBER_NAME = String.raw`(?<![\p{L}\p{M}\p{N}_])(?:invoice|order|s[iİ]par[iİ]ş|fatura|facture|commande|tak[iİ]p|tracking|suivi|kargo|barkod|barcode|siret|kdv|verg[iİ]|tva|vat)(?![\p{L}\p{M}\p{N}_])`;
+const NUMBER_LINK = String.raw`(?: *(?:no\.?|number|numara(?:s[ıi]|n[ıi]z)?|code|kodu?|id|is|n°|#|:)){0,4} *`;
+const NUMBER_END = String.raw`(?![\p{L}\p{M}\p{N}_]|[\s.()\p{Pd}/_*:|]*\p{Nd})`;
+const REFERENCE_NUMBER = new RegExp(String.raw`${NUMBER_NAME}${NUMBER_LINK}([1-9]\d{8,14})${NUMBER_END}`, 'giu');
+// SIRET and French VAT numbers are written in groups of their own.
+const FRENCH_NUMBER = new RegExp(String.raw`(?<![\p{L}\p{M}\p{N}_])(?:siret${NUMBER_LINK}[1-9]\d{2} \d{3} \d{3} \d{5}`
+  + String.raw`|(?:tva|vat)${NUMBER_LINK}FR ?\d{2} ?\d{3} ?\d{3} ?\d{3})${NUMBER_END}`, 'giu');
 // Written like a mobile number, with or without the country code.
 const PHONE_SHAPE = /^(?:905|33[67]|5\d{9}$|[67]\d{8}$)/;
 const FULL_PHONE = /^(?:905\d{9}|33[67]\d{8})$/;
-const STORY_COUNTS = /(?<![\p{L}\p{M}\p{N}_])story +views(?: *[:#] *| +)[1-9]\d{3,7}(?!\p{N})(?: +[1-9]\d{3,7}(?!\p{N}))+/giu;
+// Two counts after "story views", three after "views" alone: two could be a phone number cut in half.
+const STORY_COUNTS = /(?<![\p{L}\p{M}\p{N}_])(story +)?views(?: +are)?(?: *[:#] *| +)[1-9]\d{3,7}(?!\p{N})(?: +[1-9]\d{3,7}(?!\p{N}))+/giu;
 
 const REMOVED = '#';
 
@@ -97,11 +121,26 @@ function cleaned(value) {
     .replace(/%(?:40|2e|3a|2b|20)/gi, code => decodeURIComponent(code));
 }
 
+// Written like a handle: not a count ("2k") and not a short word ("e.g").
+function isHandle(name) {
+  return name.length >= 5 && /^\p{L}/u.test(name) && /[._\p{N}]/u.test(name);
+}
+
 function hasAddress(text) {
   if (ADDRESS.test(text) || MAIL_HOST.test(text) || CHAT_LINK.test(text)) return true;
   for (const [, app, name] of text.matchAll(NAMED_HANDLE)) {
-    // Digits alone are a count or a price: "Free: 2 samples".
-    if ((/[._\p{N}]/u.test(name) && /\p{L}/u.test(name)) || (app && name.startsWith('@'))) return true;
+    // A count is no handle: "Outlook: 2k followers".
+    if (isHandle(name.replace(/^@/, '')) || (app && name.startsWith('@'))) return true;
+  }
+  return false;
+}
+
+// Handles written less clearly.
+function hasLooseHandle(text) {
+  if (WORD_HANDLE.test(text)) return true;
+  for (const [, name] of text.matchAll(JOINED_HANDLE)) if (isHandle(name)) return true;
+  for (const [, name] of text.matchAll(MAIL_HANDLE)) {
+    if (/[._]/.test(name) && isHandle(name) && !FILE_ENDING.test(name)) return true;
   }
   return false;
 }
@@ -109,12 +148,14 @@ function hasAddress(text) {
 // Contact details in visible free text. Dates, times, dimensions, ranges and labelled counts are removed
 // before looking at number groups so they also work next to an actual phone number.
 function findContact(text) {
-  if (hasAddress(text)) return true;
+  if (hasAddress(text) || hasLooseHandle(text)) return true;
 
   const numbers = text.replace(/\r\n?/g, '\n').replace(/[^\S\n]/g, ' ')
     .replace(REFERENCE_NUMBER, (match, digits) => PHONE_SHAPE.test(digits) ? match : REMOVED)
+    .replace(FRENCH_NUMBER, match => FULL_PHONE.test(match.replace(/\D/g, '')) ? match : REMOVED)
     // Counts that together spell a phone number with its country code are one.
-    .replace(STORY_COUNTS, match => FULL_PHONE.test(match.replace(/\D/g, '')) ? match : REMOVED)
+    .replace(STORY_COUNTS, (match, story) => FULL_PHONE.test(match.replace(/\D/g, ''))
+      || (!story && match.match(/\d+/g).length < 3) ? match : REMOVED)
     .replace(DATE, REMOVED)
     .replace(TIME, REMOVED)
     .replace(TIME_RANGE, REMOVED)
@@ -139,7 +180,7 @@ function findContact(text) {
     if (plain && digits.length > 15) continue;
     if (!international && isPlainList(groups)) continue;
     const amount = (AMOUNT.test(match[0]) || plain) && !digits.startsWith('0');
-    if (!international && amount
+    if (!international && amount && !FULL_PHONE.test(digits)
       && hasUnit(numbers.slice(0, match.index), numbers.slice(match.index + match[0].length))) continue;
     return true;
   }
