@@ -127,8 +127,8 @@ export function mountStage(root, mode, initialHash) {
 
   const phonesEl = el('div', { class: 'stage__phones' });
   if (isDual) {
-    if (!store.getBrand()) store.useSampleBrand();
-    if (!store.getInfluencer()) store.useSampleInfluencer();
+    if (!store.getBrand()) store.useSampleBrand({ byItself: true });
+    if (!store.getInfluencer()) store.useSampleInfluencer({ byItself: true });
     const brandCaption = el('div', { class: 'phone-col__caption' });
     const infCaption = el('div', { class: 'phone-col__caption' });
     phonesEl.append(

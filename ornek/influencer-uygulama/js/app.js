@@ -94,8 +94,8 @@ function mountPhoneApp(container, lockedRole) {
 
   // Locked phones always need an account. Returns true when one had to be opened.
   const ensureLockedAccount = () => {
-    if (lockedRole === 'brand' && !store.getBrand()) return store.useSampleBrand();
-    if (lockedRole === 'influencer' && !store.getInfluencer()) return store.useSampleInfluencer();
+    if (lockedRole === 'brand' && !store.getBrand()) return store.useSampleBrand({ byItself: true });
+    if (lockedRole === 'influencer' && !store.getInfluencer()) return store.useSampleInfluencer({ byItself: true });
     return false;
   };
   ensureLockedAccount();
@@ -174,57 +174,91 @@ function mountPhoneApp(container, lockedRole) {
     toastPaused = false;
     keepToastOnNextNav = false;
     toastHost.replaceChildren();
+    toastPlace = null;
     toastHost.style.top = '';
     toastHost.style.bottom = '';
   };
 
-  // The toast stays at the bottom unless it covers a visible button; then it goes under the top bars and the notice,
-  // if it covers less there. The decision buttons count before all others.
-  const placeToast = (isFirst = false) => {
+  // Where the toast is: null at the bottom, 'bars' under the top bars and the notice, or a distance from the top.
+  let toastPlace = null;
+
+  // The toast stays at the bottom unless it covers a visible button or link. Then it goes under the top bars, or
+  // between them if both places are taken: wherever it covers least. Buttons count before links, decisions before all.
+  const placeToast = ({ isFirst = false, isScroll = false } = {}) => {
     const toast = toastHost.firstElementChild;
     if (!toast) return;
-    const view = scrollEl.getBoundingClientRect();
-    const buttons = [...shell.querySelectorAll('.app-scroll :is(button, .btn), .dock :is(button, .btn)')].map(btn => {
-      const { left, right, top, bottom } = btn.getBoundingClientRect();
-      if (!scrollEl.contains(btn)) return { left, right, top, bottom, weight: 1 };
-      return {
-        left, right, top: Math.max(top, view.top), bottom: Math.min(bottom, view.bottom),
-        weight: btn.closest('.btn-row') ? 100 : 1,
-      };
-    });
-    const coveredArea = () => {
-      const box = toast.getBoundingClientRect();
-      return buttons.reduce((sum, r) => sum + r.weight
-        * Math.max(0, Math.min(box.right, r.right) - Math.max(box.left, r.left))
-        * Math.max(0, Math.min(box.bottom, r.bottom) - Math.max(box.top, r.top)), 0);
-    };
-    const moveTo = (top) => {
-      toastHost.style.top = top;
-      toastHost.style.bottom = top ? 'auto' : '';
-    };
-    const underBars = () => {
-      const header = scrollEl.querySelector('.top-nav, .page-head, .welcome__head');
-      const bars = [header, noticeHost.firstElementChild && noticeHost].filter(Boolean);
-      return `${Math.max(view.top, ...bars.map(bar => bar.getBoundingClientRect().bottom)) + 8}px`;
-    };
-    const wasOnTop = Boolean(toastHost.style.top);
+    const { left, right, height } = toast.getBoundingClientRect();
     const actionBox = toast.querySelector('.toast__btn')?.getBoundingClientRect();
-    if (wasOnTop) moveTo(underBars()); // the screen header scrolls with the content
-    const current = toastHost.style.top;
-    const covered = coveredArea();
-    if (!covered) return; // do not switch sides without a reason
-    moveTo(current ? '' : underBars());
-    if (coveredArea() >= covered) moveTo(current);
-    // A later switch can pull Undo away and put a decision button under the finger.
-    if (!isFirst && actionBox && Boolean(toastHost.style.top) !== wasOnTop) {
+    const moveTo = (top) => {
+      toastHost.style.top = top === null ? '' : `${top}px`;
+      toastHost.style.bottom = top === null ? '' : 'auto';
+    };
+    moveTo(null);
+    const lowest = toast.getBoundingClientRect().top;
+    const view = scrollEl.getBoundingClientRect();
+    // A new screen slides up into its place: what counts is where it ends.
+    const screen = scrollEl.querySelector('.screen');
+    const slide = screen ? new DOMMatrixReadOnly(getComputedStyle(screen).transform).m42 : 0;
+    const header = scrollEl.querySelector('.top-nav, .page-head, .welcome__head'); // it scrolls with the content
+    const barEnds = [header && header.getBoundingClientRect().bottom - slide,
+      noticeHost.firstElementChild && noticeHost.getBoundingClientRect().bottom].filter(Boolean);
+    const highest = Math.min(lowest, Math.max(view.top, ...barEnds) + 8);
+
+    const targets = [...shell.querySelectorAll('.app-scroll :is(button, a), .dock :is(button, a)')].map(node => {
+      const box = node.getBoundingClientRect();
+      const isInView = scrollEl.contains(node);
+      return {
+        width: Math.min(right, box.right) - Math.max(left, box.left),
+        top: isInView ? Math.max(box.top - slide, view.top) : box.top,
+        bottom: isInView ? Math.min(box.bottom - slide, view.bottom) : box.bottom,
+        size: box.width,
+        weight: !node.matches('button, .btn') ? 0 : isInView && node.closest('.btn-row') ? 100 : 1,
+      };
+    }).filter(target => target.width > 0 && target.bottom > target.top);
+
+    const coveredAt = (top) => {
+      const covered = { buttons: 0, links: 0 };
+      for (const target of targets) {
+        const area = target.width * (Math.min(top + height, target.bottom) - Math.max(top, target.top));
+        if (area < 1) continue;
+        const share = area / (target.size * (target.bottom - target.top));
+        if (target.weight) covered.buttons += target.weight * area;
+        else if (share >= 0.25) covered.links += share; // a large card stays easy to tap
+      }
+      return covered;
+    };
+    const isLess = (a, b) => a.buttons < b.buttons || (a.buttons === b.buttons && a.links < b.links);
+
+    const topOf = (place) => (place === null ? lowest : place === 'bars' ? highest : Math.min(lowest, Math.max(highest, place)));
+    const current = toastPlace;
+    let best = coveredAt(topOf(current));
+    // It does not move without a reason, and a list that scrolls by moves it only for a button.
+    if (best.buttons || (best.links && !isScroll)) {
+      const between = [8, 4].flatMap(gap => targets
+        .flatMap(target => [target.bottom + gap, target.top - height - gap])
+        .filter(top => top > highest && top < lowest)
+        .sort((a, b) => b - a));
+      for (const place of [null, 'bars', ...between]) {
+        const covered = coveredAt(topOf(place));
+        if (isLess(covered, best)) [toastPlace, best] = [place, covered];
+      }
+    }
+    moveTo(toastPlace === null ? null : topOf(toastPlace));
+    // A later move can pull Undo away and put a decision button under the finger.
+    if (!isFirst && actionBox && toastPlace !== current) {
       leftByToast = { box: actionBox, until: performance.now() + 400 };
     }
   };
 
   let placeFrame = 0;
-  const queuePlaceToast = () => {
+  let isOnlyScroll = true;
+  const queuePlaceToast = (event) => {
+    if (event?.type !== 'scroll') isOnlyScroll = false;
     cancelAnimationFrame(placeFrame);
-    placeFrame = requestAnimationFrame(() => placeToast());
+    placeFrame = requestAnimationFrame(() => {
+      placeToast({ isScroll: isOnlyScroll });
+      isOnlyScroll = true;
+    });
   };
   scrollEl.addEventListener('scroll', queuePlaceToast, { passive: true });
   window.addEventListener('resize', queuePlaceToast);
@@ -320,7 +354,7 @@ function mountPhoneApp(container, lockedRole) {
     });
 
     toastHost.replaceChildren(toastEl);
-    placeToast(true);
+    placeToast({ isFirst: true });
     queuePlaceToast();
     toastRemaining = actionLabel ? 8000 : 3500;
     startToastTimer();
@@ -842,12 +876,12 @@ function mountPhoneApp(container, lockedRole) {
   function enterRole(role) {
     if (role === 'brand') {
       silentStore(() => store.returnToOwnBrand());
-      if (!store.getBrand()) navigate('/brand/join');
+      if (!store.getBrand() || store.isUntouched('brand')) navigate('/brand/join');
       else if (!store.hasMembership()) navigate('/brand/join/plan');
       else navigate('/brand/home');
     } else {
       silentStore(() => store.returnToOwnInfluencer());
-      if (!store.getInfluencer()) navigate('/influencer/join');
+      if (!store.getInfluencer() || store.isUntouched('influencer')) navigate('/influencer/join');
       else navigate('/influencer/home');
     }
   }
@@ -1013,9 +1047,10 @@ function mountPhoneApp(container, lockedRole) {
     if (safeDecode(path) === null) return null; // shown as "not found"
 
     // Whoever has an account gets no empty form again: it would only make a second one.
-    if (path === '/brand/join' && store.getOwnBrand()?.plan) return '/brand/account';
+    const isFormFree = (role) => !isLocked && store.isUntouched(role);
+    if (path === '/brand/join' && store.getOwnBrand()?.plan && !isFormFree('brand')) return '/brand/account';
     if (path === '/brand/join/plan' && store.hasMembership()) return '/brand/account';
-    if (JOIN_INFLUENCER.test(path) && store.getOwnInfluencer()) return '/influencer/home';
+    if (JOIN_INFLUENCER.test(path) && store.getOwnInfluencer() && !isFormFree('influencer')) return '/influencer/home';
 
     if (path === '/brand/join/plan') {
       if (!store.getBrand()) return '/brand/join';

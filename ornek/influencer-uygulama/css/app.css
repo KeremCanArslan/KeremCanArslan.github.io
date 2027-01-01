@@ -2724,7 +2724,8 @@ dialog.sheet::backdrop {
 .chat-image,
 .chat-attachment video {
   display: block;
-  width: min(240px, 100%);
+  width: 240px; /* not a share of the bubble: Safari makes it as narrow as the text */
+  max-width: 100%;
   height: auto;
   aspect-ratio: 16 / 9;
   background: var(--ink);
@@ -2739,7 +2740,7 @@ dialog.sheet::backdrop {
 }
 
 .chat-attachment video.chat-video--portrait {
-  width: min(240px, 100%, calc(var(--chat-height, 100dvh) * 0.5 * var(--chat-video-ratio)));
+  width: min(240px, calc(var(--chat-height, 100dvh) * 0.5 * var(--chat-video-ratio)));
   aspect-ratio: var(--chat-video-ratio);
 }
 

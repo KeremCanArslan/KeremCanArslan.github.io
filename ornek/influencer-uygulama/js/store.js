@@ -437,6 +437,15 @@ function update(mutate, { requireSave = false } = {}) {
   return result;
 }
 
+// A change somebody makes as the brand or the influencer: from then on an example that opened by itself is theirs.
+function updateAs(role, mutate, options) {
+  return update(() => {
+    const result = mutate();
+    if (result !== false) delete state.untouched?.[role];
+    return result;
+  }, options);
+}
+
 export function onSaveFailed(fn) {
   saveFailureListeners.add(fn);
   return () => saveFailureListeners.delete(fn);
@@ -469,8 +478,14 @@ export function setLang(lang) {
   });
 }
 
+// Two phones side by side open the examples by themselves. Nobody picked one yet or did anything with it.
+export function isUntouched(role) {
+  return Boolean(state.untouched?.[role]);
+}
+
 // The account a role opens with: the own one, or else the example that is open. A brand counts once it has a plan.
 function hasAccount(role) {
+  if (isUntouched(role)) return false;
   if (role === 'brand') return PLANS.includes((getOwnBrand() ?? getBrand())?.plan);
   return role === 'influencer' && Boolean(getOwnInfluencer() ?? getInfluencer());
 }
@@ -520,16 +535,16 @@ export function getInfluencer() {
 }
 
 export function useBrandForDemo(brandId) {
-  return update(() => {
-    if (state.brandId === brandId || !search(state.brands, brandId)) return false;
+  return updateAs('brand', () => {
+    if ((state.brandId === brandId && !isUntouched('brand')) || !search(state.brands, brandId)) return false;
     state.brandId = brandId;
     return true;
   });
 }
 
 export function useInfluencerForDemo(influencerId) {
-  return update(() => {
-    if (state.influencerId === influencerId || !search(state.influencers, influencerId)) return false;
+  return updateAs('influencer', () => {
+    if ((state.influencerId === influencerId && !isUntouched('influencer')) || !search(state.influencers, influencerId)) return false;
     state.influencerId = influencerId;
     return true;
   });
@@ -544,29 +559,41 @@ export function getOwnInfluencer() {
 }
 
 export function returnToOwnBrand() {
-  return useBrandForDemo(state.ownBrandId);
-}
-
-export function returnToOwnInfluencer() {
-  return useInfluencerForDemo(state.ownInfluencerId);
-}
-
-export function useSampleBrand() {
   return update(() => {
-    const id = SAMPLE.sampleBrandAccount;
-    if (state.brandId === id && state.ownBrandId === id) return false;
+    const id = state.ownBrandId;
+    if (state.brandId === id || !search(state.brands, id)) return false;
     state.brandId = id;
-    state.ownBrandId = id;
     return true;
   });
 }
 
-export function useSampleInfluencer() {
+export function returnToOwnInfluencer() {
+  return update(() => {
+    const id = state.ownInfluencerId;
+    if (state.influencerId === id || !search(state.influencers, id)) return false;
+    state.influencerId = id;
+    return true;
+  });
+}
+
+export function useSampleBrand({ byItself = false } = {}) {
+  return update(() => {
+    const id = SAMPLE.sampleBrandAccount;
+    if (state.brandId === id && state.ownBrandId === id && (byItself || !isUntouched('brand'))) return false;
+    state.brandId = id;
+    state.ownBrandId = id;
+    state.untouched = { ...state.untouched, brand: byItself };
+    return true;
+  });
+}
+
+export function useSampleInfluencer({ byItself = false } = {}) {
   return update(() => {
     const id = SAMPLE.sampleInfluencerAccount;
-    if (state.influencerId === id && state.ownInfluencerId === id) return false;
+    if (state.influencerId === id && state.ownInfluencerId === id && (byItself || !isUntouched('influencer'))) return false;
     state.influencerId = id;
     state.ownInfluencerId = id;
+    state.untouched = { ...state.untouched, influencer: byItself };
     return true;
   });
 }
@@ -601,7 +628,7 @@ function brandDetails(input) {
 }
 
 export function createBrand(input) {
-  update(() => {
+  updateAs('brand', () => {
     const details = brandDetails(input);
     if (!details) return false;
     const id = newId('brand', state.brands);
@@ -612,7 +639,7 @@ export function createBrand(input) {
 }
 
 export function updateBrand(input) {
-  update(() => {
+  updateAs('brand', () => {
     const details = brandDetails(input);
     const brand = search(state.brands, state.brandId);
     if (!details || !brand) return false;
@@ -621,7 +648,7 @@ export function updateBrand(input) {
 }
 
 export function setPlan(plan) {
-  update(() => {
+  updateAs('brand', () => {
     const brand = search(state.brands, state.brandId);
     if (!brand || brand.plan === plan || !PLANS.includes(plan)) return false;
     brand.plan = plan;
@@ -645,7 +672,7 @@ function influencerDetails(input) {
 }
 
 export function createInfluencer(input) {
-  update(() => {
+  updateAs('influencer', () => {
     const details = influencerDetails(input);
     if (!details) return false;
     const id = newId('influencer', state.influencers);
@@ -656,7 +683,7 @@ export function createInfluencer(input) {
 }
 
 export function updateInfluencer(input) {
-  update(() => {
+  updateAs('influencer', () => {
     const details = influencerDetails(input);
     const influencer = search(state.influencers, state.influencerId);
     if (!details || !influencer) return false;
@@ -716,7 +743,7 @@ export function myAnnouncements() {
 }
 
 export function addAnnouncement({ types, platform, min, title, desc, photo, gives, budget, perk, deadline }) {
-  return update(() => {
+  return updateAs('brand', () => {
     const picked = pickedTypes(types);
     if (!hasMembership() || !picked.length || !PLATFORMS.includes(platform) || !PHOTOS.includes(photo)
       || !isCount(min) || typeof title !== 'string' || typeof desc !== 'string' || !validReward({ gives, budget, perk })
@@ -736,7 +763,7 @@ function ownedAnnouncement(id) {
 }
 
 export function closeAnnouncement(id) {
-  return update(() => {
+  return updateAs('brand', () => {
     const ann = ownedAnnouncement(id);
     if (!ann || ann.closed) return false;
     ann.closed = true;
@@ -746,7 +773,7 @@ export function closeAnnouncement(id) {
 
 export function reopenAnnouncement(id) {
   let reopened = false;
-  update(() => {
+  updateAs('brand', () => {
     const ann = ownedAnnouncement(id);
     const today = offsetDate(clock(), 0);
     if (!ann || deadlineFor(ann, today) < today) return false;
@@ -793,7 +820,7 @@ export function applicationsFor(annId) {
 
 export function apply(annId, note) {
   let reason;
-  const applied = update(() => {
+  const applied = updateAs('influencer', () => {
     if (hasContact(note)) {
       reason = 'contact';
       return false;
@@ -816,7 +843,7 @@ export function apply(annId, note) {
 export function withdraw(appId) {
   return withChatWrite(async () => {
     let attachments = [];
-    const withdrawn = update(() => {
+    const withdrawn = updateAs('influencer', () => {
       const index = state.applications.findIndex(app =>
         app.id === appId && app.infId === state.influencerId && app.status === 'pending');
       if (index === -1) return false;
@@ -834,7 +861,7 @@ export function withdraw(appId) {
 
 // from: when given, the status changes only if this is still the current one.
 export function setStatus(appId, status, from) {
-  return update(() => {
+  return updateAs('brand', () => {
     const app = search(state.applications, appId);
     if (from !== undefined && app?.status !== from) return false;
     if (!app || !ownedAnnouncement(app.annId) || !STATUS_ORDER.includes(status) || app.status === status) return false;
@@ -1002,7 +1029,7 @@ export async function sharePost(role, { text, forBrand, forName, ratio }, blob) 
     if (!canShare()) return 'chat.fileFailed';
     const fileId = `post-${globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`}`;
     await saveFiles([[fileId, blob]]);
-    const saved = update(() => {
+    const saved = updateAs(role, () => {
       if (!canShare()) return false;
       state.posts.unshift({
         id: newId('post', state.posts), role, ownerId, createdAt: +clock(), text,
@@ -1026,7 +1053,7 @@ export async function sharePost(role, { text, forBrand, forName, ratio }, blob) 
 export function deletePost(role, id) {
   return withChatWrite(async () => {
     let fileId;
-    const deleted = update(() => {
+    const deleted = updateAs(role, () => {
       if (!ownsPost(role, id)) return false;
       fileId = search(state.posts, id).file?.id;
       state.posts = state.posts.filter(item => item.id !== id);
@@ -1161,7 +1188,7 @@ export async function sendChat(role, id, draft, blobs) {
     const ids = files.map(file => file.id);
     if (!files.every(validFile)) return 'chat.fileFailed';
     if (ids.length) await saveFiles(blobs.map((file, i) => [ids[i], file]));
-    const saved = update(() => {
+    const saved = updateAs(role, () => {
       if (!canSend()) return false;
       search(state.chats, id).messages.push({ id: messageId, from: role, at: +clock(), text, files });
       const key = chatDraftKey(role, id);

@@ -419,7 +419,7 @@ export function renderBrandPosted(ctx, annId) {
       class: 'btn btn--primary',
       text: t('post.seeAsInfluencer'),
       onClick: () => {
-        if (!store.getInfluencer()) store.useSampleInfluencer();
+        if (!store.getInfluencer() || store.isUntouched('influencer')) store.useSampleInfluencer();
         ctx.navigate(`/influencer/a/${ann.id}`);
       },
     }));
@@ -651,7 +651,7 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
         class: 'btn btn--secondary',
         text: t('detail.applyAsInfluencer'),
         onClick: () => {
-          if (!store.getInfluencer()) store.useSampleInfluencer();
+          if (!store.getInfluencer() || store.isUntouched('influencer')) store.useSampleInfluencer();
           ctx.navigate(`/influencer/a/${ann.id}`);
         },
       }) : null,
