@@ -19,13 +19,16 @@ export function mountStage(root, mode, initialHash) {
     'aria-atomic': 'true',
   });
 
-  const showToast = (msg) => {
+  const say = (node) => {
     clearTimeout(toastTimer);
-    toastHost.replaceChildren(el('div', { class: 'toast' }, [el('span', { text: msg })]));
+    toastHost.replaceChildren(node);
     toastTimer = setTimeout(() => {
       toastHost.replaceChildren();
     }, 3500);
   };
+  const showToast = (msg) => say(el('div', { class: 'toast' }, [el('span', { text: msg })]));
+  // For what the phones show by themselves: only a screen reader says it.
+  const announce = (msg) => say(el('span', { class: 'sr-only', text: msg }));
 
   const iframes = [];
   // Phones without storage cannot read what the stage saves, so choices also travel as messages.
@@ -108,7 +111,8 @@ export function mountStage(root, mode, initialHash) {
             try {
               const filesCleared = await store.restart();
               tellPhones({ type: 'briefina:restarted' });
-              showToast(t(filesCleared ? 'demo.restarted' : 'chat.restartFailed'));
+              if (filesCleared) announce(t('demo.restarted'));
+              else showToast(t('chat.restartFailed'));
             } finally {
               restartBtn.disabled = false;
             }

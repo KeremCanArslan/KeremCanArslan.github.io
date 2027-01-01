@@ -675,27 +675,24 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
 
   const expired = isExpired(ann.deadline);
   const manageActions = [];
-  if (ann.open) {
-    manageActions.push(el('button', {
-      type: 'button',
-      class: 'btn btn--secondary',
-      text: t('detail.closeAnn'),
-      onClick: () => {
-        ctx.holdTaps();
-        if (store.closeAnnouncement(ann.id)) ctx.showToast(t('detail.closedToast'));
-      },
-    }));
-  } else if (!expired) {
-    manageActions.push(el('button', {
-      type: 'button',
-      class: 'btn btn--secondary',
-      text: t('detail.reopenAnn'),
-      onClick: () => {
-        ctx.holdTaps();
-        if (store.reopenAnnouncement(ann.id)) ctx.showToast(t('detail.reopenedToast'));
-      },
-    }));
-  }
+  // The other button takes its place with the same id, so the focus stays. The line under the photo
+  // comes or goes with it: the page scrolls along, and the button stays where it was pressed.
+  const manageButton = (label, save, done) => el('button', {
+    id: 'ann-manage',
+    type: 'button',
+    class: 'btn btn--secondary',
+    text: t(label),
+    onClick: (e) => {
+      const { top } = e.currentTarget.getBoundingClientRect();
+      ctx.holdTaps();
+      if (!save(ann.id)) return;
+      ctx.announce(t(done));
+      const button = document.getElementById('ann-manage');
+      if (button) button.closest('.app-scroll').scrollTop += button.getBoundingClientRect().top - top;
+    },
+  });
+  if (ann.open) manageActions.push(manageButton('detail.closeAnn', store.closeAnnouncement, 'detail.closedToast'));
+  else if (!expired) manageActions.push(manageButton('detail.reopenAnn', store.reopenAnnouncement, 'detail.reopenedToast'));
 
   const content = el('div', {}, [
     el('div', { class: 'top-nav top-nav--lined' }, [

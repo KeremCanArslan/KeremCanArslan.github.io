@@ -188,6 +188,13 @@ function mountPhoneApp(container, lockedRole) {
     clearToast();
   };
 
+  // For what the screen shows by itself: only a screen reader says it, and it takes no room.
+  const announce = (message) => {
+    clearToast();
+    toastHost.replaceChildren(el('span', { class: 'sr-only', text: message }));
+    toastTimer = setTimeout(clearToast, 3500);
+  };
+
   const startToastTimer = () => {
     if (toastPaused || toastRemaining <= 0) return;
     clearTimeout(toastTimer);
@@ -259,9 +266,9 @@ function mountPhoneApp(container, lockedRole) {
     };
 
     // Only a mouse that comes to the toast holds it: after "Accept" the toast opens under the mouse,
-    // and nobody has to move away for it to close.
+    // and nobody has to move away for it to close. Nor does a phone: Safari can send a mouse after a tap.
     toastEl.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'mouse') return;
+      if (e.pointerType !== 'mouse' || !matchMedia('(hover: hover)').matches) return;
       const { x, y } = mouseAt ?? { x: -1, y: -1 };
       hovered = !inside(toastEl.getBoundingClientRect(), x, y);
       syncPause();
@@ -604,7 +611,8 @@ function mountPhoneApp(container, lockedRole) {
       if (window.parent !== window) {
         window.parent.postMessage({ type: 'briefina:restarted' }, location.origin);
       }
-      showToast(t(filesCleared ? 'demo.restarted' : 'chat.restartFailed'));
+      if (filesCleared) announce(t('demo.restarted'));
+      else showToast(t('chat.restartFailed'));
     } finally {
       restarting = false;
     }
@@ -728,6 +736,7 @@ function mountPhoneApp(container, lockedRole) {
     finishApply,
     performRestart,
     showToast,
+    announce,
     holdTaps,
     silentStore,
     quietly,
