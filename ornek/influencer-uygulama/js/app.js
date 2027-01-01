@@ -178,25 +178,34 @@ function mountPhoneApp(container, lockedRole) {
     toastHost.style.bottom = '';
   };
 
-  // The toast stays at the bottom unless it covers a visible decision button; then it goes under the top bars.
+  // The toast stays at the bottom unless it covers a visible button; then it goes under the top bars and the notice,
+  // if it covers less there. The decision buttons count before all others.
   const placeToast = (isFirst = false) => {
     const toast = toastHost.firstElementChild;
     if (!toast) return;
     const view = scrollEl.getBoundingClientRect();
-    const buttons = [...scrollEl.querySelectorAll('.btn-row .btn')].map(btn => btn.getBoundingClientRect());
+    const buttons = [...shell.querySelectorAll('.app-scroll :is(button, .btn), .dock :is(button, .btn)')].map(btn => {
+      const { left, right, top, bottom } = btn.getBoundingClientRect();
+      if (!scrollEl.contains(btn)) return { left, right, top, bottom, weight: 1 };
+      return {
+        left, right, top: Math.max(top, view.top), bottom: Math.min(bottom, view.bottom),
+        weight: btn.closest('.btn-row') ? 100 : 1,
+      };
+    });
     const coveredArea = () => {
       const box = toast.getBoundingClientRect();
-      return buttons.reduce((sum, r) => sum
-        + Math.max(0, Math.min(box.right, r.right) - Math.max(box.left, r.left))
-        * Math.max(0, Math.min(box.bottom, r.bottom, view.bottom) - Math.max(box.top, r.top, view.top)), 0);
+      return buttons.reduce((sum, r) => sum + r.weight
+        * Math.max(0, Math.min(box.right, r.right) - Math.max(box.left, r.left))
+        * Math.max(0, Math.min(box.bottom, r.bottom) - Math.max(box.top, r.top)), 0);
     };
     const moveTo = (top) => {
       toastHost.style.top = top;
       toastHost.style.bottom = top ? 'auto' : '';
     };
     const underBars = () => {
-      const header = scrollEl.querySelector('.top-nav');
-      return `${Math.max(view.top, header ? header.getBoundingClientRect().bottom : 0) + 8}px`;
+      const header = scrollEl.querySelector('.top-nav, .page-head, .welcome__head');
+      const bars = [header, noticeHost.firstElementChild && noticeHost].filter(Boolean);
+      return `${Math.max(view.top, ...bars.map(bar => bar.getBoundingClientRect().bottom)) + 8}px`;
     };
     const wasOnTop = Boolean(toastHost.style.top);
     const actionBox = toast.querySelector('.toast__btn')?.getBoundingClientRect();
@@ -422,6 +431,7 @@ function mountPhoneApp(container, lockedRole) {
       }, icon('close', 18)),
     ]);
     noticeHost.append(card);
+    queuePlaceToast();
     noticeTimer = setTimeout(sendNoticeUp, 5000);
   };
 
@@ -749,6 +759,7 @@ function mountPhoneApp(container, lockedRole) {
     replaceSheet,
     closeSheet,
     openChatPhoto(id) {
+      holdTaps(); // the second half of a double tap can land beside the photo
       if (!isLocked && !history.state?.briefinaPhoto) {
         saveCurrentScroll();
         pushEntry(location.hash, false, id);
@@ -756,6 +767,7 @@ function mountPhoneApp(container, lockedRole) {
       currentScreen?.syncPhoto?.(id);
     },
     closeChatPhoto() {
+      holdTaps();
       currentScreen?.syncPhoto?.(null);
       if (!isLocked && history.state?.briefinaPhoto) history.back();
     },
@@ -1331,6 +1343,7 @@ function mountPhoneApp(container, lockedRole) {
     syncSheet(query);
     if (!isLocked) currentScreen?.syncPhoto?.(restorePhoto ? history.state?.briefinaPhoto : null);
     currentScreen?.markRead?.();
+    if (!isLocked) silentStore(() => store.setRole(activeRoleForPath(path)));
     checkNotice();
   };
 
@@ -1467,6 +1480,12 @@ function mountPhoneApp(container, lockedRole) {
   });
   const unsubSaveFailed = store.onSaveFailed(() => showToast(t('err.notSaved')));
 
+  // Whoever has an account starts on Home, on the side used last; the welcome screen is for everybody else.
+  const startRole = isLocked ? null : store.startRole();
+  if (startRole && parseHash(location.hash, defaultPath).path === '/') {
+    silentStore(startRole === 'brand' ? store.returnToOwnBrand : store.returnToOwnInfluencer);
+    replaceEntry(buildHash(`/${startRole}/home`), false);
+  }
   handleRoute({ direction: 'replace', restorePhoto: false });
   if (!isLocked && history.state?.briefinaPhoto) history.back();
 

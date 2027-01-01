@@ -333,10 +333,10 @@ function notify(external) {
 }
 
 function contentOf(record) {
-  return JSON.stringify({ ...record, drafts: null });
+  return JSON.stringify({ ...record, drafts: null, settings: record.settings.lang });
 }
 
-// Drafts are taken over as well, but only new content counts as a change.
+// Drafts and the role used last are taken over as well, but only new content counts as a change.
 function receive(raw) {
   if (raw === lastRecord) return false;
   const before = contentOf(state);
@@ -467,6 +467,23 @@ export function setLang(lang) {
     if (typeof lang !== 'string' || !Object.hasOwn(MESSAGES, lang) || state.settings.lang === lang) return false;
     state.settings.lang = lang;
   });
+}
+
+// The account a role opens with: the own one, or else the example that is open. A brand counts once it has a plan.
+function hasAccount(role) {
+  if (role === 'brand') return PLANS.includes((getOwnBrand() ?? getBrand())?.plan);
+  return role === 'influencer' && Boolean(getOwnInfluencer() ?? getInfluencer());
+}
+
+// The role in use, for the next time the app opens. A device without room for it only forgets it.
+export function setRole(role) {
+  if (state.settings.role === role || !hasAccount(role)) return;
+  update(() => { state.settings.role = role; }, { requireSave: true });
+}
+
+// The role the app opens with, or null for whoever has no account. Older records do not know the role used last.
+export function startRole() {
+  return [state.settings.role, 'influencer', 'brand'].find(hasAccount) ?? null;
 }
 
 function search(list, id) {
