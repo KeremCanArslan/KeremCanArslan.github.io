@@ -154,9 +154,9 @@ function mountPhoneApp(container, lockedRole) {
     demoBarEl,
     accountStripEl,
     scrollEl,
+    toastHost,
     dockSlot,
     tabBarSlot,
-    toastHost,
     noticeHost,
     dialogEl,
   ]);
@@ -174,102 +174,25 @@ function mountPhoneApp(container, lockedRole) {
     toastPaused = false;
     keepToastOnNextNav = false;
     toastHost.replaceChildren();
-    toastPlace = null;
-    toastHost.style.top = '';
-    toastHost.style.bottom = '';
   };
 
-  // Where the toast is: null at the bottom, 'bars' under the top bars and the notice, or a distance from the top.
-  let toastPlace = null;
-
-  // The toast stays at the bottom unless it covers a visible button or link. Then it goes under the top bars, or
-  // between them if both places are taken: wherever it covers least. Buttons count before links, decisions before all.
-  const placeToast = ({ isFirst = false, isScroll = false } = {}) => {
-    const toast = toastHost.firstElementChild;
-    if (!toast) return;
-    const { left, right, height } = toast.getBoundingClientRect();
-    const actionBox = toast.querySelector('.toast__btn')?.getBoundingClientRect();
-    const moveTo = (top) => {
-      toastHost.style.top = top === null ? '' : `${top}px`;
-      toastHost.style.bottom = top === null ? '' : 'auto';
+  // The page gets the room of the toast back, and what was behind it or above it can come under the finger.
+  let beforeClose = null;
+  const closeToast = () => {
+    const layout = {
+      strip: toastHost.getBoundingClientRect(),
+      boxes: new Map([...shell.querySelectorAll('button, a, input, label')].map(node => [node, node.getBoundingClientRect()])),
     };
-    moveTo(null);
-    const lowest = toast.getBoundingClientRect().top;
-    const view = scrollEl.getBoundingClientRect();
-    // A new screen slides up into its place: what counts is where it ends.
-    const screen = scrollEl.querySelector('.screen');
-    const slide = screen ? new DOMMatrixReadOnly(getComputedStyle(screen).transform).m42 : 0;
-    const header = scrollEl.querySelector('.top-nav, .page-head, .welcome__head'); // it scrolls with the content
-    const barEnds = [header && header.getBoundingClientRect().bottom - slide,
-      noticeHost.firstElementChild && noticeHost.getBoundingClientRect().bottom].filter(Boolean);
-    const highest = Math.min(lowest, Math.max(view.top, ...barEnds) + 8);
-
-    const targets = [...shell.querySelectorAll('.app-scroll :is(button, a), .dock :is(button, a)')].map(node => {
-      const box = node.getBoundingClientRect();
-      const isInView = scrollEl.contains(node);
-      return {
-        width: Math.min(right, box.right) - Math.max(left, box.left),
-        top: isInView ? Math.max(box.top - slide, view.top) : box.top,
-        bottom: isInView ? Math.min(box.bottom - slide, view.bottom) : box.bottom,
-        size: box.width,
-        weight: !node.matches('button, .btn') ? 0 : isInView && node.closest('.btn-row') ? 100 : 1,
-      };
-    }).filter(target => target.width > 0 && target.bottom > target.top);
-
-    const coveredAt = (top) => {
-      const covered = { buttons: 0, links: 0 };
-      for (const target of targets) {
-        const area = target.width * (Math.min(top + height, target.bottom) - Math.max(top, target.top));
-        if (area < 1) continue;
-        const share = area / (target.size * (target.bottom - target.top));
-        if (target.weight) covered.buttons += target.weight * area;
-        else if (share >= 0.25) covered.links += share; // a large card stays easy to tap
-      }
-      return covered;
-    };
-    const isLess = (a, b) => a.buttons < b.buttons || (a.buttons === b.buttons && a.links < b.links);
-
-    const topOf = (place) => (place === null ? lowest : place === 'bars' ? highest : Math.min(lowest, Math.max(highest, place)));
-    const current = toastPlace;
-    let best = coveredAt(topOf(current));
-    // It does not move without a reason, and a list that scrolls by moves it only for a button.
-    if (best.buttons || (best.links && !isScroll)) {
-      const between = [8, 4].flatMap(gap => targets
-        .flatMap(target => [target.bottom + gap, target.top - height - gap])
-        .filter(top => top > highest && top < lowest)
-        .sort((a, b) => b - a));
-      for (const place of [null, 'bars', ...between]) {
-        const covered = coveredAt(topOf(place));
-        if (isLess(covered, best)) [toastPlace, best] = [place, covered];
-      }
-    }
-    moveTo(toastPlace === null ? null : topOf(toastPlace));
-    // A later move can pull Undo away and put a decision button under the finger.
-    if (!isFirst && actionBox && toastPlace !== current) {
-      leftByToast = { box: actionBox, until: performance.now() + 400 };
-    }
+    beforeClose = layout;
+    setTimeout(() => { if (beforeClose === layout) beforeClose = null; }, 400);
+    clearToast();
   };
-
-  let placeFrame = 0;
-  let isOnlyScroll = true;
-  const queuePlaceToast = (event) => {
-    if (event?.type !== 'scroll') isOnlyScroll = false;
-    cancelAnimationFrame(placeFrame);
-    placeFrame = requestAnimationFrame(() => {
-      placeToast({ isScroll: isOnlyScroll });
-      isOnlyScroll = true;
-    });
-  };
-  scrollEl.addEventListener('scroll', queuePlaceToast, { passive: true });
-  window.addEventListener('resize', queuePlaceToast);
 
   const startToastTimer = () => {
     if (toastPaused || toastRemaining <= 0) return;
     clearTimeout(toastTimer);
     toastStartedAt = Date.now();
-    toastTimer = setTimeout(() => {
-      clearToast();
-    }, toastRemaining);
+    toastTimer = setTimeout(closeToast, toastRemaining);
   };
 
   const pauseToastTimer = () => {
@@ -283,7 +206,7 @@ function mountPhoneApp(container, lockedRole) {
   const resumeToastTimer = () => {
     if (!toastPaused) return;
     toastPaused = false;
-    if (toastRemaining <= 0) clearToast();
+    if (toastRemaining <= 0) closeToast();
     else startToastTimer();
   };
 
@@ -307,7 +230,7 @@ function mountPhoneApp(container, lockedRole) {
         text: actionLabel,
         onClick: () => {
           holdTaps();
-          clearToast();
+          closeToast();
           onAction();
         },
       }));
@@ -317,7 +240,7 @@ function mountPhoneApp(container, lockedRole) {
         'aria-label': t('common.close'),
         onClick: () => {
           holdTaps();
-          clearToast();
+          closeToast();
         },
       }, icon('close', 16)));
     }
@@ -354,8 +277,6 @@ function mountPhoneApp(container, lockedRole) {
     });
 
     toastHost.replaceChildren(toastEl);
-    placeToast({ isFirst: true });
-    queuePlaceToast();
     toastRemaining = actionLabel ? 8000 : 3500;
     startToastTimer();
   };
@@ -465,7 +386,6 @@ function mountPhoneApp(container, lockedRole) {
       }, icon('close', 18)),
     ]);
     noticeHost.append(card);
-    queuePlaceToast();
     noticeTimer = setTimeout(sendNoticeUp, 5000);
   };
 
@@ -704,7 +624,6 @@ function mountPhoneApp(container, lockedRole) {
   let lastTap = null;
   let heldTap = null;
   let tapsHeldUntil = 0;
-  let leftByToast = null;
   const holdTaps = () => {
     const now = performance.now();
     heldTap = lastTap && now - lastTap.at < 1000 ? lastTap : null;
@@ -715,9 +634,9 @@ function mountPhoneApp(container, lockedRole) {
     const control = e.target.closest('button, a, input, label');
     const again = heldTap && e.timeStamp < tapsHeldUntil
       && ((control && control === heldTap.control) || Math.hypot(e.clientX - heldTap.x, e.clientY - heldTap.y) <= 30);
-    const missedUndo = leftByToast && e.timeStamp < leftByToast.until
-      && !toastHost.contains(e.target) && inside(leftByToast.box, e.clientX, e.clientY);
-    if (again || missedUndo) {
+    const oldBox = beforeClose?.boxes.get(control);
+    const moved = beforeClose && (inside(beforeClose.strip, e.clientX, e.clientY) || (oldBox && !inside(oldBox, e.clientX, e.clientY)));
+    if (again || moved) {
       e.preventDefault();
       e.stopPropagation();
       return;
@@ -1242,8 +1161,6 @@ function mountPhoneApp(container, lockedRole) {
       scrollEl.scrollTop = 0;
     }
 
-    queuePlaceToast();
-
     // Restore horizontal chip scroller positions and ensure selected chip is visible
     for (const scroller of scrollEl.querySelectorAll('.chip-scroller')) {
       const key = scroller.dataset.scrollerKey;
@@ -1527,7 +1444,6 @@ function mountPhoneApp(container, lockedRole) {
   return () => {
     currentScreen?.dispose?.();
     clearToast();
-    window.removeEventListener('resize', queuePlaceToast);
     window.removeEventListener('popstate', onPopState);
     window.removeEventListener('hashchange', onHashChange);
     window.removeEventListener('message', onMessage);

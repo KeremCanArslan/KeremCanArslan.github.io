@@ -215,7 +215,7 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
 
   const content = el('div', { class: 'chat-screen' }, [
     el('header', { class: 'top-nav top-nav--lined chat-header' }, [back, profile]),
-    history, form, readOnly, photoDialog,
+    history, photoDialog,
   ]);
 
   const bottom = () => history.scrollHeight - history.clientHeight - history.scrollTop <= 24;
@@ -568,7 +568,7 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
   }
 
   return {
-    title: initial.person.name, showDemoBar: false, tabs: null, content, refresh, markRead, syncPhoto,
+    title: initial.person.name, showDemoBar: false, tabs: null, content, dock: el('div', {}, [form, readOnly]), refresh, markRead, syncPhoto,
     mounted() {
       if (!atBottom) history.scrollTop = savedScroll;
       listChanged();

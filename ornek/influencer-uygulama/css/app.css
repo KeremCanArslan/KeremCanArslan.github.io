@@ -2328,20 +2328,23 @@ dialog.sheet::backdrop {
   cursor: pointer;
 }
 
-/* Toast live region */
+/* Toast live region: a strip of its own between the page and the bars below, which are both never covered */
 .toast-host {
-  position: fixed;
-  left: 16px;
-  right: 16px;
-  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
-  pointer-events: none;
+  flex: none;
   display: flex;
   justify-content: center;
 }
 
+.toast-host .toast {
+  margin: 8px 16px;
+}
+
+/* Nothing below it: the strip ends at the edge of the screen */
+.toast-host:has(+ :empty + :empty) .toast {
+  margin-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+}
+
 .toast {
-  pointer-events: auto;
   width: 100%;
   max-width: 420px;
   min-height: 48px;
