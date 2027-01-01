@@ -2,7 +2,7 @@ import { APP_NAME } from './config.js';
 import { t } from './i18n.js';
 import * as store from './store.js';
 import { icon } from './icons.js';
-import { el, langSwitchEl } from './ui.js';
+import { announcerEl, el, langSwitchEl } from './ui.js';
 
 function flatText(str) {
   return String(str || '').replace(/\s*\n+\s*/g, ' ').trim();
@@ -19,16 +19,14 @@ export function mountStage(root, mode, initialHash) {
     'aria-atomic': 'true',
   });
 
-  const say = (node) => {
+  const showToast = (msg) => {
     clearTimeout(toastTimer);
-    toastHost.replaceChildren(node);
+    toastHost.replaceChildren(el('div', { class: 'toast' }, [el('span', { text: msg })]));
     toastTimer = setTimeout(() => {
       toastHost.replaceChildren();
     }, 3500);
   };
-  const showToast = (msg) => say(el('div', { class: 'toast' }, [el('span', { text: msg })]));
-  // For what the phones show by themselves: only a screen reader says it.
-  const announce = (msg) => say(el('span', { class: 'sr-only', text: msg }));
+  const { node: announcer, announce } = announcerEl();
 
   const iframes = [];
   // Phones without storage cannot read what the stage saves, so choices also travel as messages.
@@ -62,7 +60,12 @@ export function mountStage(root, mode, initialHash) {
   const restartBtn = el('button', {
     type: 'button',
     class: 'btn btn--secondary stage__restart',
-    onClick: () => openRestartConfirm(),
+    onClick: (e) => {
+      if (!history.state?.briefinaConfirm) history.pushState({ briefinaConfirm: true }, '');
+      openRestartConfirm();
+      openedBy = e.detail ? e : null;
+      leaveUnmarked();
+    },
   });
   const noteEl = el('div');
   const savedEl = el('div');
@@ -72,17 +75,44 @@ export function mountStage(root, mode, initialHash) {
   confirmDialog.style.margin = 'auto';
   confirmDialog.style.borderRadius = '20px';
 
+  // The second half of a double click on the button lands beside the question, or on it in a narrow window.
+  let openedBy = null;
   confirmDialog.addEventListener('click', (e) => {
-    if (e.target === confirmDialog) confirmDialog.close();
-  });
+    const isBeside = e.target === confirmDialog;
+    const isSoon = openedBy && e.detail && e.timeStamp - openedBy.timeStamp < 600;
+    if (isSoon && (isBeside || Math.hypot(e.clientX - openedBy.clientX, e.clientY - openedBy.clientY) <= 30)) e.stopPropagation();
+    else if (isBeside) confirmDialog.close();
+  }, true);
 
+  // The question is a step of its own: back closes it, and whatever else closes it takes the step away again.
   let restartTrigger = null;
+  let onStepGone = null;
+  const stepGone = () => {
+    onStepGone?.();
+    onStepGone = null;
+  };
   confirmDialog.addEventListener('close', () => {
     if (restartTrigger) {
       restartTrigger.focus();
       restartTrigger = null;
     }
+    if (history.state?.briefinaConfirm) history.back();
+    else stepGone();
   });
+  const onPopState = () => {
+    if (history.state?.briefinaConfirm) {
+      if (!confirmDialog.open) openRestartConfirm();
+      return;
+    }
+    if (confirmDialog.open) confirmDialog.close();
+    stepGone();
+  };
+
+  // When the question comes or goes, the second half of a double click lands on other text and would mark it.
+  const leaveUnmarked = () => {
+    stageEl.classList.add('stage--settling');
+    setTimeout(() => stageEl.classList.remove('stage--settling'), 600);
+  };
 
   const openRestartConfirm = () => {
     restartTrigger = document.activeElement;
@@ -106,9 +136,14 @@ export function mountStage(root, mode, initialHash) {
           text: t('demo.restart'),
           onClick: async (event) => {
             event.currentTarget.disabled = true;
-            confirmDialog.close();
             restartBtn.disabled = true;
+            leaveUnmarked();
             try {
+              // The phones start over after the step is gone: going back would bring their old screen again.
+              await new Promise((resolve) => {
+                onStepGone = resolve;
+                confirmDialog.close();
+              });
               const filesCleared = await store.restart();
               tellPhones({ type: 'briefina:restarted' });
               if (filesCleared) announce(t('demo.restarted'));
@@ -155,6 +190,7 @@ export function mountStage(root, mode, initialHash) {
       phonesEl,
     ]),
     toastHost,
+    announcer,
     confirmDialog,
   ]);
 
@@ -195,6 +231,7 @@ export function mountStage(root, mode, initialHash) {
   };
 
   window.addEventListener('message', onMessage);
+  window.addEventListener('popstate', onPopState);
   const unsub = store.subscribe(syncCopy);
   syncCopy();
 
@@ -202,10 +239,12 @@ export function mountStage(root, mode, initialHash) {
   if (meta) meta.setAttribute('content', '#F4F3F0');
 
   root.replaceChildren(stageEl);
+  if (history.state?.briefinaConfirm) history.back(); // loaded again with the question open
 
   return () => {
     clearTimeout(toastTimer);
     window.removeEventListener('message', onMessage);
+    window.removeEventListener('popstate', onPopState);
     unsub();
   };
 }

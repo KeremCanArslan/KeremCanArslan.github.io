@@ -2,7 +2,7 @@ import { APP_NAME, OWN_PAGE } from './config.js';
 import { pick, t, tn } from './i18n.js';
 import * as store from './store.js';
 import { icon } from './icons.js';
-import { avatarEl, el } from './ui.js';
+import { announcerEl, avatarEl, el } from './ui.js';
 import { renderSheetContent } from './sheets.js';
 import { mountStage } from './stage.js';
 import { renderChat, renderMessages } from './screens/chat.js';
@@ -147,6 +147,8 @@ function mountPhoneApp(container, lockedRole) {
     'aria-live': 'polite',
     'aria-atomic': 'true',
   });
+  // For what the screen shows by itself: it takes no room, and it leaves the toast alone.
+  const { node: announcer, announce } = announcerEl();
   const noticeHost = el('div', { class: 'notice-host', role: 'status', 'aria-live': 'polite' });
   const dialogEl = el('dialog', { class: 'sheet' });
 
@@ -159,6 +161,7 @@ function mountPhoneApp(container, lockedRole) {
     tabBarSlot,
     noticeHost,
     dialogEl,
+    announcer,
   ]);
   container.replaceChildren(shell);
 
@@ -186,13 +189,6 @@ function mountPhoneApp(container, lockedRole) {
     beforeClose = layout;
     setTimeout(() => { if (beforeClose === layout) beforeClose = null; }, 400);
     clearToast();
-  };
-
-  // For what the screen shows by itself: only a screen reader says it, and it takes no room.
-  const announce = (message) => {
-    clearToast();
-    toastHost.replaceChildren(el('span', { class: 'sr-only', text: message }));
-    toastTimer = setTimeout(clearToast, 3500);
   };
 
   const startToastTimer = () => {
@@ -286,6 +282,22 @@ function mountPhoneApp(container, lockedRole) {
     toastHost.replaceChildren(toastEl);
     toastRemaining = actionLabel ? 8000 : 3500;
     startToastTimer();
+  };
+
+  // The strip of an error makes the page shorter. What was just pressed, or is being written in, stays in sight.
+  const showError = (message) => {
+    const pressed = lastTap?.control && performance.now() - lastTap.at < 1000 ? lastTap.control : null;
+    const node = [pressed?.isConnected ? pressed : document.getElementById(pressed?.id), document.activeElement]
+      .find(item => item && scrollEl.contains(item) && item.matches('button, a, input, textarea'));
+    const bottom = () => scrollEl.getBoundingClientRect().bottom;
+    const wasSeen = node && node.getBoundingClientRect().top < bottom();
+    showToast(message);
+    if (!wasSeen) return;
+    const box = node.getBoundingClientRect();
+    const hidden = Math.min(box.bottom - bottom(), box.top - scrollEl.getBoundingClientRect().top);
+    if (hidden <= 0) return;
+    holdTaps(); // something else comes under the finger
+    scrollEl.scrollTop += Math.ceil(hidden);
   };
 
   const releaseStoreEvents = () => {
@@ -602,17 +614,20 @@ function mountPhoneApp(container, lockedRole) {
   };
 
   let restarting = false;
+  let notSaved = false; // said when the first screen is there, or opening it would take the message away
   const performRestart = async () => {
     if (restarting) return;
     restarting = true;
+    notSaved = false;
     try {
       const filesCleared = await store.restart();
       resetToStart({ focusHeading: true });
       if (window.parent !== window) {
         window.parent.postMessage({ type: 'briefina:restarted' }, location.origin);
       }
-      if (filesCleared) announce(t('demo.restarted'));
-      else showToast(t('chat.restartFailed'));
+      if (!filesCleared) showToast(t('chat.restartFailed'));
+      else if (notSaved) showToast(t('err.notSaved'));
+      else announce(t('demo.restarted'));
     } finally {
       restarting = false;
     }
@@ -1439,7 +1454,10 @@ function mountPhoneApp(container, lockedRole) {
     clearTimeout(noticeCheck);
     noticeCheck = setTimeout(checkNotice, 200);
   });
-  const unsubSaveFailed = store.onSaveFailed(() => showToast(t('err.notSaved')));
+  const unsubSaveFailed = store.onSaveFailed(() => {
+    if (restarting) notSaved = true;
+    else showError(t('err.notSaved'));
+  });
 
   // Whoever has an account starts on Home, on the side used last; the welcome screen is for everybody else.
   const startRole = isLocked ? null : store.startRole();
@@ -1472,6 +1490,11 @@ function mountPhoneApp(container, lockedRole) {
     unsubSaveFailed();
   };
 }
+
+// A key that is held down is one press, like a finger that stays on the button.
+document.addEventListener('keydown', (e) => {
+  if (e.repeat && e.key === 'Enter' && e.target.closest?.('button, a')) e.preventDefault();
+}, true);
 
 // Entry point: direct view inside iframe or responsive stage on top-level window
 if (viewParam === 'app' || viewParam === 'brand' || viewParam === 'influencer') {

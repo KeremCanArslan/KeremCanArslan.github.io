@@ -12,6 +12,16 @@
   overflow: hidden;
 }
 
+.stage--settling,
+.stage--settling .sheet {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.stage--settling .phone-frame__screen {
+  pointer-events: none;
+}
+
 .stage__inner {
   width: 100%;
   max-width: 1360px;
@@ -215,6 +225,10 @@
   }
   .stage__title {
     font-size: 2rem;
+  }
+  /* As wide as the text beside the phones, so that it does not lie on them */
+  .stage-toast .toast {
+    max-width: 344px;
   }
 }
 

@@ -43,6 +43,18 @@ export function el(tag, attrs = {}, children = []) {
   return node;
 }
 
+// What the screen shows by itself: only a screen reader says it.
+export function announcerEl() {
+  const node = el('div', { class: 'sr-only', role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
+  let timer = null;
+  const announce = (message) => {
+    clearTimeout(timer);
+    node.textContent = message;
+    timer = setTimeout(() => { node.textContent = ''; }, 3500);
+  };
+  return { node, announce };
+}
+
 export function photoUrl(name) {
   return `./img/photos/${name}.webp`;
 }
