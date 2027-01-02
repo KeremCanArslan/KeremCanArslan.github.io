@@ -1,0 +1,340 @@
+:root {
+  --p-bg: #ffffff;
+  --p-color: #111827;
+  --p-border: rgba(17, 24, 39, 0.12);
+  --p-radius: 16px;
+  --p-shadow: 0 20px 50px rgba(0, 0, 0, 0.22);
+  --p-backdrop: rgba(15, 23, 42, 0.52);
+  --p-full-bg: #0b0d12;
+  --p-full-color: #ffffff;
+  --p-focus: #1d4ed8;
+  --p-duration: 200ms;
+  --p-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --p-z: 2147483640;
+}
+
+dialog.p-center,
+dialog.p-sheet,
+dialog.p-side,
+dialog.p-full {
+  display: none;
+  flex-direction: column;
+  position: fixed;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-sizing: border-box;
+  background: var(--p-bg);
+  color: var(--p-color);
+  box-shadow: var(--p-shadow);
+  /* Without a .p-body the dialog itself scrolls. */
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  z-index: var(--p-z);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition:
+    opacity var(--p-duration) var(--p-ease),
+    transform var(--p-duration) var(--p-ease);
+}
+
+dialog.p-center:focus,
+dialog.p-sheet:focus,
+dialog.p-side:focus,
+dialog.p-full:focus {
+  outline: none;
+}
+
+dialog.p-center::backdrop,
+dialog.p-sheet::backdrop,
+dialog.p-side::backdrop,
+dialog.p-full::backdrop {
+  background: var(--p-backdrop);
+}
+
+/* Center modal */
+dialog.p-center {
+  inset: 0;
+  margin: auto;
+  width: min(calc(100vw - 32px), var(--p-center-width, 520px));
+  max-width: calc(100vw - 32px);
+  height: fit-content;
+  max-height: min(90dvh, calc(var(--vv-height, 100dvh) - 24px));
+  border-radius: var(--p-radius);
+  transform: translate3d(0, 12px, 0) scale(0.96);
+}
+
+/* Bottom sheet */
+dialog.p-sheet {
+  inset: auto 0 var(--vv-bottom, 0px) 0;
+  margin: 0 auto;
+  width: min(100vw, var(--p-sheet-width, 640px));
+  max-width: 100vw;
+  height: fit-content;
+  max-height: min(90dvh, calc(var(--vv-height, 100dvh) - 8px));
+  border-radius: var(--p-radius) var(--p-radius) 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* Short directional glide keeps the close button hittable even mid-entrance. */
+  transform: translate3d(0, 24px, 0);
+}
+
+/* Side drawer */
+dialog.p-side {
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  left: 0;
+  right: auto;
+  width: min(85vw, var(--p-side-width, 340px));
+  max-width: 100vw;
+  height: var(--vv-height, 100dvh);
+  max-height: 100dvh;
+  border-radius: 0;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  transform: translate3d(-24px, 0, 0);
+}
+
+dialog.p-side[data-side="right"] {
+  left: auto;
+  right: 0;
+  padding-left: 0;
+  padding-right: env(safe-area-inset-right, 0px);
+  transform: translate3d(24px, 0, 0);
+}
+
+/* Fullscreen media dialog */
+dialog.p-full {
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  border-radius: 0;
+  background: var(--p-full-bg);
+  color: var(--p-full-color);
+  box-shadow: none;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  transform: scale(0.96);
+}
+
+dialog.p-full::backdrop {
+  background: var(--p-full-bg);
+}
+
+/* Open and closing states live after variant rules so open transform always wins. */
+dialog.p-center[data-state="open"],
+dialog.p-sheet[data-state="open"],
+dialog.p-side[data-state="open"],
+dialog.p-side[data-side="right"][data-state="open"],
+dialog.p-full[data-state="open"] {
+  display: flex;
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Keep closed dialogs laid out briefly so exit transitions play while page is immediately clickable. */
+dialog.p-center[data-state="closing"],
+dialog.p-sheet[data-state="closing"],
+dialog.p-side[data-state="closing"],
+dialog.p-full[data-state="closing"] {
+  display: flex;
+  pointer-events: none;
+  opacity: 0;
+}
+
+dialog.p-center[open],
+dialog.p-sheet[open],
+dialog.p-side[open],
+dialog.p-full[open] {
+  display: flex;
+}
+
+/* Opened by other code (showModal(), `open` in the HTML): no transition, but visible. */
+dialog.p-center[open]:not([data-state]),
+dialog.p-sheet[open]:not([data-state]),
+dialog.p-side[open]:not([data-state]),
+dialog.p-full[open]:not([data-state]) {
+  opacity: 1;
+  transform: none;
+}
+
+/* iOS sends no click for a plain div or img without this. */
+[data-open] {
+  cursor: pointer;
+}
+
+/* Places focused by script (main, a section heading) are not controls: no ring. */
+[data-p-focus]:focus {
+  outline: none;
+}
+
+/* Internal chrome: fixed header/footer, independently scrollable body */
+.p-handle {
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 0 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.p-handle::before {
+  content: "";
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.28;
+}
+
+.p-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--p-border);
+}
+
+dialog.p-sheet .p-header {
+  touch-action: none;
+}
+
+dialog.p-full .p-header {
+  border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+.p-title {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.p-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 120ms ease, transform 100ms ease;
+}
+
+.p-close:active {
+  transform: scale(0.95);
+  background: rgba(127, 127, 127, 0.18);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .p-close:hover {
+    background: rgba(127, 127, 127, 0.12);
+  }
+}
+
+.p-close:focus-visible {
+  outline: 2px solid var(--p-focus);
+  outline-offset: 2px;
+}
+
+dialog.p-full .p-close:focus-visible {
+  outline-color: #ffffff;
+}
+
+.p-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+
+dialog.p-full .p-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+dialog.p-full .p-media {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+dialog.p-full .p-media img,
+dialog.p-full .p-media svg {
+  display: block;
+  max-width: min(92vw, 900px);
+  max-height: calc(100dvh - 140px);
+  width: auto;
+  height: auto;
+}
+
+.p-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--p-border);
+}
+
+/* Keep form layout intact when <form> wraps .p-body and .p-footer inside a dialog. */
+dialog.p-center > form,
+dialog.p-sheet > form,
+dialog.p-side > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+}
+
+/* Mobile keyboard safety: prevent iOS zoom on inputs inside dialogs */
+dialog:where(.p-center, .p-sheet, .p-side, .p-full) input,
+dialog:where(.p-center, .p-sheet, .p-side, .p-full) textarea,
+dialog:where(.p-center, .p-sheet, .p-side, .p-full) select {
+  font-size: max(16px, 1rem);
+}
+
+/* Keep header compact when keyboard leaves very little height (e.g. landscape phone) */
+html[data-keyboard-open="true"] dialog.p-sheet {
+  padding-bottom: 0;
+}
+
+html[data-keyboard-open="true"] dialog.p-sheet .p-handle {
+  display: none;
+}
+
+html[data-keyboard-open="true"] dialog.p-center {
+  top: var(--vv-top, 0px);
+  bottom: auto;
+  margin: 8px auto 0;
+}

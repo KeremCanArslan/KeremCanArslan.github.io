@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b101a">
+  <title>Castle Night</title>
+  <meta name="description" content="A 2D room-defence game for Android that I built with Unity 6 and C#. There is also a 30-second version that runs in the browser.">
+  <meta property="og:title" content="Castle Night">
+  <meta property="og:description" content="A 2D room-defence game for Android that I built with Unity 6 and C#. There is also a 30-second version that runs in the browser.">
+  <meta property="og:image" content="https://keremcanarslan.github.io/ornek/castle-night/game/medya/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <link rel="icon" href="medya/castle-icon.webp" type="image/webp">
+  <link rel="preload" as="image" href="medya/castle-poster.webp" fetchpriority="high">
+  <link rel="preload" as="font" href="medya/new-rocker.woff2" type="font/woff2" crossorigin>
+  <link rel="preload" as="font" href="medya/alegreya-regular.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="pencere/pencere.css?v=1">
+  <link rel="stylesheet" href="stil.css?v=4">
+  <script type="module" src="sayfa.js?v=2"></script>
+</head>
+<body>
+  <main>
+    <section class="hero" aria-labelledby="castle-title">
+      <div class="wrap hero-layout">
+        <header class="hero-copy">
+          <h1 id="castle-title">Castle Night</h1>
+          <p>A 2D room-defence game for Android that I built with Unity 6 and C#. There is also a 30-second version that runs in the browser.</p>
+        </header>
+        <div class="hero-links">
+          <a class="action primary" href="../">Play the 30-second version</a>
+          <a class="action secondary" href="#wolfborn">My second game: WOLFBORN</a>
+        </div>
+        <figure class="game-film castle-film">
+          <div class="screen" style="--poster: url('medya/castle-poster.webp')">
+            <video id="castle-video" src="medya/castle-night.mp4" poster="medya/castle-poster.webp" width="864" height="1812" controls preload="none" muted playsinline loop aria-labelledby="castle-title" aria-describedby="castle-film-caption"></video>
+          </div>
+          <figcaption id="castle-film-caption">Edited from three test matches. The test build is in Turkish, where the game is called Kale Gecesi.</figcaption>
+          <a class="film-download" href="medya/castle-night.mp4" download hidden>Download the video</a>
+        </figure>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div class="game-record">
+        <dl class="facts">
+          <div><dt>Engine</dt><dd>Unity 6, C#, IL2CPP (ARM64), Android 7.1 and later</dd></div>
+          <div><dt>Content</dt><dd>30 nights and an endless mode, ten characters, five monster types, a skill tree with 37 nodes</dd></div>
+          <div><dt>Built by</dt><dd>one developer, working with coding agents</dd></div>
+          <div><dt>First playable build</dt><dd>less than a day after work started</dd></div>
+          <div><dt>Automated tests</dt><dd>851 in Unity Edit Mode, 400 in the separate C# rules core</dd></div>
+          <div><dt>Balance</dt><dd>6,000 simulated matches (30 nights × 200 seeds) before the first player</dd></div>
+          <div><dt>Monetisation</dt><dd>rewarded ads (AdMob, test ads for now)</dd></div>
+          <div><dt>Artwork</dt><dd>generated with Gemini, then cut into sprites and animated in code</dd></div>
+          <div><dt>Status</dt><dd>playable Android test build</dd></div>
+        </dl>
+        <div class="castle-strip">
+          <ul class="stills castle-stills" role="list" aria-label="Castle Night screenshots">
+            <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="cast-01-caption"><img src="medya/cast-01.webp" width="640" height="1342" alt="" loading="lazy"></button><figcaption id="cast-01-caption">Main menu</figcaption></figure></li>
+            <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="cast-02-caption"><img src="medya/cast-02.webp" width="640" height="1342" alt="" loading="lazy"></button><figcaption id="cast-02-caption">Build menu</figcaption></figure></li>
+            <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="cast-03-caption"><img src="medya/cast-03.webp" width="640" height="1342" alt="" loading="lazy"></button><figcaption id="cast-03-caption">A defended room</figcaption></figure></li>
+            <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="cast-04-caption"><img src="medya/cast-04.webp" width="640" height="1342" alt="" loading="lazy"></button><figcaption id="cast-04-caption">The door under attack</figcaption></figure></li>
+            <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="cast-05-caption"><img src="medya/cast-05.webp" width="640" height="1342" alt="" loading="lazy"></button><figcaption id="cast-05-caption">Sunrise, the night is won</figcaption></figure></li>
+            <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="cast-06-caption"><img src="medya/cast-06.webp" width="640" height="1342" alt="" loading="lazy"></button><figcaption id="cast-06-caption">Skill tree</figcaption></figure></li>
+          </ul>
+          <button type="button" class="icon-button strip-prev" aria-label="Previous screenshots" hidden><span aria-hidden="true">‹</span></button>
+          <button type="button" class="icon-button strip-next" aria-label="Next screenshots" hidden><span aria-hidden="true">›</span></button>
+        </div>
+      </div>
+
+      <section class="browser-build" aria-labelledby="browser-title">
+        <h2 id="browser-title">The browser version</h2>
+        <div>
+          <p>I rebuilt one night of the game in plain JavaScript, with the original art and sounds. A match takes about 30 seconds.</p>
+          <ul class="browser-facts">
+            <li>One HTML file, 1.5 MB (1.1 MB compressed), one request</li>
+            <li>60 frames per second in the boss fight on a 4× slowed-down processor</li>
+            <li>Plain JavaScript and Canvas 2D, MRAID-ready, events for first touch, upgrades, boss and end card</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="wolfborn" class="wolfborn" aria-labelledby="wolf-title">
+        <h2 id="wolf-title">WOLFBORN</h2>
+        <figure class="game-film wolf-film">
+          <div class="screen" style="--poster: url('medya/wolfborn-poster.webp')">
+            <video id="wolf-video" src="medya/wolfborn.mp4" poster="medya/wolfborn-poster.webp" width="1280" height="590" controls preload="none" muted playsinline loop aria-labelledby="wolf-title" aria-describedby="wolf-film-caption"></video>
+          </div>
+          <figcaption id="wolf-film-caption">Gameplay from the client build. The interface is in Turkish.</figcaption>
+          <a class="film-download" href="medya/wolfborn.mp4" download hidden>Download the video</a>
+        </figure>
+
+        <ul class="stills wolf-stills" role="list" aria-label="WOLFBORN screenshots">
+          <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="wolf-01-caption"><img src="medya/wolf-01.webp" width="1536" height="707" alt="" loading="lazy"></button><figcaption id="wolf-01-caption">An enemy on the lane</figcaption></figure></li>
+          <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="wolf-02-caption"><img src="medya/wolf-02.webp" width="1536" height="707" alt="" loading="lazy"></button><figcaption id="wolf-02-caption">Wolf form</figcaption></figure></li>
+          <li><figure><button type="button" data-open="#photo-viewer" aria-haspopup="dialog" aria-labelledby="wolf-03-caption"><img src="medya/wolf-03.webp" width="1536" height="707" alt="" loading="lazy"></button><figcaption id="wolf-03-caption">Close combat</figcaption></figure></li>
+        </ul>
+
+        <div class="wolf-record">
+          <p>A team shooter for Android, built with Unity 6 for a client and delivered in five days.</p>
+          <dl class="facts">
+            <div><dt>Content</dt><dd>eight characters, matches against bots, a timed transformation, touch controls</dd></div>
+            <div><dt>Frame rate</dt><dd>the average on the client's phone went from 30 to 39 FPS after I measured and removed what cost the most</dd></div>
+            <div><dt>Automated tests</dt><dd>more than 700</dd></div>
+            <div><dt>Status</dt><dd>closed testing on Google Play</dd></div>
+          </dl>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap credits">
+    <p>Kerem Can Arslan, software developer in Ankara, Türkiye. Works remotely.</p>
+    <ul role="list">
+      <li><a href="mailto:keremcanarslan27@gmail.com">keremcanarslan27@gmail.com</a></li>
+      <li><a href="https://www.linkedin.com/in/keremcanarslan/">LinkedIn</a></li>
+      <li><a href="https://github.com/KeremCanArslan">GitHub</a></li>
+    </ul>
+  </footer>
+
+  <dialog id="photo-viewer" class="p-full" aria-label="Screenshot viewer">
+    <figure class="p-media viewer">
+      <button type="button" class="icon-button viewer-close" data-close autofocus aria-label="Close screenshot">×</button>
+      <button type="button" class="icon-button viewer-prev" aria-label="Previous screenshot">‹</button>
+      <button type="button" class="viewer-image" data-close aria-label="Close enlarged screenshot"><img alt=""></button>
+      <button type="button" class="icon-button viewer-next" aria-label="Next screenshot">›</button>
+      <figcaption class="viewer-caption" aria-live="polite"></figcaption>
+    </figure>
+  </dialog>
+
+  <template id="video-controls">
+    <div class="film-controls">
+      <button type="button" class="icon-button film-toggle" aria-label="Play video">
+        <span class="play-icon" aria-hidden="true"></span><span class="pause-icon" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="icon-button film-full" aria-label="Enter fullscreen">
+        <span class="fullscreen-icon" aria-hidden="true"></span>
+      </button>
+    </div>
+    <button type="button" class="icon-button film-start" aria-label="Play video" hidden><span class="play-icon" aria-hidden="true"></span></button>
+  </template>
+</body>
+</html>
