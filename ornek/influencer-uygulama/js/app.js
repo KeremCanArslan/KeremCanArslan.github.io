@@ -135,6 +135,9 @@ function mountPhoneApp(container, lockedRole) {
   let toastStartedAt = 0;
   let toastPaused = false;
   let keepToastOnNextNav = false;
+  let placeError = null; // only while an error is shown
+  // It has its time then, whatever the sheet says or leads to.
+  const hasSheetError = () => Boolean(placeError && dialogEl.open);
 
   const demoBarEl = el('div', { class: 'demo-bar' });
   const accountStripEl = el('div', { class: 'account-strip', hidden: true });
@@ -150,7 +153,14 @@ function mountPhoneApp(container, lockedRole) {
   // For what the screen shows by itself: it takes no room, and it leaves the toast alone.
   const { node: announcer, announce } = announcerEl();
   const noticeHost = el('div', { class: 'notice-host', role: 'status', 'aria-live': 'polite' });
-  const dialogEl = el('dialog', { class: 'sheet' });
+  // An open sheet hides the strip of the page, from a screen reader as well: an error goes to the strip of the sheet.
+  const sheetToastHost = el('div', {
+    class: 'toast-host',
+    role: 'status',
+    'aria-live': 'polite',
+    'aria-atomic': 'true',
+  });
+  const dialogEl = el('dialog', { class: 'sheet' }, sheetToastHost);
 
   const shell = el('div', { class: 'app-shell' }, [
     demoBarEl,
@@ -176,14 +186,16 @@ function mountPhoneApp(container, lockedRole) {
     toastRemaining = 0;
     toastPaused = false;
     keepToastOnNextNav = false;
+    placeError = null;
     toastHost.replaceChildren();
+    sheetToastHost.replaceChildren();
   };
 
   // The page gets the room of the toast back, and what was behind it or above it can come under the finger.
   let beforeClose = null;
   const closeToast = () => {
     const layout = {
-      strip: toastHost.getBoundingClientRect(),
+      strip: (sheetToastHost.firstChild ? sheetToastHost : toastHost).getBoundingClientRect(),
       boxes: new Map([...shell.querySelectorAll('button, a, input, label')].map(node => [node, node.getBoundingClientRect()])),
     };
     beforeClose = layout;
@@ -221,7 +233,14 @@ function mountPhoneApp(container, lockedRole) {
   document.addEventListener('pointermove', onMouseMove, true);
   document.addEventListener('pointerdown', onMouseMove, true);
 
-  const showToast = (message, { actionLabel = null, onAction = null, persistNextNav = false } = {}) => {
+  const showToast = (message, {
+    actionLabel = null, onAction = null, onClose = null, persistNextNav = false, isError = false,
+  } = {}) => {
+    if (hasSheetError() && !isError) { // only said
+      keepToastOnNextNav = Boolean(persistNextNav);
+      announce(message);
+      return;
+    }
     clearToast();
     keepToastOnNextNav = Boolean(persistNextNav);
 
@@ -231,19 +250,20 @@ function mountPhoneApp(container, lockedRole) {
         type: 'button',
         class: 'toast__btn',
         text: actionLabel,
-        onClick: () => {
+        onClick: (e) => {
           holdTaps();
           closeToast();
-          onAction();
+          onAction(e);
         },
       }));
       actions.push(el('button', {
         type: 'button',
         class: 'toast__close',
         'aria-label': t('common.close'),
-        onClick: () => {
+        onClick: (e) => {
           holdTaps();
           closeToast();
+          onClose?.(e);
         },
       }, icon('close', 16)));
     }
@@ -279,25 +299,36 @@ function mountPhoneApp(container, lockedRole) {
       syncPause();
     });
 
-    toastHost.replaceChildren(toastEl);
+    if (isError) {
+      placeError = () => {
+        const host = dialogEl.open ? sheetToastHost : toastHost;
+        if (toastEl.parentNode === host) return;
+        host.replaceChildren(toastEl);
+        hovered = false; // it left the mouse or the finger behind
+        touched = false;
+        syncPause();
+      };
+      placeError();
+    } else toastHost.replaceChildren(toastEl);
     toastRemaining = actionLabel ? 8000 : 3500;
     startToastTimer();
   };
 
   // The strip of an error makes the page shorter. What was just pressed, or is being written in, stays in sight.
   const showError = (message) => {
+    const view = (dialogEl.open && dialogEl.querySelector('.sheet__body')) || scrollEl;
     const pressed = lastTap?.control && performance.now() - lastTap.at < 1000 ? lastTap.control : null;
     const node = [pressed?.isConnected ? pressed : document.getElementById(pressed?.id), document.activeElement]
-      .find(item => item && scrollEl.contains(item) && item.matches('button, a, input, textarea'));
-    const bottom = () => scrollEl.getBoundingClientRect().bottom;
+      .find(item => item && view.contains(item) && item.matches('button, a, input, textarea'));
+    const bottom = () => view.getBoundingClientRect().bottom;
     const wasSeen = node && node.getBoundingClientRect().top < bottom();
-    showToast(message);
+    showToast(message, { isError: true });
     if (!wasSeen) return;
     const box = node.getBoundingClientRect();
-    const hidden = Math.min(box.bottom - bottom(), box.top - scrollEl.getBoundingClientRect().top);
+    const hidden = Math.min(box.bottom - bottom(), box.top - view.getBoundingClientRect().top);
     if (hidden <= 0) return;
     holdTaps(); // something else comes under the finger
-    scrollEl.scrollTop += Math.ceil(hidden);
+    view.scrollTop += Math.ceil(hidden);
   };
 
   const releaseStoreEvents = () => {
@@ -581,24 +612,36 @@ function mountPhoneApp(container, lockedRole) {
     }
   };
 
-  const closeSheetAndGo = (path) => {
-    if (dialogEl.open) dialogEl.close();
+  const shutSheet = () => {
+    if (!dialogEl.open) return;
+    dialogEl.close();
+    placeError?.();
+  };
+
+  // For a sheet that leads to another screen. Its error goes along for the time it has left.
+  const leaveSheet = () => {
+    const keepsError = hasSheetError();
+    shutSheet();
     currentSheet = null;
+    if (keepsError) keepToastOnNextNav = true;
+  };
+
+  const closeSheetAndGo = (path) => {
+    leaveSheet();
     navigate(path, null, { replace: true });
   };
 
   const finishApply = (annId) => {
-    if (dialogEl.open) dialogEl.close();
-    currentSheet = null;
+    leaveSheet();
     navigate(`/influencer/sent/${annId}`, null, { replace: true });
   };
 
   // Everything this phone remembers outside the store, then a fresh first screen.
-  const resetToStart = ({ focusHeading }) => {
-    if (dialogEl.open) dialogEl.close();
+  const resetToStart = ({ focusHeading, keepsError = hasSheetError() }) => {
+    shutSheet();
     currentSheet = null;
     sheetTrigger = null;
-    clearToast();
+    if (!keepsError) clearToast();
     filters = {};
     justPosted = false;
     internalStack.length = 0;
@@ -609,6 +652,7 @@ function mountPhoneApp(container, lockedRole) {
     scrollByTabRoot.clear();
     scrollByIdx.clear();
     silentStore(ensureLockedAccount);
+    keepToastOnNextNav = keepsError;
     navigate(defaultPath, null, { replace: true, force: true, focusHeading });
     scrollByChat.clear();
   };
@@ -619,14 +663,15 @@ function mountPhoneApp(container, lockedRole) {
     if (restarting) return;
     restarting = true;
     notSaved = false;
+    const keepsError = hasSheetError(); // the record that starts over can close the sheet before this does
     try {
       const filesCleared = await store.restart();
-      resetToStart({ focusHeading: true });
+      resetToStart({ focusHeading: true, keepsError });
       if (window.parent !== window) {
         window.parent.postMessage({ type: 'briefina:restarted' }, location.origin);
       }
       if (!filesCleared) showToast(t('chat.restartFailed'));
-      else if (notSaved) showToast(t('err.notSaved'));
+      else if (notSaved) showToast(t('err.notSaved'), { isError: true });
       else announce(t('demo.restarted'));
     } finally {
       restarting = false;
@@ -794,6 +839,16 @@ function mountPhoneApp(container, lockedRole) {
     },
     clearJustPosted() {
       justPosted = false;
+    },
+    // The first of these that is on the screen gets the focus. The page moves only as far as it and its ring need.
+    focusFirst(ids) {
+      const node = ids.map(id => document.getElementById(id)).find(Boolean);
+      if (!node) return;
+      node.focus({ preventScroll: true });
+      const box = node.getBoundingClientRect();
+      const view = scrollEl.getBoundingClientRect();
+      if (box.top < view.top) scrollEl.scrollTop -= Math.ceil(view.top - box.top) + 5;
+      else if (box.bottom > view.bottom) scrollEl.scrollTop += Math.ceil(box.bottom - view.bottom) + 5;
     },
     rerenderCurrent() {
       holdTaps();
@@ -1230,7 +1285,7 @@ function mountPhoneApp(container, lockedRole) {
     const sheetName = query.get('sheet');
     const prevSheet = currentSheet;
     if (!sheetName) {
-      if (dialogEl.open) dialogEl.close();
+      shutSheet();
       currentSheet = null;
       restoreSheetFocus();
       return;
@@ -1238,7 +1293,7 @@ function mountPhoneApp(container, lockedRole) {
 
     const ok = renderSheetContent(dialogEl, sheetName, query, ctx);
     if (!ok) {
-      if (dialogEl.open) dialogEl.close();
+      shutSheet();
       currentSheet = null;
       const clean = new URLSearchParams(query);
       clean.delete('sheet');
@@ -1253,6 +1308,7 @@ function mountPhoneApp(container, lockedRole) {
     currentSheet = sheetName;
     if (!dialogEl.open) {
       dialogEl.showModal();
+      placeError?.();
       syncVisibleArea();
     } else if (prevSheet !== sheetName) {
       dialogEl.querySelector('.sheet__title')?.focus({ preventScroll: true });
@@ -1284,7 +1340,7 @@ function mountPhoneApp(container, lockedRole) {
     if (pathChanged) {
       if (keepToastOnNextNav) {
         keepToastOnNextNav = false;
-      } else if (currentPath !== null) {
+      } else if (currentPath !== null && !hasSheetError()) {
         clearToast();
       }
     } else if (keepToastOnNextNav && !query.get('sheet')) {
@@ -1340,7 +1396,7 @@ function mountPhoneApp(container, lockedRole) {
     }
 
     const accountChanged = accountKey() !== renderedAccount;
-    if (accountChanged) clearToast();
+    if (accountChanged && !hasSheetError()) clearToast();
 
     const redirect = applyGuards(currentPath);
     if (redirect) {

@@ -81,23 +81,45 @@ export function mountStage(root, mode, initialHash) {
     const isBeside = e.target === confirmDialog;
     const isSoon = openedBy && e.detail && e.timeStamp - openedBy.timeStamp < 600;
     if (isSoon && (isBeside || Math.hypot(e.clientX - openedBy.clientX, e.clientY - openedBy.clientY) <= 30)) e.stopPropagation();
-    else if (isBeside) confirmDialog.close();
+    else if (isBeside) closeByPress(e);
   }, true);
+
+  // The second half of a double click that closed it lands on what was behind it.
+  let closedBy = null;
+  const closeByPress = (e) => {
+    if (e.detail) {
+      closedBy = e;
+      leaveUnmarked();
+    }
+    confirmDialog.close();
+  };
 
   // The question is a step of its own: back closes it, and whatever else closes it takes the step away again.
   let restartTrigger = null;
   let onStepGone = null;
+  let stepsWhenOpen = 0;
+  let stepTimer = null;
   const stepGone = () => {
+    clearTimeout(stepTimer);
     onStepGone?.();
     onStepGone = null;
+  };
+  // The step that cannot be taken away stays, but it asks nothing any more.
+  const unmarkStep = () => {
+    history.replaceState(null, '');
+    stepGone();
   };
   confirmDialog.addEventListener('close', () => {
     if (restartTrigger) {
       restartTrigger.focus();
       restartTrigger = null;
     }
-    if (history.state?.briefinaConfirm) history.back();
-    else stepGone();
+    if (!history.state?.briefinaConfirm) stepGone();
+    else if (history.length > stepsWhenOpen) unmarkStep(); // the phone went on: back would only take its screen away
+    else {
+      history.back();
+      stepTimer = setTimeout(unmarkStep, 1000);
+    }
   });
   const onPopState = () => {
     if (history.state?.briefinaConfirm) {
@@ -109,13 +131,16 @@ export function mountStage(root, mode, initialHash) {
   };
 
   // When the question comes or goes, the second half of a double click lands on other text and would mark it.
+  let settleTimer = null;
   const leaveUnmarked = () => {
     stageEl.classList.add('stage--settling');
-    setTimeout(() => stageEl.classList.remove('stage--settling'), 600);
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => stageEl.classList.remove('stage--settling'), 600);
   };
 
   const openRestartConfirm = () => {
     restartTrigger = document.activeElement;
+    stepsWhenOpen = history.length;
     confirmDialog.replaceChildren(
       el('div', { class: 'sheet__head' }, [
         el('h2', { class: 'sheet__title', tabindex: '-1', autofocus: true, text: t('demo.restartTitle') }),
@@ -123,7 +148,7 @@ export function mountStage(root, mode, initialHash) {
           type: 'button',
           class: 'icon-btn',
           'aria-label': t('common.close'),
-          onClick: () => confirmDialog.close(),
+          onClick: closeByPress,
         }, icon('close', 20)),
       ]),
       el('div', { class: 'sheet__body' }, [
@@ -157,7 +182,7 @@ export function mountStage(root, mode, initialHash) {
           type: 'button',
           class: 'btn btn--secondary',
           text: t('common.cancel'),
-          onClick: () => confirmDialog.close(),
+          onClick: closeByPress,
         }),
       ]),
     );
@@ -193,6 +218,10 @@ export function mountStage(root, mode, initialHash) {
     announcer,
     confirmDialog,
   ]);
+  stageEl.addEventListener('click', (e) => {
+    if (closedBy && e.detail && e.timeStamp - closedBy.timeStamp < 600
+      && Math.hypot(e.clientX - closedBy.clientX, e.clientY - closedBy.clientY) <= 30) e.stopPropagation();
+  }, true);
 
   const syncCopy = () => {
     const lang = store.getSettings().lang;
@@ -243,6 +272,7 @@ export function mountStage(root, mode, initialHash) {
 
   return () => {
     clearTimeout(toastTimer);
+    clearTimeout(stepTimer);
     window.removeEventListener('message', onMessage);
     window.removeEventListener('popstate', onPopState);
     unsub();

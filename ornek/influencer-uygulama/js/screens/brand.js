@@ -480,30 +480,49 @@ function decisionRows(ctx, ann, app) {
   const rows = [];
   const isEditing = changingDecisionAppId === app.id;
 
-  const decide = (status) => {
+  // After a key press the focus stays with this applicant. Where a filter takes the row away it goes to the next
+  // one's profile, or to the one before: on their buttons a second press would decide about somebody else.
+  const buttonId = (name) => `app-${name}-${app.id}`;
+  const focusNear = (e, names, others = []) => {
+    if (!e.detail) ctx.focusFirst([...names.map(buttonId), ...others]);
+  };
+  const otherRows = () => {
+    const ids = [...document.querySelectorAll('.applicant-top')].map(node => node.id);
+    const at = ids.indexOf(buttonId('profile'));
+    return [...ids.slice(at + 1), ...ids.slice(0, Math.max(at, 0)).reverse(), `brand-app-chip-${applicantFilterByAnn.get(ann.id) || 'all'}`];
+  };
+
+  const decide = (e, status) => {
     ctx.holdTaps();
     const prev = app.status;
+    const others = otherRows();
     changingDecisionAppId = null;
     if (!store.setStatus(app.id, status)) {
       ctx.rerenderCurrent(); // same decision again: only the buttons close
+      focusNear(e, ['change']);
       return;
     }
     const toastKey = status === 'accepted' ? 'app.acceptedToast' : 'app.declinedToast';
     ctx.showToast(t(toastKey, { name: inf.name }), {
       actionLabel: t('common.undo'),
-      onAction: () => {
+      onAction: (event) => {
         store.setStatus(app.id, prev, status);
         ctx.rerenderCurrent();
+        focusNear(event, prev === 'pending' ? [status] : ['change', prev], others);
       },
+      onClose: event => focusNear(event, ['change', status], others),
     });
+    focusNear(e, ['change'], others);
   };
   const change = el('button', {
+    id: buttonId('change'),
     type: 'button',
     class: 'btn-link',
     text: t('app.change'),
-    onClick: () => {
+    onClick: (e) => {
       changingDecisionAppId = app.id;
       ctx.rerenderCurrent();
+      focusNear(e, [app.status]);
     },
   });
   const seeAsInfluencer = !ctx.lockedRole ? el('button', {
@@ -519,16 +538,18 @@ function decisionRows(ctx, ann, app) {
   if (app.status === 'pending' || isEditing) {
     rows.push(el('div', { class: 'btn-row' }, [
       el('button', {
+        id: buttonId('declined'),
         type: 'button',
         class: 'btn btn--secondary btn--inline',
         text: t('app.decline'),
-        onClick: () => decide('declined'),
+        onClick: e => decide(e, 'declined'),
       }),
       el('button', {
+        id: buttonId('accepted'),
         type: 'button',
         class: 'btn btn--primary btn--inline',
         text: t('app.accept'),
-        onClick: () => decide('accepted'),
+        onClick: e => decide(e, 'accepted'),
       }),
     ]));
     if (isEditing) {
@@ -536,9 +557,10 @@ function decisionRows(ctx, ann, app) {
         type: 'button',
         class: 'btn-link',
         text: t('common.cancel'),
-        onClick: () => {
+        onClick: (e) => {
           changingDecisionAppId = null;
           ctx.rerenderCurrent();
+          focusNear(e, ['change']);
         },
       }));
     }
@@ -602,6 +624,7 @@ export function renderBrandDetail(ctx, annId, { isFreshVisit = false } = {}) {
 
     const rows = [
       el('a', {
+        id: `app-profile-${app.id}`,
         class: 'applicant-top',
         href: `#${profilePath}`,
         onClick: (e) => {

@@ -10,7 +10,7 @@ const BUDGET_CHOICES = [null, 300, 500, 1000];
 const NEED_CHOICES = [null, 10000, 25000, 50000];
 
 export function renderSheetContent(dialog, sheetName, query, ctx) {
-  dialog.replaceChildren();
+  for (const node of [...dialog.children]) if (!node.matches('.toast-host')) node.remove(); // an error stays for its time
   const titleId = 'sheet-title';
   dialog.setAttribute('aria-labelledby', titleId);
 

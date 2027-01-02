@@ -2234,6 +2234,11 @@ dialog.sheet::backdrop {
   background: rgba(18, 56, 43, 0.44);
 }
 
+/* An error at the top of the sheet: it grows over the page before its own part has to shrink */
+dialog.sheet:has(> .toast-host > .toast) {
+  max-height: calc(var(--visible-height, 100dvh) - 8px);
+}
+
 @keyframes sheet-up {
   from {
     transform: translateY(28px);
@@ -2337,6 +2342,11 @@ dialog.sheet::backdrop {
 
 .toast-host .toast {
   margin: 8px 16px;
+}
+
+/* In a sheet the title below it has room of its own */
+dialog.sheet > .toast-host .toast {
+  margin-bottom: 0;
 }
 
 /* Nothing below it: the strip ends at the edge of the screen */

@@ -226,7 +226,7 @@ export function renderChat(ctx, role, initial, savedScroll, obscured) {
     const chat = store.getChat(role, id);
     if (!chat?.unread) return;
     pendingRead = true;
-    const showReadFailure = () => { if (!disposed) ctx.showToast(t('err.notSaved')); };
+    const showReadFailure = () => { if (!disposed) ctx.showToast(t('err.notSaved'), { isError: true }); };
     store.markChatRead(role, id, chat.messages.length).then(result => {
       if (result === null) showReadFailure();
     }).catch(showReadFailure).finally(() => { pendingRead = false; });
